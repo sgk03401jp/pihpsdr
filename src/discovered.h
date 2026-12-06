@@ -24,15 +24,16 @@
 
 #define MAX_DEVICES 16
 
-// ANAN 7000DLE and 8000DLE uses 10 as the device type in old protocol
-// Newer STEMlab hpsdr emulators use 100 instead of 1
-// HermesLite V2 uses V1 board ID and software version >= 40
-//
-// To avoid probing both the protocol and the device, device numbers
-// need to be unique across protocols, and should be defined here
-// for all protocols, even if piHPSDR is not compiled for that
-// protocol
-//
+/**
+ * ANAN 7000DLE and 8000DLE uses 10 as the device type in old protocol
+ * Newer STEMlab hpsdr emulators use 100 instead of 1
+ * HermesLite V2 uses V1 board ID and software version >= 40
+ *
+ * To avoid probing both the protocol and the device, device numbers
+ * need to be unique across protocols, and should be defined here
+ * for all protocols, even if piHPSDR is not compiled for that
+ * protocol
+ */
 #define DEVICE_METIS               0
 #define DEVICE_HERMES              1
 #define DEVICE_HERMES2             2
@@ -70,42 +71,43 @@
 #define SOAPYSDR_PROTOCOL 2
 #define STEMLAB_PROTOCOL  5
 
-// A STEMlab discovered via Avahi will have this protocol until the SDR
-// application itself is started, at which point it will be changed to the old
-// protocol and proceed to be handled just like a normal HPSDR radio.
-//
-// Since there are multiple HPSDR applications for the STEMlab, but not all
-// are always installed, we need to keep track of which are installed, so the
-// user can choose which one should be started.
-// The software version field will be abused for this purpose,
-// and we use one bit to distinguish between fancy (STEMlab) and
-// barebone (ALPINE) RedPitayas.
-//
-#define STEMLAB_PAVEL_RX   1    // found: sdr_receiver_hpsdr
-#define STEMLAB_PAVEL_TRX  2    // found: sdr_transceiver_hpsdr
-#define STEMLAB_RP_TRX     4    // found: stemlab_sdr_transceiver_hpsdr
-#define HAMLAB_RP_TRX      8    // found: hamlab_sdr_transceiver_hpsdr
-#define BARE_REDPITAYA    16    // barebone RedPitaya (no STEMlab)
-
-//
-// This struct combines the data that was obtained
-// from querying a specific (RX or TX) SoapySDR channel
-//
+/*
+ * A STEMlab discovered via Avahi will have this protocol until the SDR
+ * application itself is started, at which point it will be changed to the old
+ * protocol and proceed to be handled just like a normal HPSDR radio.
+ *
+ * Since there are multiple HPSDR applications for the STEMlab, but not all
+ * are always installed, we need to keep track of which are installed, so the
+ * user can choose which one should be started.
+ * The software version field will be abused for this purpose,
+ * and we use one bit to distinguish between fancy (STEMlab) and
+ * barebone (ALPINE) RedPitayas.
+ */
+#define STEMLAB_PAVEL_RX   1    /* found: sdr_receiver_hpsdr */
+#define STEMLAB_PAVEL_TRX  2    /* found: sdr_transceiver_hpsdr */
+#define STEMLAB_RP_TRX     4    /* found: stemlab_sdr_transceiver_hpsdr */
+#define HAMLAB_RP_TRX      8    /* found: hamlab_sdr_transceiver_hpsdr */
+#define BARE_REDPITAYA    16    /* barebone RedPitaya (no STEMlab)
+ */
+/*
+ * This struct combines the data that was obtained
+ * from querying a specific (RX or TX) SoapySDR channel
+ */
 struct _SOAPYCHANNEL {
-  // overall gain
+  /* overall gain */
   double gain_min;
   double gain_max;
   double gain_step;
-  // gain elements (max. 8)
+  /* gain elements (max. 8) */
   int gains;
   double gain_elem_min[8];
   double gain_elem_max[8];
   double gain_elem_step[8];
   char   gain_elem_name[8][64];
-  // antennas (max. 8)
+  /* antennas (max. 8) */
   int    antennas;
   char   antenna[8][64];
-  // some data only for RX channels
+  /* some data only for RX channels */
   int    has_automatic_gain;
 };
 
@@ -114,8 +116,8 @@ typedef struct _SOAPYCHANNEL SOAPYCHANNEL;
 struct _DISCOVERED {
   int protocol;
   int device;
-  int use_tcp;        // Radio connection is via TCP
-  int use_routing;    // Radio connection is "routed" to some IP address
+  int use_tcp;        /* Radio connection is via TCP */
+  int use_routing;    /* Radio connection is "routed" to some IP address */
   char name[64];
   int software_version;
   int fpga_version;

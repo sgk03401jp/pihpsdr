@@ -1,3 +1,6 @@
+/** @brief Create an Adaptive Noise Reducer (ANR) instance
+ * 
+ */
 /*  anr.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +29,9 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/** @brief Create an Adaptive Noise Reducer (ANR) instance
+ * 
+ */
 ANR create_anr	(
 				int run,
 				int position,
@@ -74,11 +80,18 @@ ANR create_anr	(
 	return a;
 }
 
+/** @brief Destroy an Adaptive Noise Reducer (ANR) instance
+ * @param a The ANR instance to destroy
+ */
 void destroy_anr (ANR a)
 {
 	_aligned_free (a);
 }
 
+/** @brief Process the input signal through the Adaptive Noise Reducer
+ * @param a The ANR instance
+ * @param position The position of the filter
+ */
 void xanr (ANR a, int position)
 {
     int i, j, idx;
@@ -133,6 +146,9 @@ void xanr (ANR a, int position)
 		memcpy (a->out_buff, a->in_buff, a->buff_size * sizeof (complex));
 }
 
+/** @brief Flush the Adaptive Noise Reducer (ANR) instance
+ * @param a The ANR instance to flush
+ */
 void flush_anr (ANR a)
 {
 	memset (a->d, 0, sizeof(double) * ANR_DLINE_SIZE);
@@ -140,17 +156,30 @@ void flush_anr (ANR a)
 	a->in_idx = 0;
 }
 
+/** @brief Set the input and output buffers for the Adaptive Noise Reducer (ANR) instance
+ * @param a The ANR instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_anr (ANR a, double* in, double* out)
 {
 	a->in_buff = in;
 	a->out_buff = out;
 }
 
+/** @brief Set the samplerate for the Adaptive Noise Reducer (ANR) instance
+ * @param a The ANR instance
+ * @param rate The samplerate
+ */
 void setSamplerate_anr (ANR a, int rate)
 {
 	flush_anr(a);
 }
 
+/** @brief Set the size for the Adaptive Noise Reducer (ANR) instance
+ * @param a The ANR instance
+ * @param size The size
+ */
 void setSize_anr (ANR a, int size)
 {
 	a->buff_size = size;
@@ -163,6 +192,10 @@ void setSize_anr (ANR a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run state for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT void
 SetRXAANRRun (int channel, int run)
 {
@@ -180,6 +213,13 @@ SetRXAANRRun (int channel, int run)
 	}
 }
 
+/** @brief Set the values for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param taps The number of taps
+ * @param delay The delay
+ * @param gain The gain
+ * @param leakage The leakage
+ */
 PORT void
 SetRXAANRVals (int channel, int taps, int delay, double gain, double leakage)
 {
@@ -192,6 +232,10 @@ SetRXAANRVals (int channel, int taps, int delay, double gain, double leakage)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the number of taps for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param taps The number of taps
+ */
 PORT void
 SetRXAANRTaps (int channel, int taps)
 {
@@ -201,6 +245,10 @@ SetRXAANRTaps (int channel, int taps)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the delay for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param delay The delay
+ */
 PORT void
 SetRXAANRDelay (int channel, int delay)
 {
@@ -210,6 +258,10 @@ SetRXAANRDelay (int channel, int delay)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the gain for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param gain The gain
+ */
 PORT void
 SetRXAANRGain (int channel, double gain)
 {
@@ -219,6 +271,10 @@ SetRXAANRGain (int channel, double gain)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the leakage for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param leakage The leakage
+ */
 PORT void
 SetRXAANRLeakage (int channel, double leakage)
 {
@@ -228,6 +284,10 @@ SetRXAANRLeakage (int channel, double leakage)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the position for the Adaptive Noise Reducer (ANR) instance
+ * @param channel The channel number
+ * @param position The position
+ */
 PORT void
 SetRXAANRPosition (int channel, int position)
 {

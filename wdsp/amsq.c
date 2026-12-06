@@ -1,3 +1,6 @@
+/**
+ * @brief AMSQ (Amplitude Squelch) implementation
+ */
 /*  amsq.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +29,10 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Compute the slew patterns for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ */
 void compute_slews(AMSQ a)
 {
 	int i;
@@ -46,6 +53,10 @@ void compute_slews(AMSQ a)
 	}
 }
 
+/**
+ * @brief Calculate the parameters for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ */
 void calc_amsq(AMSQ a)
 {
 	// signal averaging
@@ -63,6 +74,10 @@ void calc_amsq(AMSQ a)
 	a->state = 0;
 }
 
+/**
+ * @brief Deallocate the resources for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ */
 void decalc_amsq (AMSQ a)
 {
 	_aligned_free (a->cdown);
@@ -70,6 +85,24 @@ void decalc_amsq (AMSQ a)
 	_aligned_free (a->trigsig);
 }
 
+/**
+ * @brief Create an AMSQ (Amplitude Squelch) instance
+ * @param run The run state
+ * @param size The buffer size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param trigger The trigger buffer
+ * @param rate The sample rate
+ * @param avtau The average time constant
+ * @param tup The up transition time
+ * @param tdown The down transition time
+ * @param tail_thresh The tail threshold
+ * @param unmute_thresh The unmute threshold
+ * @param min_tail The minimum tail time
+ * @param max_tail The maximum tail time
+ * @param muted_gain The muted gain
+ * @return The created AMSQ instance
+ */
 AMSQ create_amsq (int run, int size, double* in, double* out, double* trigger, int rate, double avtau,
 	double tup, double tdown, double tail_thresh, double unmute_thresh, double min_tail, double max_tail, double muted_gain)
 {
@@ -92,12 +125,20 @@ AMSQ create_amsq (int run, int size, double* in, double* out, double* trigger, i
 	return a;
 }
 
+/**
+ * @brief Destroy an AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance to destroy
+ */
 void destroy_amsq (AMSQ a)
 {
 	decalc_amsq (a);
 	_aligned_free (a);
 }
 
+/**
+ * @brief Flush the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance to flush
+ */
 void flush_amsq (AMSQ a)
 {
 	memset (a->trigsig, 0, a->size * sizeof (complex));
@@ -105,6 +146,9 @@ void flush_amsq (AMSQ a)
 	a->state = 0;
 }
 
+/**
+ * @brief The states for the AMSQ (Amplitude Squelch) instance
+ */
 enum _amsqstate
 {
 	MUTED,
@@ -114,6 +158,10 @@ enum _amsqstate
 	DECREASE
 };
 
+/**
+ * @brief Execute the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance to execute
+ */
 void xamsq (AMSQ a)
 {
 	if (a->run)
@@ -175,11 +223,22 @@ void xamsq (AMSQ a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/**
+ * @brief Capture the trigger signal for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ */
 void xamsqcap (AMSQ a)
 {
 	memcpy (a->trigsig, a->trigger, a->size * sizeof (complex));
 }
 
+/**
+ * @brief Set the input and output buffers for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param trigger The trigger buffer
+ */
 void setBuffers_amsq (AMSQ a, double* in, double* out, double* trigger)
 {
 	a->in = in;
@@ -187,6 +246,11 @@ void setBuffers_amsq (AMSQ a, double* in, double* out, double* trigger)
 	a->trigger = trigger;
 }
 
+/**
+ * @brief Set the sample rate for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ * @param rate The sample rate
+ */
 void setSamplerate_amsq (AMSQ a, int rate)
 {
 	decalc_amsq (a);
@@ -194,6 +258,11 @@ void setSamplerate_amsq (AMSQ a, int rate)
 	calc_amsq (a);
 }
 
+/**
+ * @brief Set the buffer size for the AMSQ (Amplitude Squelch) instance
+ * @param a The AMSQ instance
+ * @param size The buffer size
+ */
 void setSize_amsq (AMSQ a, int size)
 {
 	decalc_amsq (a);
@@ -207,6 +276,11 @@ void setSize_amsq (AMSQ a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set the run state for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT
 void SetRXAAMSQRun (int channel, int run)
 {
@@ -215,6 +289,11 @@ void SetRXAAMSQRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the threshold for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param threshold The threshold value
+ */
 PORT
 void SetRXAAMSQThreshold (int channel, double threshold)
 {
@@ -225,6 +304,11 @@ void SetRXAAMSQThreshold (int channel, double threshold)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the maximum tail time for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param tail The maximum tail time
+ */
 PORT
 void SetRXAAMSQMaxTail (int channel, double tail)
 {
@@ -242,6 +326,11 @@ void SetRXAAMSQMaxTail (int channel, double tail)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set the run state for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT
 void SetTXAAMSQRun (int channel, int run)
 {
@@ -250,6 +339,11 @@ void SetTXAAMSQRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the muted gain for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param dBlevel The gain level in decibels
+ */
 PORT
 void SetTXAAMSQMutedGain (int channel, double dBlevel)
 {	// dBlevel is negative
@@ -261,6 +355,11 @@ void SetTXAAMSQMutedGain (int channel, double dBlevel)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the threshold for the AMSQ (Amplitude Squelch) instance
+ * @param channel The channel number
+ * @param threshold The threshold value
+ */
 PORT
 void SetTXAAMSQThreshold (int channel, double threshold)
 {

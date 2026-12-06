@@ -28,6 +28,14 @@ warren@wpratt.com
 
 #define MAX_NR	(8)		// maximum number of receivers to mix
 
+/** @brief Create a diversity combiner
+ * @param run The run status to set
+ * @param nr The number of receivers to mix
+ * @param size The size of the data buffer
+ * @param in A pointer to the input data
+ * @param out A pointer to the output data
+ * @details Creates a diversity combiner with the specified parameters.
+ */
 MDIV create_div (int run, int nr, int size, double **in, double *out)
 {
 	int i;
@@ -42,28 +50,40 @@ MDIV create_div (int run, int nr, int size, double **in, double *out)
 	a->Irotate = (double *) malloc0 (MAX_NR * sizeof (double));
 	a->Qrotate = (double *) malloc0 (MAX_NR * sizeof (double));
 	InitializeCriticalSectionAndSpinCount (&a->cs_update, 2500);
-	for (i = 0; i < 4; i++)																					///////////// legacy interface - remove
-		a->legacy[i] = (double *) malloc0 (2048 * sizeof (complex));										///////////// legacy interface - remove
+	for (i = 0; i < 4; i++)																					/* legacy interface - remove */
+		a->legacy[i] = (double *) malloc0 (2048 * sizeof (complex));										/* legacy interface - remove */
 	return a;
 }
 
+/** @brief Destroy a diversity combiner
+ * @param a A pointer to the diversity combiner to destroy
+ * @details Destroys the specified diversity combiner.
+ */
 void destroy_div (MDIV a)
 {
-	int i;																									///////////// legacy interface - remove
+	int i;																									/* legacy interface - remove */
 	DeleteCriticalSection (&a->cs_update);
-	for (i = 0; i < 4; i++)																					///////////// legacy interface - remove
-		_aligned_free (a->legacy[i]);																		///////////// legacy interface - remove
+	for (i = 0; i < 4; i++)																					/* legacy interface - remove */
+		_aligned_free (a->legacy[i]);																		/* legacy interface - remove */
 	_aligned_free (a->Qrotate);
 	_aligned_free (a->Irotate);
 	_aligned_free (a->in);
 	_aligned_free (a);
 }
 
+/** @brief Flush the diversity combiner
+ * @param a A pointer to the diversity combiner to flush
+ * @details Flushes the specified diversity combiner.
+ */
 void flush_div (MDIV a)
 {
 
 }
 
+/** @brief Process the diversity combiner
+ * @param a A pointer to the diversity combiner to process
+ * @details Processes the specified diversity combiner.
+ */
 void xdiv (MDIV a)
 {
 	if (a->run)
@@ -104,24 +124,46 @@ void xdiv (MDIV a)
 #define MAX_EXT_DIVS	(2)							// maximum number of DIVs called from outside wdsp
 __declspec (align (16)) MDIV pdiv[MAX_EXT_DIVS];	// array of pointers for DIVs used EXTERNAL to wdsp
 
+/** @brief Create an external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param run The run status to set
+ * @param nr The number of receivers to mix
+ * @param size The size of the data buffer
+ * @details Creates an external diversity combiner with the specified parameters.
+ */
 PORT
 void create_divEXT (int id, int run, int nr, int size)
 {
 	pdiv[id] = create_div (run, nr, size, 0, 0);
 }
 
+/** @brief Destroy an external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @details Destroys the specified external diversity combiner.
+ */
 PORT
 void destroy_divEXT (int id)
 {
 	destroy_div (pdiv[id]);
 }
 
+/** @brief Flush the diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @details Flushes the specified external diversity combiner.
+ */
 PORT
 void flush_divEXT (int id)
 {
 	flush_div (pdiv[id]);
 }
 
+/** @brief Process the diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param nsamples The number of samples to process
+ * @param in A pointer to the input data
+ * @param out A pointer to the output data
+ * @details Processes the specified external diversity combiner.
+ */
 PORT
 void xdivEXT (int id, int nsamples, double **in, double *out)
 {
@@ -133,7 +175,12 @@ void xdivEXT (int id, int nsamples, double **in, double *out)
 	xdiv (a);
 }
 
-// 0 - does nothing; 1 - operates
+/** @brief Set the run status of the external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param run The run status to set
+ * @details Sets the run status of the specified external diversity combiner.
+ * @note 0 - does nothing; 1 - operates
+*/
 PORT
 void SetEXTDIVRun (int id, int run)
 {
@@ -143,7 +190,12 @@ void SetEXTDIVRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
-// size of data buffer in complex samples
+/** @brief Set the size of the data buffer for the external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param size The size of the data buffer to set
+ * @details Sets the size of the data buffer for the specified external diversity combiner.
+ * @note size of data buffer in complex samples
+ */
 PORT
 void SetEXTDIVBuffsize (int id, int size)
 {
@@ -153,7 +205,12 @@ void SetEXTDIVBuffsize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
-// number of receivers being used for diversity
+/** @brief Set the number of receivers for the external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param nr The number of receivers to set
+ * @details Sets the number of receivers for the specified external diversity combiner.
+ * @note number of receivers being used for diversity
+ */
 PORT
 void SetEXTDIVNr (int id, int nr)
 {
@@ -163,8 +220,13 @@ void SetEXTDIVNr (int id, int nr)
 	LeaveCriticalSection (&a->cs_update);
 }
 
-// number of which receiver to output
-//	if output==nr, mixing occurs
+/** @brief Set the output receiver for the external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param output The output receiver to set
+ * @details Sets the output receiver for the specified external diversity combiner.
+ * @note  number of which receiver to output
+ * If output==nr, mixing occurs
+ */
 PORT
 void SetEXTDIVOutput (int id, int output)
 {
@@ -174,8 +236,15 @@ void SetEXTDIVOutput (int id, int output)
 	LeaveCriticalSection (&a->cs_update);
 }
 
-// I and Q "rotate" multipliers for each receiver
-//	can be set to 1.0 and 0.0 for "reference receiver"
+/** @brief Set the rotation multipliers for the external diversity combiner
+ * @param id The ID of the external diversity combiner
+ * @param nr The number of receivers
+ * @param Irotate The I-axis rotation multipliers
+ * @param Qrotate The Q-axis rotation multipliers
+ * @details Sets the rotation multipliers for the specified external diversity combiner.
+ * @note I and Q "rotate" multipliers for each receiver
+ * can be set to 1.0 and 0.0 for "reference receiver"
+ */
 PORT
 void SetEXTDIVRotate (int id, int nr, double *Irotate, double *Qrotate)
 {
@@ -191,6 +260,15 @@ void SetEXTDIVRotate (int id, int nr, double *Irotate, double *Qrotate)
 *									  LEGACY INTERFACE - REMOVE											*
 *																										*
 ********************************************************************************************************/
+
+/** @brief Execute the external diversity combiner with legacy interface
+ * @param id The ID of the external diversity combiner
+ * @param size The size of the data buffer
+ * @param input The input data buffer
+ * @param Iout The output I-axis buffer
+ * @param Qout The output Q-axis buffer
+ * @details Executes the external diversity combiner with the specified legacy interface.
+ */
 PORT
 void xdivEXTF (int id, int size, float **input, float *Iout, float *Qout)
 {

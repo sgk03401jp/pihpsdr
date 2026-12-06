@@ -17,9 +17,9 @@
 *
 */
 
-//
-// This file handles the original (type 1) ANDROMEDA case
-//
+/*
+ * This file handles the original (type 1) ANDROMEDA case
+ */
 #include <gtk/gtk.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -38,12 +38,12 @@ static int startstop = 1;
 static int shift = 0;
 
 int andromeda_execute_button(int v, int p) {
-  //
-  // derived from Rick's original ANDROMEDA console ZZZP code
-  // the return value is the new shift state
-  //
+  /*
+   * derived from Rick's original ANDROMEDA console ZZZP code
+   * the return value is the new shift state
+   */
   if (!numpad_active) switch (p) {
-    case 21: // Function Switches
+    case 21: /* Function Switches */
     case 22:
     case 23:
     case 24:
@@ -53,7 +53,7 @@ int andromeda_execute_button(int v, int p) {
     case 28:
       schedule_action(tb_actions[tb_function[0]][p - 21], (v == 0) ? PRESSED : RELEASED, 0);
       break;
-    case 46: // SDR On
+    case 46: /* SDR On */
       if (v == 0) {
         if (longpress) {
           longpress = 0;
@@ -68,7 +68,7 @@ int andromeda_execute_button(int v, int p) {
       break;
     }
   if (numpad_active && v == 0) switch (p) {
-    case 30: // Band Buttons
+    case 30: /* Band Buttons */
       schedule_action(NUMPAD_1, PRESSED, 0);
       break;
     case 31:
@@ -113,30 +113,30 @@ int andromeda_execute_button(int v, int p) {
       locked = 0;
     }
     } else if (!locked) switch (p) {
-    case 1: // Rx1 AF Mute
+    case 1: /* Rx1 AF Mute */
       if (v == 0) { receiver[0]->mute_radio ^= 1; }
       break;
-    case 3: // Rx2 AF Mute
+    case 3: /* Rx2 AF Mute */
       if (v == 0) { receiver[1]->mute_radio ^= 1; }
       break;
-    case 5: // Filter Cut Defaults
+    case 5: /* Filter Cut Defaults */
       schedule_action(FILTER_CUT_DEFAULT, (v == 0) ? PRESSED : RELEASED, 0);
       break;
-    case 7: // Diversity Enable
+    case 7: /* Diversity Enable */
       if (RECEIVERS == 2 && n_adc > 1) {
         schedule_action(DIV, (v == 0) ? PRESSED : RELEASED, 0);
       }
       break;
-    case 9: // RIT/XIT Clear
+    case 9: /* RIT/XIT Clear */
       schedule_action(RIT_CLEAR, (v == 0) ? PRESSED : RELEASED, 0);
       schedule_action(XIT_CLEAR, (v == 0) ? PRESSED : RELEASED, 0);
       break;
-    case 29: // Shift
+    case 29: /* Shift */
       if (v == 0) {
         shift ^= 1;
       }
       break;
-    case 30: // Band Buttons
+    case 30: /* Band Buttons */
     case 31:
     case 32:
     case 33:
@@ -165,44 +165,44 @@ int andromeda_execute_button(int v, int p) {
         vfo_id_band_changed(active_receiver->id ? VFO_B : VFO_A, band);
         shift = 0;
       } else if (!shift && v == 1) {
-        if (p == 30) { start_tx_menu(); }                             // MODE DATA
-        else if (p == 31) { schedule_action(MODE_PLUS, PRESSED, 0); } // MODE+
-        else if (p == 32) { schedule_action(FILTER_PLUS, PRESSED, 0); } // FILTER+
-        else if (p == 33) { radio_change_receivers(receivers == 1 ? 2 : 1); } // RX2
-        else if (p == 34) { schedule_action(MODE_MINUS, PRESSED, 0); } // MODE-
-        else if (p == 35) { schedule_action(FILTER_MINUS, PRESSED, 0); } // FILTER-
-        else if (p == 36) { schedule_action(A_TO_B, PRESSED, 0); }    // A>B
-        else if (p == 37) { schedule_action(B_TO_A, PRESSED, 0); }    // B>A
-        else if (p == 38) { schedule_action(SPLIT, PRESSED, 0); }     // SPLIT
-        else if (p == 39) { schedule_action(NB, PRESSED, 0); }        // U1 (use NB)
-        else if (p == 40) { schedule_action(NR, PRESSED, 0); }        // U2 (use NR)
+        if (p == 30) { start_tx_menu(); }                             /* MODE DATA */
+        else if (p == 31) { schedule_action(MODE_PLUS, PRESSED, 0); } /* MODE+ */
+        else if (p == 32) { schedule_action(FILTER_PLUS, PRESSED, 0); } /* FILTER+ */
+        else if (p == 33) { radio_change_receivers(receivers == 1 ? 2 : 1); } /* RX2 */
+        else if (p == 34) { schedule_action(MODE_MINUS, PRESSED, 0); } /* MODE- */
+        else if (p == 35) { schedule_action(FILTER_MINUS, PRESSED, 0); } /* FILTER- */
+        else if (p == 36) { schedule_action(A_TO_B, PRESSED, 0); }    /* A>B */
+        else if (p == 37) { schedule_action(B_TO_A, PRESSED, 0); }    /* B>A */
+        else if (p == 38) { schedule_action(SPLIT, PRESSED, 0); }     /* SPLIT */
+        else if (p == 39) { schedule_action(NB, PRESSED, 0); }        /* U1 (use NB) */
+        else if (p == 40) { schedule_action(NR, PRESSED, 0); }        /* U2 (use NR) */
       } else if (p == 41) {
         if (v == 0 || v == 2) {
           numpad_active = 1;
           locked = 1;
           g_idle_add(ext_vfo_update, NULL);
-          schedule_action(NUMPAD_CL, PRESSED, 0);               // U3 start Freq entry
+          schedule_action(NUMPAD_CL, PRESSED, 0);               /* U3 start Freq entry */
         }
       }
       break;
-    case 42: // RIT/XIT
+    case 42: /* RIT/XIT */
       if (v == 0) {
         if (!vfo[active_receiver->id].rit_enabled && !vfo[vfo_get_tx_vfo()].xit_enabled) {
-          // neither RIT nor XIT: ==> activate RIT
+          /* neither RIT nor XIT: ==> activate RIT */
           vfo_id_rit_onoff(active_receiver->id, 1);
         } else if (vfo[active_receiver->id].rit_enabled && !vfo[vfo_get_tx_vfo()].xit_enabled) {
-          // RIT but no XIT: ==> de-activate RIT and activate XIT
+          /* RIT but no XIT: ==> de-activate RIT and activate XIT */
           vfo_id_rit_onoff(active_receiver->id, 0);
           vfo_xit_onoff(1);
         } else {
-          // else deactivate both.
+          /* else deactivate both. */
           vfo_id_rit_onoff(active_receiver->id, 0);
           vfo_xit_onoff(0);
         }
         g_idle_add(ext_vfo_update, NULL);
       }
       break;
-    case 43: // switch receivers
+    case 43: /* switch receivers */
       if (receivers == 2) {
         if (v == 0) {
           if (active_receiver->id == 0) {
@@ -214,13 +214,13 @@ int andromeda_execute_button(int v, int p) {
         }
       }
       break;
-    case 45: // ctune
+    case 45: /* ctune */
       if (v == 1) {
         schedule_action(CTUN, PRESSED, 0);
         g_idle_add(ext_vfo_update, NULL);
       }
       break;
-    case 47: // MOX
+    case 47: /* MOX */
       if (v == 0) {
       } else {
         if (mox) {
@@ -230,16 +230,16 @@ int andromeda_execute_button(int v, int p) {
         }
       }
       break;
-    case 48: // TUNE
+    case 48: /* TUNE */
       if (v == 0) {
       } else {
         radio_toggle_tune();
       }
       break;
-    case 50: // TWO TONE
+    case 50: /* TWO TONE */
       schedule_action(TWO_TONE, (v == 0) ? PRESSED : RELEASED, 0);
       break;
-    case 49: // PS ON
+    case 49: /* PS ON */
       if (v == 0) {
         if (longpress) {
           longpress = 0;
@@ -254,7 +254,7 @@ int andromeda_execute_button(int v, int p) {
       }
       break;
     }
-  if (p == 44) { // VFO lock
+  if (p == 44) { /* VFO lock */
     if (v == 0) {
       if (numpad_active) {
         schedule_action(NUMPAD_KHZ, PRESSED, 0);
@@ -270,51 +270,51 @@ int andromeda_execute_button(int v, int p) {
 }
 
 void andromeda_execute_encoder(int p, int v) {
-  //
-  // ANDROMEDA console with six double-encoders
-  // Enc1/2, ..., Enc11/12. The silk print given
-  // below comes from the ApacheLabs document
-  // 1022_Andromeda-manual-v1.pdf.
-  // Note that Enc11 is here implemented as MICgain
-  // but the silk print reads MULTI.
-  //
+  /*
+   * ANDROMEDA console with six double-encoders
+   * Enc1/2, ..., Enc11/12. The silk print given
+   * below comes from the ApacheLabs document
+   * 1022_Andromeda-manual-v1.pdf.
+   * Note that Enc11 is here implemented as MICgain
+   * but the silk print reads MULTI.
+   */
   if (!locked) switch (p) {
-    // Enc1/2: "RX1 AF/RF"
+    /* Enc1/2: "RX1 AF/RF" */
     case 1:
       schedule_action(AF_GAIN_RX1, RELATIVE, v);
       break;
     case 2:
       schedule_action(AGC_GAIN_RX1, RELATIVE, v);
       break;
-    // Enc3/4: "RX2 AF/RF"
+    /* Enc3/4: "RX2 AF/RF" */
     case 3:
       schedule_action(AF_GAIN_RX2, RELATIVE, v);
       break;
     case 4:
       schedule_action(AGC_GAIN_RX2, RELATIVE, v);
       break;
-    // Enc5/6: "IF FILTER HIGH/LOW CUT"
+    /* Enc5/6: "IF FILTER HIGH/LOW CUT" */
     case 5:
       schedule_action(FILTER_CUT_HIGH, RELATIVE, v);
       break;
     case 6:
       schedule_action(FILTER_CUT_LOW, RELATIVE, v);
       break;
-    // Enc7/8: "DIVERSITY GAIN/PHASE"
+    /* Enc7/8: "DIVERSITY GAIN/PHASE" */
     case 7:
       schedule_action(DIV_GAIN, RELATIVE, v);
       break;
     case 8:
       schedule_action(DIV_PHASE, RELATIVE, v);
       break;
-    // Enc9/10: "RIT/XIT"
-    case 9: // RIT of the VFO of the active receiver
+    /* Enc9/10: "RIT/XIT" */
+    case 9: /* RIT of the VFO of the active receiver */
       schedule_action(RIT, RELATIVE, v);
       break;
     case 10:
       schedule_action(XIT, RELATIVE, v);
       break;
-    //Enc11/12: "MULTI/DRIVE", but here implemented as "MIC/DRIVE"
+    /* Enc11/12: "MULTI/DRIVE", but here implemented as "MIC/DRIVE" */
     case 11:
       schedule_action(MIC_GAIN, RELATIVE, v);
       break;

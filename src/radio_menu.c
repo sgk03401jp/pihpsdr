@@ -59,10 +59,12 @@ static void rx_gain_element_changed_cb(GtkWidget *widget, gpointer data) {
     int id = GPOINTER_TO_INT(data);
     double gain = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
     if (radio_is_remote) {
-      // TODO
-      //  Note that if the gain element is changed on the remote radio,
-      //  the RF-gain is re-calculated so we then need to update the
-      //  RF-gain (and the slider) on the client side.
+    /** 
+       * @todo
+       *  Note that if the gain element is changed on the remote radio,
+       *  the RF-gain is re-calculated so we then need to update the
+       *  RF-gain (and the slider) on the client side.
+       */
       return;
     }
     soapy_protocol_set_rx_gain_element(id, (char *)gtk_widget_get_name(widget), gain);
@@ -76,10 +78,12 @@ static void tx_gain_element_changed_cb(GtkWidget *widget, gpointer data) {
 #ifdef SOAPYSDR
     double gain = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
     if (radio_is_remote) {
-      // TODO
-      //  Note that if the gain element is changed on the remote radio,
-      //  the RF-gain is re-calculated so we then need to update the
-      //  RF-gain (and the slider) on the client side.
+      /** 
+       * @todo
+       *  Note that if the gain element is changed on the remote radio,
+       *  the RF-gain is re-calculated so we then need to update the
+       *  RF-gain (and the slider) on the client side.
+       */
       return;
     }
     soapy_protocol_set_tx_gain_element((char *)gtk_widget_get_name(widget), (int) gain);

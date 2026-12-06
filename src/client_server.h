@@ -154,9 +154,9 @@ enum _header_type_enum {
   CLIENT_SERVER_COMMANDS,
 };
 
-#define CLIENT_SERVER_VERSION 0x01310003 // 32-bit version number
-#define SPECTRUM_DATA_SIZE 4096          // Maximum width of a panadapter
-#define AUDIO_DATA_SIZE 512              // 512 (mono) samples
+#define CLIENT_SERVER_VERSION 0x01310003 /* 32-bit version number */
+#define SPECTRUM_DATA_SIZE 4096          /* Maximum width of a panadapter */
+#define AUDIO_DATA_SIZE 512              /* 512 (mono) samples */
 
 typedef struct _remote_client {
   int running;
@@ -169,38 +169,38 @@ typedef struct _remote_client {
   int send_tx_spectrum;
 } REMOTE_CLIENT;
 
-//
-// Guard agains alignment problems in the packed data structures:
-// - header length (12 bytes) is a multiple of 4 bytes
-// - in all structs, place 16-bit data on 16-bit boundaries,
-//   and 32/64 bit data on 32-bit boundaries.
-// The easiest way to achieve this is to order the data in
-// the structs: 64-bit first, then 32-bit, 16-bit and 8-bit
-// data.
-// The only exception is the header which must begin with the
-// sync bytes but the alignment is kept.
-//
+/*
+ * Guard agains alignment problems in the packed data structures:
+ * - header length (12 bytes) is a multiple of 4 bytes
+ * - in all structs, place 16-bit data on 16-bit boundaries,
+ *   and 32/64 bit data on 32-bit boundaries.
+ * The easiest way to achieve this is to order the data in
+ * the structs: 64-bit first, then 32-bit, 16-bit and 8-bit
+ * data.
+ * The only exception is the header which must begin with the
+ * sync bytes but the alignment is kept.
+ */
 typedef struct __attribute__((__packed__)) _header {
-  uint8_t sync[4];           // 4 bytes
-  uint16_t data_type;        // 2 bytes
-  //
-  // two bytes and two shorts that can be used
-  // to store data for commands that need that little,
-  // so these commands only need the header
-  //
-  uint8_t b1;                // 1 byte
-  uint8_t b2;                // 1 byte
-  uint16_t s1;               // 2 bytes
-  uint16_t s2;               // 2 bytes
+  uint8_t sync[4];           /* 4 bytes */
+  uint16_t data_type;        /* 2 bytes */
+  /*
+   * two bytes and two shorts that can be used
+   * to store data for commands that need that little,
+   * so these commands only need the header
+   */
+  uint8_t b1;                /* 1 byte */
+  uint8_t b2;                /* 1 byte */
+  uint16_t s1;               /* 2 bytes */
+  uint16_t s2;               /* 2 bytes */
 } HEADER;
 
-//
-// This is the data that is changed in the radio menu
-// and needs no special processing. Note state variables
-// like "anan10e" (which, if changed,  requires re-starting
-// the protocol) are sent in dedicated commands. We also
-// include some other radio data (new_pa_board)
-//
+/*
+ * This is the data that is changed in the radio menu
+ * and needs no special processing. Note state variables
+ * like "anan10e" (which, if changed,  requires re-starting
+ * the protocol) are sent in dedicated commands. We also
+ * include some other radio data (new_pa_board)
+ */
 typedef struct __attribute__((__packed__)) _radiomenu_data {
   HEADER header;
   //
@@ -226,15 +226,15 @@ typedef struct __attribute__((__packed__)) _radiomenu_data {
   uint8_t  OCtune;
 } RADIOMENU_DATA;
 
-//
-// This is the data changed in the RX  menu
-// which requires no special processing in P1
-// and not more than "packet schedules" in P2.
-// Some variables
-// (like dither) are associated with the receiver #id,
-// but we also find global data such as the ADC bypass
-// options.
-//
+/*
+ * This is the data changed in the RX  menu
+ * which requires no special processing in P1
+ * and not more than "packet schedules" in P2.
+ * Some variables
+ * (like dither) are associated with the receiver #id,
+ * but we also find global data such as the ADC bypass
+ * options.
+ */
 typedef struct __attribute__((__packed__)) _rxmenu_data {
   HEADER header;
   //
@@ -247,10 +247,10 @@ typedef struct __attribute__((__packed__)) _rxmenu_data {
   uint8_t adc1_filter_bypass;
 } RXMENU_DATA;
 
-//
-// This is data from the TX menu that requires no special
-// processing in P1 (but possibly packet schedules in P2).
-//
+/*
+ * This is data from the TX menu that requires no special
+ * processing in P1 (but possibly packet schedules in P2).
+ */
 typedef struct __attribute__((__packed__)) _txmenu_data {
   HEADER header;
   //
@@ -263,12 +263,12 @@ typedef struct __attribute__((__packed__)) _txmenu_data {
   uint8_t  swr_protection;
 } TXMENU_DATA;
 
-//
-// All the data associated with a BAND (note that "current"
-// rather refers to the associated band stack). Exchanging
-// this data between client and server is mostly only necessary
-// for transverter bands (the 60m band is also special).
-//
+/*
+ * All the data associated with a BAND (note that "current"
+ * rather refers to the associated band stack). Exchanging
+ * this data between client and server is mostly only necessary
+ * for transverter bands (the 60m band is also special).
+ */
 typedef struct __attribute__((__packed__)) _band_data {
   HEADER header;
   //
@@ -290,9 +290,9 @@ typedef struct __attribute__((__packed__)) _band_data {
   uint8_t  current;
 } BAND_DATA;
 
-//
-// Bandstack data
-//
+/*
+ * Bandstack data
+ */
 typedef struct __attribute__((__packed__)) _bandstack_data {
   HEADER header;
   //
@@ -310,9 +310,9 @@ typedef struct __attribute__((__packed__)) _bandstack_data {
   uint8_t ctcss;
 } BANDSTACK_DATA;
 
-//
-// This is the date of the memory (Store/Recall) slots
-//
+/*
+ * This is the date of the memory (Store/Recall) slots
+ */
 typedef struct __attribute__((__packed__)) _memory_data {
   HEADER header;
   //
@@ -338,10 +338,10 @@ typedef struct __attribute__((__packed__)) _memory_data {
   uint8_t ctcss;
 } MEMORY_DATA;
 
-//
-// This is the global data sent *once* by the server
-// to the client when the connection has been established.
-//
+/*
+ * This is the global data sent *once* by the server
+ * to the client when the connection has been established.
+ */
 typedef struct __attribute__((__packed__)) _radio_data {
   HEADER header;
   //
@@ -441,10 +441,10 @@ typedef struct __attribute__((__packed__)) _radio_data {
   //
 } RADIO_DATA;
 
-//
-// This is all the data that will be used by
-// a tx_set_compressor() call on the server side
-//
+/*
+ * This is all the data that will be used by
+ * a tx_set_compressor() call on the server side
+ */
 typedef struct __attribute__((__packed__)) _compressor_data {
   HEADER header;
   //
@@ -458,10 +458,10 @@ typedef struct __attribute__((__packed__)) _compressor_data {
   uint8_t  cfc_eq;
 } COMPRESSOR_DATA;
 
-//
-// This is all the data that will be used by a
-// tx_set_dexp() call on the server side
-//
+/*
+ * This is all the data that will be used by a
+ * tx_set_dexp() call on the server side
+ */
 typedef struct __attribute__((__packed__)) _dexp_data {
   HEADER header;
   //
@@ -499,11 +499,11 @@ typedef struct __attribute__((__packed__)) _adc_data {
   uint8_t filter_bypass;
 } ADC_DATA;
 
-//
-// This is the transmitter data sent by the server to the client.
-// It is sent when the connection has been established, but can
-// be re-sent any time by the server if necessary.
-//
+/*
+ * This is the transmitter data sent by the server to the client.
+ * It is sent when the connection has been established, but can
+ * be re-sent any time by the server if necessary.
+ */
 typedef struct __attribute__((__packed__)) _transmitter_data {
   HEADER header;
   //
@@ -575,11 +575,11 @@ typedef struct __attribute__((__packed__)) _transmitter_data {
   uint8_t  phrot_reverse;
 } TRANSMITTER_DATA;
 
-//
-// This is the receiver data sent by the server to the client.
-// It is sent when the connection has been established, but can
-// be re-sent any time by the server if necessary.
-//
+/*
+ * This is the receiver data sent by the server to the client.
+ * It is sent when the connection has been established, but can
+ * be re-sent any time by the server if necessary.
+ */
 typedef struct __attribute__((__packed__)) _receiver_data {
   HEADER header;
   //
@@ -640,10 +640,10 @@ typedef struct __attribute__((__packed__)) _receiver_data {
   uint8_t nr2_gain_method;
   uint8_t nr2_npe_method;
   uint8_t nr2_post;
-  uint8_t nr2_post_taper;  // 0 ... 100
-  uint8_t nr2_post_nlevel; // 0 ... 100
-  uint8_t nr2_post_factor; // 0 ... 100
-  uint8_t nr2_post_rate;   // 0 ... 100
+  uint8_t nr2_post_taper;  /* 0 ... 100 */
+  uint8_t nr2_post_nlevel; /* 0 ... 100 */
+  uint8_t nr2_post_factor; /* 0 ... 100 */
+  uint8_t nr2_post_rate;   /* 0 ... 100 */
   uint8_t nnr_model;
   uint8_t nr4_noise_scaling_type;
   uint8_t anf;
@@ -662,11 +662,11 @@ typedef struct __attribute__((__packed__)) _receiver_data {
   uint8_t fm_limiter;
 } RECEIVER_DATA;
 
-//
-// This is the VFO data sent by the server to the client.
-// It is sent when the connection has been established, but can
-// be re-sent any time by the server if necessary.
-//
+/*
+ * This is the VFO data sent by the server to the client.
+ * It is sent when the connection has been established, but can
+ * be re-sent any time by the server if necessary.
+ */
 typedef struct __attribute__((__packed__)) _vfo_data {
   HEADER header;
   //
@@ -693,14 +693,14 @@ typedef struct __attribute__((__packed__)) _vfo_data {
   uint8_t  cwAudioPeakFilter;
 } VFO_DATA;
 
-//
-// Data for a panadapter. Can be used for receivers (id = 0,1)
-// or for the transmitter (id = 8). Sent periodically as long as
-// is is enabled for this panadapter via CMD_??_SPECTRUM.
-// Note that this also contains high-frequency data such as
-// RX S-meter, TX power/ALC/swr and PURESIGNAL status data, toghether
-// with VFO frequencies for "quick" VFO update.
-//
+/*
+ * Data for a panadapter. Can be used for receivers (id = 0,1)
+ * or for the transmitter (id = 8). Sent periodically as long as
+ * is is enabled for this panadapter via CMD_??_SPECTRUM.
+ * Note that this also contains high-frequency data such as
+ * RX S-meter, TX power/ALC/swr and PURESIGNAL status data, toghether
+ * with VFO frequencies for "quick" VFO update.
+ */
 typedef struct __attribute__((__packed__)) _spectrum_data {
   HEADER header;
   //
@@ -734,10 +734,10 @@ typedef struct __attribute__((__packed__)) _spectrum_data {
   uint8_t sample[SPECTRUM_DATA_SIZE];
 } SPECTRUM_DATA;
 
-//
-// The difference between RX and TX audio is that the latter is mono
-// (this saves Client==>Server bandwidth)
-//
+/*
+ * The difference between RX and TX audio is that the latter is mono
+ * (this saves Client==>Server bandwidth)
+ */
 typedef struct __attribute__((__packed__)) _txaudio_data {
   HEADER header;
   uint16_t samples[AUDIO_DATA_SIZE];
@@ -749,10 +749,10 @@ typedef struct __attribute__((__packed__)) _rxaudio_data {
 } RXAUDIO_DATA;
 
 
-//
-// PURESIGNAL parameters that can be changed through the
-// PS menu
-//
+/*
+ * PURESIGNAL parameters that can be changed through the
+ * PS menu
+ */
 typedef struct __attribute__((__packed__)) _ps_params {
   HEADER header;
   //
@@ -761,10 +761,10 @@ typedef struct __attribute__((__packed__)) _ps_params {
   uint8_t  ps_oneshot;
 } PS_PARAMS;
 
-//
-// Date periodically sent from the server to the client
-// since it affects the panadapter display
-//
+/*
+ * Date periodically sent from the server to the client
+ * since it affects the panadapter display
+ */
 typedef struct __attribute__((__packed__)) _display_data {
   HEADER header;
   //
@@ -804,30 +804,30 @@ typedef struct __attribute__((__packed__)) _patrim_data {
   uint16_t pa_power;
 } PATRIM_DATA;
 
-//
-// Universal data structure for commands that need
-// (possibly besides data stored in the header) only
-// a single uint32
-//
+/*
+ * Universal data structure for commands that need
+ * (possibly besides data stored in the header) only
+ * a single uint32
+ */
 typedef struct __attribute__((__packed__)) _u32_command {
   HEADER header;
   uint32_t u32;
 } U32_COMMAND;
-//
-// Universal data structure for commands that need
-// (possibly besides data stored in the header) only
-// a single uint64
-//
+/*
+ * Universal data structure for commands that need
+ * (possibly besides data stored in the header) only
+ * a single uint64
+ */
 typedef struct __attribute__((__packed__)) _u64_command {
   HEADER header;
   uint64_t u64;
 } U64_COMMAND;
 
-//
-// Universal data structure for commands that need
-// (possibly besides data stored in the header) only
-// a single "double".
-//
+/*
+ * Universal data structure for commands that need
+ * (possibly besides data stored in the header) only
+ * a single "double".
+ */
 typedef struct __attribute__((__packed__)) _double_command {
   HEADER header;
   mydouble dbl;
@@ -843,31 +843,31 @@ typedef struct __attribute__((__packed__)) _diversity_command {
   uint8_t div_auto_mode;
 } DIVERSITY_COMMAND;
 
-//
-// The automatic phasing loop's settings. Travels both ways: client to
-// server to apply a control the operator moved, server to client on
-// connect and whenever the radio's own panel changes something. The radio
-// is the owner - a connecting client adopts what it finds rather than
-// imposing what it saved.
-//
-// header.b1 carries the action byte (DIV_ACTION_*), for the one control
-// that changes no setting and so cannot be seen as a difference.
-//
-// The per-reference settings (Min coherence and window pair) are three
-// parallel tables indexed by DIV_REF_*, DIV_REFS slots each, so a new
-// reference needs no change to the layout. A slot a reference does not use
-// (RADE V1, and every slot not yet given out) is sent as zero and ignored.
-// centre, width and coherence_min are the live values for the selected
-// reference; they are kept beside its slot.
-//
-// spare[] is zero on send and ignored on receive. A flag or enum added
-// later takes a spare byte and is defined so that zero means off / default;
-// anything with a value gets a command of its own (the auto attenuator, the
-// ear split). A receiver never trusts the block: diversity_client_set_settings()
-// starts from the settings in force and runs the result through
-// div_settings_validate(). The radio is the owner, and a version mismatch
-// refuses the connection, so there is no defaulting across versions.
-//
+/*
+ * The automatic phasing loop's settings. Travels both ways: client to
+ * server to apply a control the operator moved, server to client on
+ * connect and whenever the radio's own panel changes something. The radio
+ * is the owner - a connecting client adopts what it finds rather than
+ * imposing what it saved.
+ *
+ * header.b1 carries the action byte (DIV_ACTION_*), for the one control
+ * that changes no setting and so cannot be seen as a difference.
+ *
+ * The per-reference settings (Min coherence and window pair) are three
+ * parallel tables indexed by DIV_REF_*, DIV_REFS slots each, so a new
+ * reference needs no change to the layout. A slot a reference does not use
+ * (RADE V1, and every slot not yet given out) is sent as zero and ignored.
+ * centre, width and coherence_min are the live values for the selected
+ * reference; they are kept beside its slot.
+ *
+ * spare[] is zero on send and ignored on receive. A flag or enum added
+ * later takes a spare byte and is defined so that zero means off / default;
+ * anything with a value gets a command of its own (the auto attenuator, the
+ * ear split). A receiver never trusts the block: diversity_client_set_settings()
+ * starts from the settings in force and runs the result through
+ * div_settings_validate(). The radio is the owner, and a version mismatch
+ * refuses the connection, so there is no defaulting across versions.
+ */
 typedef struct __attribute__((__packed__)) _div_settings_command {
   HEADER header;
   //
@@ -886,11 +886,11 @@ typedef struct __attribute__((__packed__)) _div_settings_command {
 _Static_assert(sizeof(DIV_SETTINGS_COMMAND) == 244,
                "DIV_SETTINGS_COMMAND changed size: bump CLIENT_SERVER_VERSION");
 
-//
-// What the loop is measuring. Server to client, on a timer, so the
-// client's status line, antenna line and panadapter overlay show what the
-// radio is actually doing.
-//
+/*
+ * What the loop is measuring. Server to client, on a timer, so the
+ * client's status line, antenna line and panadapter overlay show what the
+ * radio is actually doing.
+ */
 typedef struct __attribute__((__packed__)) _div_status_data {
   HEADER header;
   //
@@ -926,10 +926,10 @@ typedef struct __attribute__((__packed__)) _agc_command {
   uint8_t agc_automatic_gain;
 } AGC_COMMAND;
 
-//
-// Data to be sent by the client if an equalizer (RX1, RX2 or TX)
-// has been changed
-//
+/*
+ * Data to be sent by the client if an equalizer (RX1, RX2 or TX)
+ * has been changed
+ */
 typedef struct __attribute__((__packed__)) _equalizer_command {
   HEADER header;
   //
@@ -940,11 +940,11 @@ typedef struct __attribute__((__packed__)) _equalizer_command {
   uint8_t  enable;
 } EQUALIZER_COMMAND;
 
-//
-// Data to be sent by the client if a notch has been
-// changed. Note "minwidth" is never changed on the
-// client side since it is computed by WDSP.
-//
+/*
+ * Data to be sent by the client if a notch has been
+ * changed. Note "minwidth" is never changed on the
+ * client side since it is computed by WDSP.
+ */
 typedef struct __attribute__((__packed__)) _notch_command {
   HEADER header;
   //
@@ -954,10 +954,10 @@ typedef struct __attribute__((__packed__)) _notch_command {
   uint8_t enable[3];
 } NOTCH_COMMAND;
 
-//
-// Data to be sent by the client if a noise reduction parameter
-// (noise menu or command) has been changed
-//
+/*
+ * Data to be sent by the client if a noise reduction parameter
+ * (noise menu or command) has been changed
+ */
 typedef struct __attribute__((__packed__)) _noise_command {
   HEADER header;
   //
@@ -997,14 +997,14 @@ typedef struct __attribute__((__packed__)) _noise_command {
   uint8_t  nr4_noise_scaling_type;
 } NOISE_COMMAND;
 
-//
-// Opus compressed audio packet (variable length, max ~4000 bytes encoded)
-// Used for INFO_RXAUDIO_OPUS and INFO_TXAUDIO_OPUS
-// NOTE: OPUS_MAX_PACKET must be larger than 2*AUDIO_DATA_SIZE so the storage needed
-//       for OPUS_AUDIO_DATA will also be sufficient for PCM audio
-//
-#define OPUS_MAX_PACKET  4000   // max Opus frame bytes (well above 32kbps @ 60ms)
-#define OPUS_FRAME_SIZE   960   // 20ms at 48kHz — standard VoIP frame
+/*
+ * Opus compressed audio packet (variable length, max ~4000 bytes encoded)
+ * Used for INFO_RXAUDIO_OPUS and INFO_TXAUDIO_OPUS
+ * NOTE: OPUS_MAX_PACKET must be larger than 2*AUDIO_DATA_SIZE so the storage needed
+ *       for OPUS_AUDIO_DATA will also be sufficient for PCM audio
+ */
+#define OPUS_MAX_PACKET  4000   /* max Opus frame bytes (well above 32kbps @ 60ms) */
+#define OPUS_FRAME_SIZE   960   /* 20ms at 48kHz — standard VoIP frame */
 #define OPUS_SAMPLE_RATE 48000
 
 typedef struct __attribute__((__packed__)) _opus_audio_data {
@@ -1159,23 +1159,23 @@ extern void update_vfo_step(int v, int steps);
 extern int recv_tcp(int s, char *buffer, int bytes);
 extern int send_tcp(int s, char *buffer, int bytes);
 extern void generate_pwd_hash(unsigned char *s, unsigned char *hash, const char *pwd);
-//
-// htonll and friends are macros, and this may have
-// side effects. Better use functions that operate
-// on simple variables (not expressions).
-// Futhermore, explicit casting is done here once for all
-//
+/*
+ * htonll and friends are macros, and this may have
+ * side effects. Better use functions that operate
+ * on simple variables (not expressions).
+ * Futhermore, explicit casting is done here once for all
+ */
 
 static inline uint64_t to_double(double x) {
-  //
-  // The uint64 range encompasses 0 ... 1.8E19
-  //
-  // With a resolution of 1E-10, we map doubles
-  // in the range +/- 9E8 onto that range. For example,
-  // 123456789.123456789 becomes 10234567891234567890 (1.02E19),
-  // 0.0 becomes 9000000000000000000 (9E18),
-  // and -123456789.123456789 becomes 7765432108765432110 (7.76E18)
-  //
+  /*
+   * The uint64 range encompasses 0 ... 1.8E19
+   *
+   * With a resolution of 1E-10, we map doubles
+   * in the range +/- 9E8 onto that range. For example,
+   * 123456789.123456789 becomes 10234567891234567890 (1.02E19),
+   * 0.0 becomes 9000000000000000000 (9E18),
+   * and -123456789.123456789 becomes 7765432108765432110 (7.76E18)
+   */
   uint64_t u64 = (x + 9.0E8) * 1.0E10;
 #ifdef __APPLE__
   uint64_t ret = htonll(u64);

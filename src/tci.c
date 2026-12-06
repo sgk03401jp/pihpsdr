@@ -125,9 +125,9 @@ int tci_audio_rx_active[TCI_RX_AUDIO_MAX_RECEIVERS] = { 0 };
 int tci_audio_tx_active = 0;
 int tci_transmitter_owned = 0;
 
-//
-// OpCodes for WebSocket frames
-//
+/*
+ * OpCodes for WebSocket frames
+ */
 enum OpCode {
   opCONT  = 0,
   opTEXT  = 1,
@@ -154,33 +154,33 @@ static int tci_cw_msg_suffix_pending = 0;
 static int tci_cw_macros_delay_ms = 10;
 
 typedef struct _client {
-  int seq;                      // Seq. number of the client in tciclients[] array
-  int fd;                       // socket
-  int running;                  // set this to zero to close client connection
-  int tx_owner;                 // indicates whether this client is entitled to do TX
-  guint tci_timer;              // GTK id  of the periodic task
-  guint tci_clearmox_timer;     // Timer for "delayed" TX->RX transition
-  long long last_fa;            // last VFO-A  freq reported
-  long long last_fb;            // last VFO-B  freq reported
-  long long last_fx;            // last TX     freq reported
-  int last_ma;                  // last VFO-A  mode reported
-  int last_mb;                  // last VFO-B  mode reported
-  int last_split;               // last split state reported
-  int last_mox;                 // last mox   state reported
-  int count;                    // ping counter
-  int rxsensor;                 // enable transmit of S meter data
-  int txsensor;                 // enable transmit of drive data
-  int idle_queued;              // counter
-  int last_trx;                 // last trx command rvcd. from the client
-  struct lws *wsi;              // libwebsockets connection
-  GAsyncQueue *lws_tx_queue;    // queued PAYLOAD objects for LWS writable callback
-  int initial_sent;             // initial state already sent via LWS
+  int seq;                      /* Seq. number of the client in tciclients[] array */
+  int fd;                       /* socket */
+  int running;                  /* set this to zero to close client connection */
+  int tx_owner;                 /* indicates whether this client is entitled to do TX */
+  guint tci_timer;              /* GTK id  of the periodic task */
+  guint tci_clearmox_timer;     /* Timer for "delayed" TX->RX transition */
+  long long last_fa;            /* last VFO-A  freq reported */
+  long long last_fb;            /* last VFO-B  freq reported */
+  long long last_fx;            /* last TX     freq reported */
+  int last_ma;                  /* last VFO-A  mode reported */
+  int last_mb;                  /* last VFO-B  mode reported */
+  int last_split;               /* last split state reported */
+  int last_mox;                 /* last mox   state reported */
+  int count;                    /* ping counter */
+  int rxsensor;                 /* enable transmit of S meter data */
+  int txsensor;                 /* enable transmit of drive data */
+  int idle_queued;              /* counter */
+  int last_trx;                 /* last trx command rvcd. from the client */
+  struct lws *wsi;              /* libwebsockets connection */
+  GAsyncQueue *lws_tx_queue;    /* queued PAYLOAD objects for LWS writable callback */
+  int initial_sent;             /* initial state already sent via LWS */
   int audio_sample_rate;
   int audio_channels;
   int audio_sample_type;
   int audio_samples;
-  int rx_audio_enabled[TCI_RX_AUDIO_MAX_RECEIVERS]; // Whether THIS client owns RX1, RX2, ... audio
-  int rx_last_nr[TCI_RX_AUDIO_MAX_RECEIVERS];       // Last RX NR mode
+  int rx_audio_enabled[TCI_RX_AUDIO_MAX_RECEIVERS]; /* Whether THIS client owns RX1, RX2, ... audio */
+  int rx_last_nr[TCI_RX_AUDIO_MAX_RECEIVERS];       /* Last RX NR mode */
   int tx_audio_enabled;
   unsigned int tx_audio_rx_count;
   unsigned char *binary_rx_buf;
@@ -215,7 +215,7 @@ typedef void (*TCI_HANDLER) (CLIENT *client, const TCI_CMD *cmd);
 typedef struct {
   const char *name;
   int min_args;
-  int max_args;   // -1 = unlimited
+  int max_args;   /* -1 = unlimited */
   TCI_HANDLER handler;
 } TCI_DISPATCH;
 
@@ -296,7 +296,7 @@ static int tci_queue_binary_frame (CLIENT *client, const unsigned char* data, si
   resp->client = client;
   resp->type = opBIN;
   resp->msg[0] = 0;
-  resp->bin = g_new(unsigned char, len);  // do not use g_memdup2() since this is too new
+  resp->bin = g_new(unsigned char, len);  /* do not use g_memdup2() since this is too new */
   memcpy(resp->bin, data, len);
   resp->len = len;
   if (client->idle_queued >= 100 || client->wsi == NULL) {
@@ -379,11 +379,11 @@ static int tci_cw_msg_queue_next(void) {
 }
 
 static void tci_update_audio_global (void) {
-  //
-  // This updates the global variables
-  // tci_audio_rx_active[TCI_RX_AUDIO_MAX_RECEIVERS]
-  // tci_audio_tx_active
-  //
+  /*
+   * This updates the global variables
+   * tci_audio_rx_active[TCI_RX_AUDIO_MAX_RECEIVERS]
+   * tci_audio_tx_active
+   */
   int enrx[TCI_RX_AUDIO_MAX_RECEIVERS] = { 0 };
   int entx = 0;
   for (int c = 0; c < TCI_MAX_CLIENTS; c++) {
@@ -415,9 +415,9 @@ static void tci_queue_rx_audio_frame (CLIENT *client, int receiver_id) {
   if (client == NULL || !client->running || !client->rx_audio_enabled[receiver_id]) { return; }
   unsigned int ret = tci_audio_get_frame (receiver_id, &stream, sizeof (stream), &frame_len,
                                  client->audio_channels, client->audio_samples);
-  //
-  // Do not send an "empty" packet
-  //
+  /*
+   * Do not send an "empty" packet
+   */
   if (ret) {
     (void) tci_queue_binary_frame (client, (const unsigned char *)&stream, frame_len);
   }
@@ -464,32 +464,32 @@ static void tci_handle_binary (CLIENT *client, const TCI_STREAM *stream, size_t 
   }
 }
 
-//
-// Binary data my come in chunks. It may be a single chunk, it may be multiple.
-// Take care to collect all chunks before calling tci_handle_binary.
-//
+/*
+ * Binary data my come in chunks. It may be a single chunk, it may be multiple.
+ * Take care to collect all chunks before calling tci_handle_binary.
+ */
 static void tci_handle_binary_lws (CLIENT *client, const unsigned char* data, size_t len, struct lws *wsi) {
   size_t remaining;
   int final;
   size_t needed;
   if (client == NULL || data == NULL || wsi == NULL || len == 0) { return; }
-  //
-  // My observation is that the binary chunk NEVER comes in one part.
-  // Therefore, we have to "put together" the individual parts in all
-  // cases which means that the binary frame, as put together on
-  // client->binary_rx_buf, is always aligned for all data types.
-  //
-  // Note wsjtx sends 8256 = 64 + 8192 byte frames (in several chunks) although
-  // although only 64 + 4096 bytes are needed for the audio data, thus
-  // wasting half of the bandwidth.
-  //
+  /*
+   * My observation is that the binary chunk NEVER comes in one part.
+   * Therefore, we have to "put together" the individual parts in all
+   * cases which means that the binary frame, as put together on
+   * client->binary_rx_buf, is always aligned for all data types.
+   *
+   * Note wsjtx sends 8256 = 64 + 8192 byte frames (in several chunks) although
+   * although only 64 + 4096 bytes are needed for the audio data, thus
+   * wasting half of the bandwidth.
+   */
   if (lws_is_first_fragment(wsi)) {
-    //
-    // If this is the first chunk of a multi-chunk message,
-    // reset client->binary_rx_len. This we do to avoid
-    // modifying binary_rx_len *outside* this function
-    // since this may lead to race conditions.
-    //
+    /*
+     * If this is the first chunk of a multi-chunk message,
+     * reset client->binary_rx_len. This we do to avoid
+     * modifying binary_rx_len *outside* this function
+     * since this may lead to race conditions.
+     */
     client->binary_rx_len = 0;
   }
   final = lws_is_final_fragment (wsi);
@@ -506,11 +506,11 @@ static void tci_handle_binary_lws (CLIENT *client, const unsigned char* data, si
     client->binary_rx_len = 0;
     return;
   }
-  //
-  // Start with a chunk of 8256 bytes (8192 bytes audio data)
-  // and increase in chunks of 8192 bytes, if necessary
-  // Note the max size of a frame is 65536 bytes.
-  //
+  /*
+   * Start with a chunk of 8256 bytes (8192 bytes audio data)
+   * and increase in chunks of 8192 bytes, if necessary
+   * Note the max size of a frame is 65536 bytes.
+   */
   if (needed > client->binary_rx_size) {
     size_t new_size = client->binary_rx_size ? client->binary_rx_size : 8256;
     while (new_size < needed) {
@@ -524,11 +524,11 @@ static void tci_handle_binary_lws (CLIENT *client, const unsigned char* data, si
   if (!final || remaining != 0) {
     return;
   }
-  //
-  // Now the whole frame is assembled, so we can process it. Since client->binary_rx_buf
-  // is a pointer obtained from a malloc(), it is suitably aligned for all data types,
-  // and we use the intermediate cast to void* to tell the compiler about this.
-  //
+  /*
+   * Now the whole frame is assembled, so we can process it. Since client->binary_rx_buf
+   * is a pointer obtained from a malloc(), it is suitably aligned for all data types,
+   * and we use the intermediate cast to void* to tell the compiler about this.
+   */
   tci_handle_binary (client, (TCI_STREAM *)(void *)client->binary_rx_buf, client->binary_rx_len);
   client->binary_rx_len = 0;
 }
@@ -545,11 +545,11 @@ static void tci_service_rx_audio (void) {
   }
 }
 
-//
-// To keep things  simple, tci_send_dds does not report
-// the center frequency but the VFO frequency, which may
-// be different if using CTUN.
-//
+/*
+ * To keep things  simple, tci_send_dds does not report
+ * the center frequency but the VFO frequency, which may
+ * be different if using CTUN.
+ */
 static void tci_send_dds (CLIENT *client, int v) {
   long long f;
   char msg[MAXMSGSIZE];
@@ -598,13 +598,13 @@ static void tci_broadcast_lock (void) {
   }
 }
 
-//
-// There are four (!) frequencies to report, namely for RX0/1 channel0/1.
-// RX=0 channel=0: reports VFO-A frequency, all other combination report VFO-B
-//
-// Thus logbook programs correctly display both frequencies no matter whether
-// they  use RX0/channel0:RX0/channel1 or RX0/channel0:RX1/channel0
-//
+/*
+ * There are four (!) frequencies to report, namely for RX0/1 channel0/1.
+ * RX=0 channel=0: reports VFO-A frequency, all other combination report VFO-B
+ *
+ * Thus logbook programs correctly display both frequencies no matter whether
+ * they  use RX0/channel0:RX0/channel1 or RX0/channel0:RX1/channel0
+ */
 static void tci_send_vfo (CLIENT *client, int v, int c) {
   long long f;
   char msg[MAXMSGSIZE];
@@ -809,10 +809,10 @@ static void tci_send_tune_drive (CLIENT *client) {
 static void tci_send_rx_filter_band (CLIENT *client, int v) {
   char msg[MAXMSGSIZE];
   if (v < 0 || v >= receivers || receiver[v] == NULL) { return; }
-  //
-  // in CWU or CWL mode, the filter edges are shifted to the side tone freq and this need
-  // be corrected
-  //
+  /*
+   * in CWU or CWL mode, the filter edges are shifted to the side tone freq and this need
+   * be corrected
+   */
   int low = receiver[v]->filter_low;
   int high = receiver[v]->filter_high;
   int mode = vfo[v].mode;
@@ -846,9 +846,9 @@ void tci_rx_filter_band_changed (int receiver_id) {
 }
 
 static void tci_send_split (CLIENT *client) {
-  //
-  // send "true" if tx is on VFO-B frequency
-  //
+  /*
+   * send "true" if tx is on VFO-B frequency
+   */
   if (vfo_get_tx_vfo() == VFO_A) {
     tci_send_text (client, "split_enable:0,false;");
     client->last_split = 0;
@@ -921,16 +921,16 @@ static void tci_broadcast_rx_mute_state (int receiver_id, int state) {
 }
 
 static double conv_sql_pi_to_tci(double pival) {
-  //
-  // Convert a piHPSDR squelch level (range: 0...100) to a TCI squelch level (range: -140...0)
-  // Both scales are logarithmic, so the linear mapping is
-  //
-  //  piHPSDR      TCI
-  //  -----------------
-  //     0         -140
-  //    50          -70
-  //   100            0
-  //
+  /*
+   * Convert a piHPSDR squelch level (range: 0...100) to a TCI squelch level (range: -140...0)
+   * Both scales are logarithmic, so the linear mapping is
+   *
+   *  piHPSDR      TCI
+   *  -----------------
+   *     0         -140
+   *    50          -70
+   *   100            0
+   */
   double tcival = (pival * 1.4) -140.0;
   if (tcival < -140.0) { tcival = -140.0; }
   if (tcival >    0.0) { tcival =    0.0; }
@@ -1462,11 +1462,11 @@ static int tci_radio_clear_mox(gpointer data) {
   client->last_trx = 0;
   client->tci_clearmox_timer = 0;
   radio_set_mox(0);
-  //
-  // If the radio is remote, then we have to wait until the server
-  // acknowledges that it went RX. Only thereafter we can do tci_send_mox.
-  // Wait max. 350 msec, and allow "other" GTK tasks in the mean-time.
-  //
+  /*
+   * If the radio is remote, then we have to wait until the server
+   * acknowledges that it went RX. Only thereafter we can do tci_send_mox.
+   * Wait max. 350 msec, and allow "other" GTK tasks in the mean-time.
+   */
   for (int i = 0; i < 35; i++) {
     if (!radio_is_transmitting()) { break; }
     g_main_context_iteration(NULL, 0);
@@ -1474,14 +1474,14 @@ static int tci_radio_clear_mox(gpointer data) {
   }
   tci_send_mox(client);
   tci_update_audio_global();
-  //
-  // This is not thread-safe.
-  // A binary frame may be "in the process" when tx_audio_enabled goes to zero,
-  // and processing might not be complete until we reset the ring buffer.
-  // So let's cross fingers and disable tx_audio_enabled as the first, and
-  // reset the ring buffer as the last statement here (radio_set_mox() takes
-  // about 20 msec, so probably no reason to worry).
-  //
+  /*
+   * This is not thread-safe.
+   * A binary frame may be "in the process" when tx_audio_enabled goes to zero,
+   * and processing might not be complete until we reset the ring buffer.
+   * So let's cross fingers and disable tx_audio_enabled as the first, and
+   * reset the ring buffer as the last statement here (radio_set_mox() takes
+   * about 20 msec, so probably no reason to worry).
+   */
   tci_audio_tx_reset();
   return G_SOURCE_REMOVE;
 }
@@ -1497,24 +1497,24 @@ static void tci_cmd_trx (CLIENT *client, const TCI_CMD *cmd) {
   }
   source_tci = (cmd->argc >= 3 && cmd->argv[2] != NULL && !g_ascii_strcasecmp (cmd->argv[2], "tci"));
   if (cmd->argc >= 2) {
-    //
-    // If no client "owns" the TX and this one wants to go TX, make it owner
-    //
+    /*
+     * If no client "owns" the TX and this one wants to go TX, make it owner
+     */
     int state = tci_bool (cmd->argv[1]);
     if (!tci_transmitter_owned && state) {
       tci_transmitter_owned = 1;
       client->tx_owner = 1;
     }
-    //
-    // Silently ignore TRX request if another client "owns" the TX,
-    // but reply with a valid "trx" command
-    //
+    /*
+     * Silently ignore TRX request if another client "owns" the TX,
+     * but reply with a valid "trx" command
+     */
     if (client->tx_owner) {
       if (state) {
         if (source_tci) {
-          //
-          // Clear a possibly pending TX->RX transition
-          //
+          /*
+           * Clear a possibly pending TX->RX transition
+           */
           if (client->tci_clearmox_timer != 0) {
             g_source_remove(client->tci_clearmox_timer);
             client->tci_clearmox_timer = 0;
@@ -1522,11 +1522,11 @@ static void tci_cmd_trx (CLIENT *client, const TCI_CMD *cmd) {
           tci_audio_tx_reset();
           client->tx_audio_enabled = 1;
           client->tx_audio_rx_count = 0;
-          //
-          // The TCI protocol is not overly clear who is the client and who
-          // is the server in case of TX audio. To be sure, we send the audio
-          // parameters we are expecting.
-          //
+          /*
+           * The TCI protocol is not overly clear who is the client and who
+           * is the server in case of TX audio. To be sure, we send the audio
+           * parameters we are expecting.
+           */
           tci_send_text (client, "audio_samplerate:48000;");
           tci_send_text (client, "audio_stream_sample_type:float32;");
           tci_send_text (client, "audio_stream_channels:2;");
@@ -1536,12 +1536,12 @@ static void tci_cmd_trx (CLIENT *client, const TCI_CMD *cmd) {
         }
         client->last_trx = 1;
         radio_set_mox(1);
-        //
-        // If the radio is remote, we have only sent "MOX" to the server
-        // but the client goes TX only if the server has completed the transition,
-        // and only then we can do tci_send_mox.
-        // Wait max. 350 msec, and allow "other" GTK tasks in the mean-time.
-        //
+        /*
+         * If the radio is remote, we have only sent "MOX" to the server
+         * but the client goes TX only if the server has completed the transition,
+         * and only then we can do tci_send_mox.
+         * Wait max. 350 msec, and allow "other" GTK tasks in the mean-time.
+         */
         for (int i = 0; i < 35; i++) {
           if (radio_is_transmitting()) { break; }
           g_main_context_iteration(NULL, 0);
@@ -1551,13 +1551,15 @@ static void tci_cmd_trx (CLIENT *client, const TCI_CMD *cmd) {
         tci_update_audio_global();
       } else {
         int delay = client->tx_audio_enabled ? 50 : 0;
-        // Use a fixed "PTT delay" for TCI audio,
-        // 50 msec if TCI audio was active, no delay if no TCI audio
+        /* Use a fixed "PTT delay" for TCI audio,
+         * 50 msec if TCI audio was active, no delay if no TCI audio
+         */
         client->tci_clearmox_timer = g_timeout_add(delay, tci_radio_clear_mox, client);
       }
     } else {
-      // This is the response to a trx:0 command
-      // for clients that do not "own" the TX
+      /* This is the response to a trx:0 command
+       * for clients that do not "own" the TX
+       */
       tci_send_mox (client);
     }
   } else {
@@ -1575,18 +1577,18 @@ static void tci_cmd_tune (CLIENT *client, const TCI_CMD *cmd) {
     }
   }
   if (cmd->argc >= 2) {
-    //
-    // If no client "owns" the TX and this one wants to go TX, make it owner
-    //
+    /*
+     * If no client "owns" the TX and this one wants to go TX, make it owner
+     */
     int state = tci_bool (cmd->argv[1]);
     if (!tci_transmitter_owned && state) {
       tci_transmitter_owned = 1;
       client->tx_owner = 1;
     }
-    //
-    // Silently ignore TRX request if another client "owns" the TX,
-    // but reply with a valid "tune" and "trx" command
-    //
+    /*
+     * Silently ignore TRX request if another client "owns" the TX,
+     * but reply with a valid "tune" and "trx" command
+     */
     if (client->tx_owner) {
       int state = tci_bool (cmd->argv[1]);
       radio_set_tune(state);
@@ -1696,12 +1698,12 @@ static void tci_cmd_rx_nr_enable (CLIENT *client, const TCI_CMD *cmd) {
   if (cmd->argc >= 2) {
     int state;
     RECEIVER *rx = receiver[receiver_id];
-    //
-    // Turning OFF while NR is OFF, is a no-op
-    // Turning OFF while NR is ON,  the current NR model is stored in rx_last_nr[]
-    // Turning ON  while NR is OFF, the NR model is retrieved from rx_last_nr[]
-    // Turning ON  while NR is ON,  this is a no-op
-    //
+    /*
+     * Turning OFF while NR is OFF, is a no-op
+     * Turning OFF while NR is ON,  the current NR model is stored in rx_last_nr[]
+     * Turning ON  while NR is OFF, the NR model is retrieved from rx_last_nr[]
+     * Turning ON  while NR is ON,  this is a no-op
+     */
     if (tci_bool(cmd->argv[1])) {
       state = rx->nr;
       if (state == 0) {
@@ -1817,9 +1819,9 @@ static void tci_cmd_sql_level (CLIENT *client, const TCI_CMD *cmd) {
     double tci_db = conv_sql_pi_to_tci(receiver[receiver_id]->squelch); // current value
     tci_db = tci_double(cmd->argv[1], tci_db);                          // convert string, take current value if it fails
     tci_db = tci_clamp_double(tci_db, -140.0, 0.0);                     // restrict to legal interval
-    //
-    // Apply value
-    //
+    /*
+     * Apply value
+     */
     ++suppress_popup_sliders;
     radio_set_squelch(receiver_id, conv_sql_tci_to_pi(tci_db));
     --suppress_popup_sliders;
@@ -1837,33 +1839,33 @@ static void tci_cmd_tx_sensors_enable (CLIENT *client, const TCI_CMD *cmd) {
 
 
 static void tci_cmd_audio_start (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   int receiver_id = tci_int (cmd->argv[0], 0);
   if (receiver_id < 0 || receiver_id >= receivers || receiver[receiver_id] == NULL) { return; }
-  //
-  // If receiver is already "owned" by a client (including ourself), do not start
-  //
+  /*
+   * If receiver is already "owned" by a client (including ourself), do not start
+   */
   if (tci_audio_rx_active[receiver_id]) { return; }
-  //
-  // Only start audio, if the requested sample rate and  sample type
-  // agrees with our standard values.
-  //
-  // What is client-selectable is the number of channels (Stereo/Mono) and the maximum
-  // number of samples in a packet (audio_samples).
-  //
+  /*
+   * Only start audio, if the requested sample rate and  sample type
+   * agrees with our standard values.
+   *
+   * What is client-selectable is the number of channels (Stereo/Mono) and the maximum
+   * number of samples in a packet (audio_samples).
+   */
   if (client->audio_sample_rate != TCI_AUDIO_SAMPLE_RATE) { return; }
   if (client->audio_sample_type != TCI_AUDIO_SAMPLE_TYPE) { return; }
-  //
+  
   char msg[MAXMSGSIZE];
   snprintf(msg, sizeof(msg), "audio_start:%d;", receiver_id);
   tci_send_text (client, msg);
-  //
-  // We also have to store somehow the value of audio_samples used for the RX specified,
-  // to be able to schedule "wakeups" at the correct pace.
-  //
+  /*
+   * We also have to store somehow the value of audio_samples used for the RX specified,
+   * to be able to schedule "wakeups" at the correct pace.
+   */
   tci_rx_audio_samples[receiver_id] = client->audio_samples;
   client->rx_audio_enabled[receiver_id] = 1;
   //
@@ -1874,10 +1876,10 @@ static void tci_cmd_audio_start (CLIENT *client, const TCI_CMD *cmd) {
 }
 
 static void tci_cmd_audio_samplerate (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   int rate = tci_int (cmd->argv[0], 0);
   client->audio_sample_rate = rate;
   char msg[MAXMSGSIZE];
@@ -1914,10 +1916,10 @@ static void tci_cmd_mon_enable(CLIENT *client, const TCI_CMD *cmd) {
 }
 
 static void tci_cmd_audio_stream_sample_type (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   if (strstr(cmd->argv[0], "float32") || strstr(cmd->argv[0], "FLOAT32")) {
     client->audio_sample_type = 3;
   } else if (strstr(cmd->argv[0], "int32") || strstr(cmd->argv[0], "INT32")) {
@@ -1927,17 +1929,17 @@ static void tci_cmd_audio_stream_sample_type (CLIENT *client, const TCI_CMD *cmd
   } else if (strstr(cmd->argv[0], "int16") || strstr(cmd->argv[0], "INT16")) {
     client->audio_sample_type = 0;
   }
-  //
-  // Since we only support float32, we send this answer
-  //
+  /*
+   * Since we only support float32, we send this answer
+   */
   tci_send_text (client, "audio_stream_sample_type:float32;");
 }
 
 static void tci_cmd_audio_stream_channels (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   int channels = tci_int (cmd->argv[0], 0);
   if (channels == 1) {
     client->audio_channels = 1;
@@ -1949,10 +1951,10 @@ static void tci_cmd_audio_stream_channels (CLIENT *client, const TCI_CMD *cmd) {
 }
 
 static void tci_cmd_audio_stream_samples (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   int samples = tci_int (cmd->argv[0], 0);
   client->audio_samples = samples;
   char msg[MAXMSGSIZE];
@@ -1961,15 +1963,15 @@ static void tci_cmd_audio_stream_samples (CLIENT *client, const TCI_CMD *cmd) {
 }
 
 static void tci_cmd_audio_stop (CLIENT *client, const TCI_CMD *cmd) {
-  //
-  // Although this command is unidirectional (Client->Server), some software
-  // seems to expect an answer, therefore we re-play the command
-  //
+  /*
+   * Although this command is unidirectional (Client->Server), some software
+   * seems to expect an answer, therefore we re-play the command
+   */
   int receiver_id = tci_int (cmd->argv[0], 0);
   if (receiver_id < 0 || receiver_id >= receivers || receiver[receiver_id] == NULL) { return; }
-  //
-  // Silently ignore (and do not reply) if the audio has not been started
-  //
+  /*
+   * Silently ignore (and do not reply) if the audio has not been started
+   */
   if (!client->rx_audio_enabled[receiver_id]) { return; }
   client->rx_audio_enabled[receiver_id] = 0;
   tci_update_audio_global();
@@ -2201,9 +2203,9 @@ static void tci_cmd_cw_msg(CLIENT *client, const TCI_CMD *cmd) {
   int repeat = 1;
   int queued = 0;
   if (cmd->argc == 1 && cmd->argv[0] != NULL) {
-    //
-    // cw_msg:CALL;  just updates the call sign
-    //
+    /*
+     * cw_msg:CALL;  just updates the call sign
+     */
     if (!tci_cw_msg_active || tci_cw_msg_pending_callsign[0] == 0) {
       t_print("TCI%d cw_msg callsign correction ignored: no active cw_msg\n", client->seq);
       return;
@@ -2360,10 +2362,10 @@ static void tci_cmd_stop (CLIENT *client, const TCI_CMD *cmd) {
       client->tci_clearmox_timer = 0;
     }
     if (client->last_trx) {
-      //
-      // If the last trx command from this client was "go TX", then
-      // put piHPSDR into RX mode
-      //
+      /*
+       * If the last trx command from this client was "go TX", then
+       * put piHPSDR into RX mode
+       */
       if (client->tci_clearmox_timer != 0) {
         g_source_remove(client->tci_clearmox_timer);
         client->tci_clearmox_timer = 0;
@@ -2461,12 +2463,12 @@ static void tci_handle_text (CLIENT *client, char* msg) {
 }
 
 static void tci_send_smeter (CLIENT *client, int v) {
-  //
-  // UNDOCUMENTED in the TCI protocol, but MLDX sends this
-  // ATTENTION: in some countries, %f sends a comma instead of a decimal
-  //            point and this is a desaster. Therefore we fake a
-  //            floating point number.
-  //
+  /*
+   * UNDOCUMENTED in the TCI protocol, but MLDX sends this
+   * ATTENTION: in some countries, %f sends a comma instead of a decimal
+   *            point and this is a desaster. Therefore we fake a
+   *            floating point number.
+   */
   char msg[MAXMSGSIZE];
   int lvl;
   if (v < 0 || v > 1) { return; }
@@ -2481,12 +2483,12 @@ static void tci_send_smeter (CLIENT *client, int v) {
 }
 
 static void tci_send_rx (CLIENT *client, int v) {
-  //
-  // Send S-meter reading.
-  // ATTENTION: in some countries, %f sends a comma instead of a decimal
-  //            point and this is a desaster. Therefore we fake a
-  //            floating point number.
-  //
+  /*
+   * Send S-meter reading.
+   * ATTENTION: in some countries, %f sends a comma instead of a decimal
+   *            point and this is a desaster. Therefore we fake a
+   *            floating point number.
+   */
   char msg[MAXMSGSIZE];
   int lvl;
   if (v < 0 || v > 1) { return; }
@@ -2499,9 +2501,9 @@ static void tci_send_rx (CLIENT *client, int v) {
 }
 
 static gboolean tci_reporter (gpointer data) {
-  //
-  // This function is called repeatedly as long as the client  runs
-  //
+  /*
+   * This function is called repeatedly as long as the client  runs
+   */
   CLIENT *client = (CLIENT*) data;
   if (!client->running) {
     client->tci_timer = 0;
@@ -2511,16 +2513,16 @@ static gboolean tci_reporter (gpointer data) {
     client->count = 0;
     (void) tci_queue_frame (client, opPING, NULL, 0);
   }
-  //
-  // Periodically send
-  // - TX frequency        (if changed, every 500 msec)
-  // - Split status        (if changed, every 500 msec)
-  // - MOX status          (if changed, every 500 msec)
-  // - RX sensors          (if requested by client, once per second, ignoring rxsensors_ms)
-  // - TX sensors          (if requested by client, once per second, ignoring txsensors_ms)
-  // - VFO A/B frequencies (if changed, every 500 msec)
-  // - VFO A/B modes       (if changed, every 500 msec)
-  //
+  /*
+   * Periodically send
+   * - TX frequency        (if changed, every 500 msec)
+   * - Split status        (if changed, every 500 msec)
+   * - MOX status          (if changed, every 500 msec)
+   * - RX sensors          (if requested by client, once per second, ignoring rxsensors_ms)
+   * - TX sensors          (if requested by client, once per second, ignoring txsensors_ms)
+   * - VFO A/B frequencies (if changed, every 500 msec)
+   * - VFO A/B modes       (if changed, every 500 msec)
+   */
   long long fx = vfo_get_tx_freq();
   if (fx != client->last_fx) {
     tci_send_txfreq (client);
@@ -2548,9 +2550,9 @@ static gboolean tci_reporter (gpointer data) {
       tci_send_smeter (client, 1);
     }
   }
-  //
-  // Determine VFO-A/B frequency/mode, report if changed
-  //
+  /*
+   * Determine VFO-A/B frequency/mode, report if changed
+   */
   long long fa = vfo[VFO_A].ctun ? vfo[VFO_A].ctun_frequency : vfo[VFO_A].frequency;
   long long fb = vfo[VFO_B].ctun ? vfo[VFO_B].ctun_frequency : vfo[VFO_B].frequency;
   int       ma = vfo[VFO_A].mode;
@@ -2582,10 +2584,10 @@ static gboolean tci_reporter (gpointer data) {
   return TRUE;
 }
 
-//
-// Initialise TCI client state. Return slot number or
-// -1, if all slots are full
-//
+/*
+ * Initialise TCI client state. Return slot number or
+ * -1, if all slots are full
+ */
 static int tci_init_client (int fd) {
   for (int c = 0; c < TCI_MAX_CLIENTS; c++) {
     CLIENT *client = tciclient + c;
@@ -2619,9 +2621,9 @@ static int tci_init_client (int fd) {
         client->rx_audio_enabled[i] = 0;
         client->rx_last_nr[i] = 4;  // use NR4 initially
       }
-      //
-      // Set audio defaults
-      //
+      /*
+       * Set audio defaults
+       */
       client->audio_sample_rate = TCI_AUDIO_SAMPLE_RATE;
       client->audio_channels = 2;
       client->audio_sample_type = TCI_AUDIO_SAMPLE_TYPE;
@@ -2669,10 +2671,10 @@ static int tci_process_ws_payload (gpointer data) {
 }
 
 static void tci_send_initial_state (CLIENT *client) {
-  //
-  // Send initial state info to client
-  // using emulatation Expert SunSDR2Pro
-  //
+  /*
+   * Send initial state info to client
+   * using emulatation Expert SunSDR2Pro
+   */
   // tci_send_text(client, "protocol:ExpertSDR3,1.8;");
   // tci_send_text(client, "device:SunSDR2PRO;");
   tci_send_text (client, "protocol:ExpertSDR3,2.0;");
@@ -2680,12 +2682,12 @@ static void tci_send_initial_state (CLIENT *client) {
   tci_send_text (client, transmitter == NULL ? "receive_only:true;" : "receive_only:false;");
   tci_send_trx_count (client);
   tci_send_text (client, "channels_count:2;");
-  //
-  // With transverters etc. the upper frequency can be
-  // very large. For the time being we go up to the 70cm band
-  // No need to send vfo and modulation  commands, since this is
-  // automatically  done in the tci_reporter task.
-  //
+  /*
+   * With transverters etc. the upper frequency can be
+   * very large. For the time being we go up to the 70cm band
+   * No need to send vfo and modulation  commands, since this is
+   * automatically  done in the tci_reporter task.
+   */
   // tci_send_text(client, "vfo_limits:0,450000000;");
   // tci_send_text(client, "if_limits:-96000,96000;");
   tci_send_limits (client);
@@ -2756,9 +2758,9 @@ static void tci_send_initial_state (CLIENT *client) {
   tci_send_macros_cwspeed (client);
   tci_send_cw_macros_delay(client);
   tci_send_keyer_cwspeed (client);
-  //
-  // Default audio options for TX audio
-  //
+  /*
+   * Default audio options for TX audio
+   */
   tci_send_text (client, "audio_stream_sample_type: float32;");
   tci_send_text (client, "audio_stream_channels: 2");
   tci_send_text (client, "audio_stream_samples: 1024");
@@ -2843,15 +2845,15 @@ static int tci_lws_write_queued (CLIENT *client) {
 static int tci_lws_callback (struct lws *wsi, enum lws_callback_reasons reason,
                              void *user, void *in, size_t len) {
   int *slot = (int *)user;
-  //
-  // The first switch statement handles all cases where "slot" need
-  // not be properly initialized. All cases end with "return 0"
-  //
+  /*
+   * The first switch statement handles all cases where "slot" need
+   * not be properly initialized. All cases end with "return 0"
+   */
   switch (reason) {
   case LWS_CALLBACK_ESTABLISHED:
-    //
-    // put before the switch, because "slot" is not yet defined
-    //
+    /*
+     * put before the switch, because "slot" is not yet defined
+     */
     if (rigctl_debug) {
       char proto[128];
       char uri[256];
@@ -2903,10 +2905,10 @@ static int tci_lws_callback (struct lws *wsi, enum lws_callback_reasons reason,
   case LWS_CALLBACK_RECEIVE:
   case LWS_CALLBACK_SERVER_WRITEABLE:
   case LWS_CALLBACK_CLOSED:
-    //
-    // These three cases will be handled later on, and here we must secure
-    // That the "user" parameter (slot) is valid
-    //
+    /*
+     * These three cases will be handled later on, and here we must secure
+     * That the "user" parameter (slot) is valid
+     */
     if (slot == NULL) {
       t_print("%s: NULL slot\n", __func__);
       return 0;
@@ -2924,9 +2926,9 @@ static int tci_lws_callback (struct lws *wsi, enum lws_callback_reasons reason,
     return 0;
     break;
   }
-  //
-  // At this point we have secured that "client" points to a valid slot
-  //
+  /*
+   * At this point we have secured that "client" points to a valid slot
+   */
   CLIENT *client = tciclient + *slot;
   switch (reason) {
   case LWS_CALLBACK_RECEIVE:
@@ -2959,10 +2961,10 @@ static int tci_lws_callback (struct lws *wsi, enum lws_callback_reasons reason,
     }
     client->running = 0;
     if (client->tx_owner) {
-      //
-      // If the last trx command from this client was "go TX", then
-      // put piHPSDR into RX mode
-      //
+      /*
+       * If the last trx command from this client was "go TX", then
+       * put piHPSDR into RX mode
+       */
       if (client->tci_clearmox_timer != 0) {
         g_source_remove(client->tci_clearmox_timer);
         client->tci_clearmox_timer = 0;
@@ -3032,19 +3034,19 @@ static int tci_has_clients(void) {
   return ret;
 }
 
-//////////////////////////////////////////////////////////////////////////////////
-//
-// functions to be called from outside:
-//
-// tx_send_chrono_frame()
-// launch_tci()
-// shutdown_tci()
-//
-//////////////////////////////////////////////////////////////////////////////////
-//
-// Send a TCI chrono frame to a valid client
-// Valid means, the client is running, owns the TX and has TCI audio enabled
-//
+/*********************************************************************************
+**
+** functions to be called from outside:
+**
+** tx_send_chrono_frame()
+** launch_tci()
+** shutdown_tci()
+**
+**********************************************************************************/
+/*
+ * Send a TCI chrono frame to a valid client
+ * Valid means, the client is running, owns the TX and has TCI audio enabled
+ */
 void tci_send_chrono_frame() {
   for (int c = 0; c < TCI_MAX_CLIENTS; c++) {
     if (tciclient[c].running && tciclient[c].tx_audio_enabled && tciclient[c].tx_owner) {
@@ -3062,19 +3064,19 @@ static const struct lws_protocols tci_lws_protocols[] = {
   LWS_PROTOCOL_LIST_TERM
 };
 
-//
-// Launch TCI system. Called upon program start if TCI is
-// enabled in the props file, and from the CAT/TCI menu
-// if TCI is enabled there.
-//
+/*
+ * Launch TCI system. Called upon program start if TCI is
+ * enabled in the props file, and from the CAT/TCI menu
+ * if TCI is enabled there.
+ */
 int launch_tci (void) {
   t_print ("---- LAUNCHING TCI LWS SERVER ----\n");
-  //
-  // Verify that a TCI audio stream header has exactly 64 bytes,
-  // and that a TCI audio stream struct has 16448 bytes (if filled completely).
-  // This should ensure that the audio stream data begins exactly 64 bytes
-  // after the header and is thus properly aligned for "float" access.
-  //
+  /*
+   * Verify that a TCI audio stream header has exactly 64 bytes,
+   * and that a TCI audio stream struct has 16448 bytes (if filled completely).
+   * This should ensure that the audio stream data begins exactly 64 bytes
+   * after the header and is thus properly aligned for "float" access.
+   */
   if (sizeof(TCI_STREAM_HEADER) != 64) {
     t_print ("TCI cannot start, audio stream header is not 64 bytes long\n");
     return -1;
@@ -3102,16 +3104,16 @@ int launch_tci (void) {
     t_print ("%s: lws_create_context failed\n", __func__);
     return -1;
   }
-  //
-  // Now we have a valid lws context. Spawn off lws thread.
-  //
+  /*
+   * Now we have a valid lws context. Spawn off lws thread.
+   */
   tci_server_thread_id = g_thread_new ("tci lws server", tci_lws_server, NULL);
   return 0;
 }
-//
-// Shut down TCI system. Called from CAT/TCI menu and from
-// radio_stop_program().
-//
+/*
+ * Shut down TCI system. Called from CAT/TCI menu and from
+ * radio_stop_program().
+ */
 void shutdown_tci (void) {
   t_print ("%s\n", __func__);
   if (tci_tx_chrono_timer_id != 0) {
@@ -3119,16 +3121,16 @@ void shutdown_tci (void) {
     tci_tx_chrono_timer_id = 0;
   }
   if (tci_running == 0 || tci_lws_context == NULL) {
-    //
-    // This means TCI is already shut down
-    //
+    /*
+     * This means TCI is already shut down
+     */
     return;
   }
-  //
-  // The lws thread terminates if tci_running is set to zero,
-  // but it may "hang" in lws_service, so issue a lot of
-  // lws_cancel_service() here
-  //
+  /*
+   * The lws thread terminates if tci_running is set to zero,
+   * but it may "hang" in lws_service, so issue a lot of
+   * lws_cancel_service() here
+   */
   tci_running = 0;
   for (int c = 0; c < TCI_MAX_CLIENTS; c++) {
     if (tciclient[c].wsi != NULL) {
@@ -3143,19 +3145,19 @@ void shutdown_tci (void) {
     }
     usleep(10000);
   }
-  //
-  // Now the lws thread should already be terminated
-  //
+  /*
+   * Now the lws thread should already be terminated
+   */
   if (tci_server_thread_id != NULL) {
     if (g_thread_self() != tci_server_thread_id) {
       g_thread_join (tci_server_thread_id);
     }
     tci_server_thread_id = NULL;
   }
-  //
-  // Now we are sure the lws thread is terminated, and
-  // we can destroy the lws context
-  //
+  /*
+   * Now we are sure the lws thread is terminated, and
+   * we can destroy the lws context
+   */
   lws_context_destroy(tci_lws_context);
   tci_lws_context = NULL;
 }

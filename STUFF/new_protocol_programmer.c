@@ -37,7 +37,7 @@
 #include <math.h>
 #include <errno.h>
 #ifdef __APPLE__
-#include "MacOS.h"  // emulate clock_gettime on old MacOS systems
+#include "MacOS.h"  /* emulate clock_gettime on old MacOS systems */
 #endif
 
 #include <gtk/gtk.h>
@@ -97,7 +97,7 @@ void new_protocol_programmer(char *filename ) {
 
     blocks=source_size/256;
 
-    // read the file in
+    /* read the file in */
     int r;
     int b=0;
     while((r=fread(&source[b],sizeof(char),512, fp))>0) {
@@ -106,7 +106,7 @@ void new_protocol_programmer(char *filename ) {
 
     fclose(fp);
 
-    // start the thread to program
+    /* start the thread to program */
     rc=pthread_create(&programmer_thread_id,NULL,programmer_thread,NULL);
     if(rc != 0) {
         fprintf(stderr,"pthread_create failed on programmer_thread: rc=%d\n", rc);
@@ -147,7 +147,7 @@ void programmer_send_block(long block) {
     buffer[2]=block_sequence>>8;
     buffer[3]=block_sequence;
 
-    buffer[4]=0x05; // Program command
+    buffer[4]=0x05; /* Program command */
 
 
     buffer[5]=blocks>>24;
@@ -156,7 +156,7 @@ void programmer_send_block(long block) {
     buffer[8]=blocks;
 
 
-    // copy a block (256 bytes)
+    /* copy a block (256 bytes) */
     memcpy(&buffer[9],&source[block*256],256);
 
     if(sendto(data_socket,buffer,sizeof(buffer),0,(struct sockaddr*)&program_addr,program_addr_length)<0) {
@@ -172,9 +172,9 @@ void *programmer_thread(void *arg) {
     fprintf(stderr,"programmer_thread\n");
     programmer_erase();
 
-    // wait for the response to the erase command
+    /* wait for the response to the erase command */
     clock_gettime(CLOCK_REALTIME, &ts);
-    ts.tv_sec+=120; // wait for 30 seconds
+    ts.tv_sec+=120; /* wait for 30 seconds */
 #ifdef __APPLE__
     result=sem_trywait(response_sem);
 #else
@@ -194,9 +194,9 @@ void *programmer_thread(void *arg) {
         exit(1);
     }
 
-    // wait for the erase to complete
+    /* wait for the erase to complete */
     clock_gettime(CLOCK_REALTIME, &ts);
-    ts.tv_sec+=120; // wait for 30 seconds
+    ts.tv_sec+=120; /* wait for 30 seconds */
 #ifdef __APPLE__
     result=sem_trywait(response_sem);
 #else

@@ -28,6 +28,10 @@ warren@pratt.one
 
 struct _ch ch[MAX_CHANNELS];
 
+/** @brief Start the DSP thread for a channel
+ * @param channel The channel number
+ * @details Starts the DSP thread for the specified channel.
+ */
 void start_thread (int channel)
 {
 	InterlockedBitTestAndSet (&ch[channel].main_alive, 0);
@@ -35,6 +39,10 @@ void start_thread (int channel)
 	//SetThreadPriority(handle, THREAD_PRIORITY_HIGHEST);
 }
 
+/** @brief Build the main DSP components for a channel
+ * @param channel The channel number
+ * @details Builds the main DSP components for the specified channel.
+ */
 void pre_main_build (int channel)
 {
 	if (ch[channel].in_rate  >= ch[channel].dsp_rate)
@@ -58,6 +66,10 @@ void pre_main_build (int channel)
 	create_iobuffs (channel);
 }
 
+/** @brief Perform post-build operations for the main DSP components of a channel
+ * @param channel The channel number
+ * @details Performs post-build operations for the main DSP components of the specified channel.
+ */
 void post_main_build (int channel)
 {
 	InterlockedBitTestAndSet (&ch[channel].run, 0);
@@ -66,6 +78,10 @@ void post_main_build (int channel)
 	 	InterlockedBitTestAndSet (&ch[channel].exchange, 0);
 }
 
+/** @brief Build the channel components
+ * @param channel The channel number
+ * @details Builds the channel components for the specified channel.
+ */
 void build_channel (int channel)
 {
 	pre_main_build (channel);
@@ -73,6 +89,22 @@ void build_channel (int channel)
 	post_main_build (channel);
 }
 
+/** @brief Open a channel
+ * @param channel The channel number
+ * @param in_size The input buffer size
+ * @param dsp_size The DSP buffer size
+ * @param input_samplerate The input sample rate
+ * @param dsp_rate The DSP sample rate
+ * @param output_samplerate The output sample rate
+ * @param type The channel type
+ * @param state The channel state
+ * @param tdelayup The uplink delay
+ * @param tslewup The uplink slew rate
+ * @param tdelaydown The downlink delay
+ * @param tslewdown The downlink slew rate
+ * @param bfo The BFO frequency
+ * @details Opens a channel with the specified parameters.
+ */
 PORT
 void OpenChannel (int channel, int in_size, int dsp_size, int input_samplerate, int dsp_rate, int output_samplerate, 
 	int type, int state, double tdelayup, double tslewup, double tdelaydown, double tslewdown, int bfo)
@@ -104,6 +136,10 @@ void OpenChannel (int channel, int in_size, int dsp_size, int input_samplerate, 
 	// flush_to_zero_on () in wdsp_platform.h.]
 }
 
+/** @brief Perform pre-destroy operations for the main DSP components of a channel
+ * @param channel The channel number
+ * @details Performs pre-destroy operations for the main DSP components of the specified channel.
+ */
 void pre_main_destroy (int channel)
 {
 	IOB a = ch[channel].iob.pc;
@@ -126,6 +162,10 @@ void pre_main_destroy (int channel)
 	while (InterlockedAnd (&a->flush_bypass, 0xffffffff)) Sleep (1);
 }
 
+/** @brief Perform post-destroy operations for the main DSP components of a channel
+ * @param channel The channel number
+ * @details Performs post-destroy operations for the main DSP components of the specified channel.
+ */
 void post_main_destroy (int channel)
 {
 	destroy_iobuffs (channel);
@@ -133,6 +173,10 @@ void post_main_destroy (int channel)
 	DeleteCriticalSection ( &ch[channel].csDSP );
 }
 
+/** @brief Close a channel
+ * @param channel The channel number
+ * @details Closes the specified channel.
+ */
 PORT
 void CloseChannel (int channel)
 {
@@ -141,6 +185,10 @@ void CloseChannel (int channel)
 	post_main_destroy (channel);
 }
 
+/** @brief Flush the channel buffers
+ * @param p The channel pointer
+ * @details Flushes the buffers for the specified channel.
+ */
 void flushChannel (void* p)
 {
 	int channel = (int)(uintptr_t)p;
@@ -169,6 +217,11 @@ void flushChannel (void* p)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the type for a channel
+ * @param channel The channel number
+ * @param type The channel type
+ * @details Sets the type for the specified channel.
+ */
 PORT
 void SetType (int channel, int type)
 {	// no need to rebuild buffers; but we did anyway
@@ -180,6 +233,11 @@ void SetType (int channel, int type)
 	}
 }
 
+/** @brief Set the input buffer size for a channel
+ * @param channel The channel number
+ * @param in_size The input buffer size
+ * @details Sets the input buffer size for the specified channel.
+ */
 PORT
 void SetInputBuffsize (int channel, int in_size)
 {	// we do not rebuild main here since it didn't change
@@ -193,6 +251,11 @@ void SetInputBuffsize (int channel, int in_size)
 	}
 }
 
+/** @brief Set the DSP buffer size for a channel
+ * @param channel The channel number
+ * @param dsp_size The DSP buffer size
+ * @details Sets the DSP buffer size for the specified channel.
+ */
 PORT
 void SetDSPBuffsize (int channel, int dsp_size)
 {
@@ -209,6 +272,11 @@ void SetDSPBuffsize (int channel, int dsp_size)
 	}
 }
 
+/** @brief Set the input sample rate for a channel
+ * @param channel The channel number
+ * @param in_rate The input sample rate
+ * @details Sets the input sample rate for the specified channel.
+ */
 PORT
 void SetInputSamplerate (int channel, int in_rate)
 {	// no re-build of main required
@@ -223,6 +291,11 @@ void SetInputSamplerate (int channel, int in_rate)
 	}
 }
 
+/** @brief Set the DSP sample rate for a channel
+ * @param channel The channel number
+ * @param dsp_rate The DSP sample rate
+ * @details Sets the DSP sample rate for the specified channel.
+ */
 PORT
 void SetDSPSamplerate (int channel, int dsp_rate)
 {
@@ -239,6 +312,11 @@ void SetDSPSamplerate (int channel, int dsp_rate)
 	}
 }
 
+/** @brief Set the output sample rate for a channel
+ * @param channel The channel number
+ * @param out_rate The output sample rate
+ * @details Sets the output sample rate for the specified channel.
+ */
 PORT
 void SetOutputSamplerate (int channel, int out_rate)
 {	// no re-build of main required
@@ -253,6 +331,13 @@ void SetOutputSamplerate (int channel, int out_rate)
 	}
 }
 
+/** @brief Set all sample rates for a channel
+ * @param channel The channel number
+ * @param in_rate The input sample rate
+ * @param dsp_rate The DSP sample rate
+ * @param out_rate The output sample rate
+ * @details Sets all sample rates for the specified channel.
+ */
 PORT
 void SetAllRates (int channel, int in_rate, int dsp_rate, int out_rate)
 {
@@ -271,6 +356,12 @@ void SetAllRates (int channel, int in_rate, int dsp_rate, int out_rate)
 	}
 }
 
+/** @brief Set the state for a channel
+ * @param channel The channel number
+ * @param state The channel state
+ * @param dmode The mode for the channel
+ * @details Sets the state for the specified channel.
+ */
 PORT
 int SetChannelState (int channel, int state, int dmode)
 {
@@ -338,6 +429,11 @@ int SetChannelState (int channel, int state, int dmode)
 	return prior_state;
 }
 
+/** @brief Set the up delay for a channel
+ * @param channel The channel number
+ * @param time The delay time
+ * @details Sets the up delay for the specified channel.
+ */
 PORT
 void SetChannelTDelayUp (int channel, double time)
 {
@@ -350,6 +446,11 @@ void SetChannelTDelayUp (int channel, double time)
 	LeaveCriticalSection (&ch[channel].csEXCH);
 }
 
+/** @brief Set the up slew for a channel
+ * @param channel The channel number
+ * @param time The slew time
+ * @details Sets the up slew for the specified channel.
+ */
 PORT
 void SetChannelTSlewUp (int channel, double time)
 {
@@ -362,6 +463,11 @@ void SetChannelTSlewUp (int channel, double time)
 	LeaveCriticalSection (&ch[channel].csEXCH);
 }
 
+/** @brief Set the down delay for a channel
+ * @param channel The channel number
+ * @param time The delay time
+ * @details Sets the down delay for the specified channel.
+ */
 PORT
 void SetChannelTDelayDown (int channel, double time)
 {
@@ -374,6 +480,11 @@ void SetChannelTDelayDown (int channel, double time)
 	LeaveCriticalSection (&ch[channel].csEXCH);
 }
 
+/** @brief Set the down slew for a channel
+ * @param channel The channel number
+ * @param time The slew time
+ * @details Sets the down slew for the specified channel.
+ */
 PORT
 void SetChannelTSlewDown (int channel, double time)
 {

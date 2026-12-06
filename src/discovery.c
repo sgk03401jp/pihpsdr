@@ -131,7 +131,7 @@ static gboolean close_cb(void) {
 }
 
 static gboolean exit_cb(void) {
-  // leave the program
+  /* leave the program */
   gtk_widget_destroy(discovery_dialog);
   _exit(0);
   return TRUE;
@@ -140,8 +140,9 @@ static gboolean exit_cb(void) {
 static gboolean start_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   radio = (DISCOVERED *)data;
   discovery_state = DISCOVERY_STARTING;
-  // We need to start the STEMlab app before destroying the dialog, since
-  // we otherwise lose the information about which app has been selected.
+  /* We need to start the STEMlab app before destroying the dialog, since
+   * we otherwise lose the information about which app has been selected.
+   */
   if (radio->protocol == STEMLAB_PROTOCOL) {
     const int device_id = radio - discovered;
     if (radio->software_version & BARE_REDPITAYA) {
@@ -151,21 +152,21 @@ static gboolean start_cb (GtkWidget *widget, GdkEventButton *event, gpointer dat
       // Start via the STEMlab "bazaar" interface
       (void) stemlab_start_app(gtk_combo_box_get_active_id(GTK_COMBO_BOX(apps_combobox[device_id])));
     }
-    //
-    // To make this bullet-proof, we do another "discover" now
-    // and proceeding this way is the only way to choose between UDP and TCP connection
-    // Since we have just started the app, we temporarily deactivate STEMlab detection
-    //
+    /*
+     * To make this bullet-proof, we do another "discover" now
+     * and proceeding this way is the only way to choose between UDP and TCP connection
+     * Since we have just started the app, we temporarily deactivate STEMlab detection
+     */
     discover_only_stemlab = 1;
     gtk_widget_destroy(discovery_dialog);
     status_text("Wait for STEMlab app\n");
     g_timeout_add(2000, delayed_discovery, NULL);
     return TRUE;
   }
-  //
-  // Starting the radio via the GTK queue ensures quick update
-  // of the status label
-  //
+  /*
+   * Starting the radio via the GTK queue ensures quick update
+   * of the status label
+   */
   status_text("Starting Radio ...\n");
   g_timeout_add(10, ext_start_radio, NULL);
   gtk_widget_destroy(discovery_dialog);
@@ -180,12 +181,12 @@ static gboolean protocols_cb (GtkWidget *widget, GdkEventButton *event, gpointer
 #ifdef GPIO
 static void gpio_changed_cb(GtkWidget *widget, gpointer data) {
   controller = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
-  //
-  // This will generate a new gpio.props from scratch,
-  // all existing entries there are lost when changing the
-  // controller. Note: this will never be called on SATURNs, here
-  // piHPSDR makes the controller choice.
-  //
+  /*
+   * This will generate a new gpio.props from scratch,
+   * all existing entries there are lost when changing the
+   * controller. Note: this will never be called on SATURNs, here
+   * piHPSDR makes the controller choice.
+   */
   gpio_set_defaults(controller);
   gpio_save_state();
 }
@@ -261,18 +262,18 @@ static void tcp_en_cb(GtkWidget *widget, gpointer data) {
 }
 
 static void host_entry_cb(GtkWidget *widget, gpointer data) {
-  //
-  // This is called when the ENTER key is hit in the text entry,
-  // but also at other occasions to update the combo-box and save
-  // its contents.
-  //
+  /*
+   * This is called when the ENTER key is hit in the text entry,
+   * but also at other occasions to update the combo-box and save
+   * its contents.
+   */
   if (host_entry_changed) {
-    //
-    // If  this flag has been set, something has been entered into the
-    // text entry field. host_addr has been updated but not the combo
-    // box itself. If the text entry field is empty, usually text==NULL
-    // rather than strlen(text)==0.
-    //
+    /*
+     * If  this flag has been set, something has been entered into the
+     * text entry field. host_addr has been updated but not the combo
+     * box itself. If the text entry field is empty, usually text==NULL
+     * rather than strlen(text)==0.
+     */
     g_signal_handler_block(G_OBJECT(host_combo), host_combo_signal_id);
     const gchar *text = gtk_entry_get_text(GTK_ENTRY(widget));
     if (!host_empty) {
@@ -291,9 +292,9 @@ static void host_entry_cb(GtkWidget *widget, gpointer data) {
     gtk_combo_box_set_active(GTK_COMBO_BOX(host_combo), 0);
     g_signal_handler_unblock(G_OBJECT(host_combo), host_combo_signal_id);
   }
-  //
-  // The combo box has changed, so dump contents to props file
-  //
+  /*
+   * The combo box has changed, so dump contents to props file
+   */
   save_remote();
 }
 
@@ -345,9 +346,9 @@ static void connect_cb(GtkWidget *widget, gpointer data) {
 static void host_combo_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   if (val >= 0) {
-    //
-    // An existing entry has been selected
-    //
+    /*
+     * An existing entry has been selected
+     */
     host_pos = val;
     const gchar *c = gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(widget));
     host_empty = (strlen(c) < 1);
@@ -355,9 +356,9 @@ static void host_combo_cb(GtkWidget *widget, gpointer data) {
       snprintf(host_addr, sizeof(host_addr), "%s", c);
     }
   } else {
-    //
-    // Something has been typed into the entry  field: update host_addr
-    //
+    /*
+     * Something has been typed into the entry field: update host_addr
+     */
     const gchar *text = gtk_entry_get_text(GTK_ENTRY(host_addr_entry));
     if (text) {
       snprintf(host_addr, sizeof(host_addr), "%s", text);
@@ -383,10 +384,10 @@ static void password_visibility_cb(GtkWidget *w, GdkEventButton *event, gpointer
 gboolean discovery_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data) {
   gboolean ret = TRUE;
   char text[2048];
-  //
-  // This is called when an "intercepted" key stroke is
-  // received before the radio starts
-  //
+  /*
+   * This is called when an "intercepted" key stroke is
+   * received before the radio starts
+   */
   switch (event->keyval) {
   case GDK_KEY_F1:
     switch (discovery_state) {
@@ -502,14 +503,16 @@ gboolean discovery_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer d
   return ret;
 }
 
-//----------------------------------------------------+
-// Build the discovery window                         |
-//----------------------------------------------------+
+/*
+**----------------------------------------------------+
+** Build the discovery window                         |
+**----------------------------------------------------+
+*/
 
 static void discovery(void) {
-  //
-  // On the discovery screen, make the combo-boxes "touchscreen-friendly"
-  //
+  /*
+   * On the discovery screen, make the combo-boxes "touchscreen-friendly"
+   */
   GtkWidget *start_button;
   GtkWidget *btn;
   GtkWidget *lbl;
@@ -533,9 +536,9 @@ static void discovery(void) {
   }
 #ifdef USBOZY
   if (enable_usbozy && !discover_only_stemlab) {
-    //
-    // first: look on USB for an Ozy
-    //
+    /*
+     * first: look on USB for an Ozy
+     */
     status_text("Looking for USB based OZY devices");
     if (ozy_discover() != 0) {
       discovered[devices].protocol = ORIGINAL_PROTOCOL;
@@ -610,9 +613,9 @@ static void discovery(void) {
   gtk_grid_set_row_homogeneous(GTK_GRID(grid), FALSE);
   gtk_grid_set_row_spacing (GTK_GRID(grid), 5);
   int row = 0;
-  //
-  // The Exit button actually leaves the program
-  //
+  /*
+   * The Exit button actually leaves the program
+   */
   btn = gtk_button_new_with_label("Exit");
   gtk_widget_set_name(btn, "close_button");
   g_signal_connect (btn, "button-press-event", G_CALLBACK(exit_cb), NULL);
@@ -703,12 +706,12 @@ static void discovery(void) {
       }
       if (d->device != SOAPYSDR_USB_DEVICE) {
         int can_connect = 0;
-        //
-        // We can connect if
-        //  a) either the computer or the radio have a self-assigned IP 169.254.xxx.yyy address
-        //  b) we have a "routed" (TCP or UDP) connection to the radio
-        //  c) radio and network address are in the same subnet
-        //
+        /*
+         * We can connect if
+         *  a) either the computer or the radio have a self-assigned IP 169.254.xxx.yyy address
+         *  b) we have a "routed" (TCP or UDP) connection to the radio
+         *  c) radio and network address are in the same subnet
+         */
         if (!strncmp(inet_ntoa(d->network.address.sin_addr), "169.254.", 8)) { can_connect = 1; }
         if (!strncmp(inet_ntoa(d->network.interface_address.sin_addr), "169.254.", 8)) { can_connect = 1; }
         if (d->use_routing) { can_connect = 1; }
@@ -725,9 +728,10 @@ static void discovery(void) {
           gtk_widget_set_sensitive(start_button, FALSE);
         } else {
           apps_combobox[dev] = gtk_combo_box_text_new();
-          // We want the default selection priority for the STEMlab app to be
-          // RP-Trx > HAMlab-Trx > Pavel-Trx > Pavel-Rx, so we add in decreasing order and
-          // always set the newly added entry to be active.
+          /* We want the default selection priority for the STEMlab app to be
+           * RP-Trx > HAMlab-Trx > Pavel-Trx > Pavel-Rx, so we add in decreasing order and
+           * always set the newly added entry to be active.
+           */
           if ((d->software_version & STEMLAB_PAVEL_RX) != 0) {
             gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(apps_combobox[dev]),
                                       "sdr_receiver_hpsdr", "Pavel-Rx");
@@ -763,11 +767,11 @@ static void discovery(void) {
   gtk_widget_set_size_request(sep, -1, 3);
   gtk_grid_attach(GTK_GRID(grid), sep, 0, row, 4, 1);
   row++;
-  //
-  // Check if we have "discovered" SATURN device via XDMA. Note if compiled *without* GPIO.
-  // a G2V2 is assumed. If compiled *with* GPIO support, a G2V1 is assumed if the
-  // MCP23017 expander on the front panel is detected via i2c_check_presence().
-  //
+  /*
+   * Check if we have "discovered" SATURN device via XDMA. Note if compiled *without* GPIO.
+   * a G2V2 is assumed. If compiled *with* GPIO support, a G2V1 is assumed if the
+   * MCP23017 expander on the front panel is detected via i2c_check_presence().
+   */
 #ifdef GPIO
   have_gpio = 1;
   if (i2c_check_presence()) {
@@ -776,10 +780,10 @@ static void discovery(void) {
 #endif
   for (int i = 0; i < devices; i++) {
     if (discovered[i].device == NEW_DEVICE_SATURN && !strcmp(discovered[i].network.interface_name, "XDMA")) {
-      //
-      // We are running on the internal compute module of a G2. Depending on the presence of the i2c
-      // front panel, this is a V1 or V2.
-      //
+      /*
+       * We are running on the internal compute module of a G2. Depending on the presence of the i2c
+       * front panel, this is a V1 or V2.
+       */
       if (have_i2c) {
         have_g2v1 = 1;
       } else {
@@ -788,17 +792,17 @@ static void discovery(void) {
     }
   }
 #ifdef GPIO
-  //
-  // Even if compiled with GPIO support, do *not* show the "controller"
-  // menu on a G2. Instead, default to NO_CONTROLLER for G2-ultra and to
-  // G2V1_PANEL for first-generation G2s with the CONTROLLER2_V2 clone.
-  //
-  // If /dev/serial/by-id/g2-front-9600 exists but there is no XMDA-detected
-  // G2, do not show the "controller" menu but auto-choose CONTROLLER3.
-  //
-  // Even if the controller is not shown, use a "gpio.props" file
-  // such that in special cases, something can be changed manually.
-  //
+  /*
+   * Even if compiled with GPIO support, do *not* show the "controller"
+   * menu on a G2. Instead, default to NO_CONTROLLER for G2-ultra and to
+   * G2V1_PANEL for first-generation G2s with the CONTROLLER2_V2 clone.
+   *
+   * If /dev/serial/by-id/g2-front-9600 exists but there is no XMDA-detected
+   * G2, do not show the "controller" menu but auto-choose CONTROLLER3.
+   *
+   * Even if the controller is not shown, use a "gpio.props" file
+   * such that in special cases, something can be changed manually.
+   */
   gpio_restore_state();
   if (have_g2v2) {
     if (controller != NO_CONTROLLER) {
@@ -820,10 +824,10 @@ static void discovery(void) {
     }
   } else {
     if (controller > CONTROLLER2_V2 || (!have_i2c && controller > CONTROLLER1)) {
-      //
-      // This should not happen: auto-detected controller in the props file
-      // has not been auto-detected, or controller2 in the props file but not i2c
-      //
+      /*
+       * This should not happen: auto-detected controller in the props file
+       * has not been auto-detected, or controller2 in the props file but not i2c
+       */
       controller = NO_CONTROLLER;
       gpio_set_defaults(controller);
       gpio_save_state();
@@ -875,17 +879,19 @@ static void discovery(void) {
   gtk_widget_set_size_request(sep, -1, 3);
   gtk_grid_attach(GTK_GRID(grid), sep, 0, row, 4, 1);
   row++;
-  //----------------------------------------------------+
-  // Construct the Server selection and start interface |
-  //----------------------------------------------------+
+  /*
+   *----------------------------------------------------+
+   * Construct the Server selection and start interface |
+   *----------------------------------------------------+
+   */
   // Create a "Server" button
   btn = gtk_button_new_with_label("Use Server");
   g_signal_connect(btn, "clicked", G_CALLBACK(connect_cb), grid);
   gtk_grid_attach(GTK_GRID(grid), btn, 0, row, 1, 1);
-  //
-  // Create combo-box for servers
-  // Populate with hosts from props files, put the "current" host first
-  //
+  /*
+   * Create combo-box for servers
+   * Populate with hosts from props files, put the "current" host first
+   */
   host_combo = gtk_combo_box_text_new_with_entry();
   gtk_grid_attach(GTK_GRID(grid), host_combo, 1, row, 1, 1);
   for (int i = 0; i < num_hosts; i++) {
@@ -904,12 +910,12 @@ static void discovery(void) {
   // Create the password entry box
   host_pwd_entry = gtk_entry_new();
   gtk_entry_set_visibility(GTK_ENTRY(host_pwd_entry), FALSE);
-  //
-  // If there *is* a host pwd in the props file, it will be used
-  // and also written back to the props file. But a password
-  // will only occur in remote.props if it has been put there
-  // by manual editing.
-  //
+  /*
+   * If there *is* a host pwd in the props file, it will be used
+   * and also written back to the props file. But a password
+   * will only occur in remote.props if it has been put there
+   * by manual editing.
+   */
   if (strlen(host_pwd) > 4) {
     gtk_entry_set_text(GTK_ENTRY(host_pwd_entry), host_pwd);
     pwd_from_props = 1;
@@ -917,9 +923,9 @@ static void discovery(void) {
     gtk_entry_set_placeholder_text(GTK_ENTRY(host_pwd_entry), "Server Password");
   }
   gtk_grid_attach(GTK_GRID(grid), host_pwd_entry, 2, row, 1, 1);
-  //
-  // "Enter" in the pwd file induces connection
-  //
+  /*
+   * "Enter" in the pwd file induces connection
+   */
   g_signal_connect(host_pwd_entry, "activate", G_CALLBACK(connect_cb), NULL);
   // Create the password visibility toggle button
   btn = gtk_button_new_with_label("Show");
@@ -945,20 +951,20 @@ static void discovery(void) {
   gtk_container_add (GTK_CONTAINER (content), grid);
   gtk_widget_show_all(discovery_dialog);
   t_print("%s: showing device dialog\n", __func__);
-  //
-  // Autostart and RedPitaya radios:
-  //
-  // Autostart means that if there only one device detected, start the
-  // radio without the need to click the "Start" button.
-  //
-  // If this is the first round of a RedPitaya (STEMlab) discovery,
-  // there may be more than one SDR app on the RedPitya available
-  // from which one can choose one.
-  // With autostart, there is no choice in this case, the SDR app
-  // with highest priority is automatically chosen (and started),
-  // and then the discovery process is re-initiated for RedPitya
-  // devices only.
-  //
+  /*
+   * Autostart and RedPitaya radios:
+   *
+   * Autostart means that if there only one device detected, start the
+   * radio without the need to click the "Start" button.
+   *
+   * If this is the first round of a RedPitaya (STEMlab) discovery,
+   * there may be more than one SDR app on the RedPitya available
+   * from which one can choose one.
+   * With autostart, there is no choice in this case, the SDR app
+   * with highest priority is automatically chosen (and started),
+   * and then the discovery process is re-initiated for RedPitya
+   * devices only.
+   */
   t_print("%s: devices=%d autostart=%d\n", __func__, devices, autostart);
   if (devices == 1 && autostart) {
     d = &discovered[0];
@@ -969,9 +975,9 @@ static void discovery(void) {
   discovery_state = DISCOVERY_COMPLETE;
 }
 
-//
-// Execute discovery() through g_timeout_add()
-//
+/*
+ * Execute discovery() through g_timeout_add()
+ */
 int delayed_discovery(gpointer data) {
   discovery();
   return G_SOURCE_REMOVE;

@@ -106,7 +106,7 @@ static void moving_average(const float* in, float* out, uint32_t size,
   const uint32_t half = n / 2U;
   double current_sum = 0.0;
 
-  // Initial window sum (boundary handling: use clamping for start)
+  /* Initial window sum (boundary handling: use clamping for start) */
   for (int i = -(int)half; i <= (int)half; i++) {
     int idx = i;
     if (idx < 0) {
@@ -122,7 +122,7 @@ static void moving_average(const float* in, float* out, uint32_t size,
     out[i] = (float)(current_sum / (double)n);
 
     if (i + 1U < size) {
-      // Move window: subtract oldest, add newest
+      /* Move window: subtract oldest, add newest */
       int old_idx = (int)i - (int)half;
       int new_idx = (int)i + (int)half + 1;
 
@@ -163,7 +163,7 @@ bool postfilter_apply(PostFilter* self, const float* spectrum,
     }
   }
 
-  // Apply gain floor
+  /* Apply gain floor */
   for (uint32_t k = 0U; k < self->real_spectrum_size; k++) {
     if (gain_spectrum[k] < parameters.gain_floor) {
       gain_spectrum[k] = parameters.gain_floor;

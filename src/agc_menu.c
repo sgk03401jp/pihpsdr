@@ -28,10 +28,10 @@
 #include "vfo.h"
 
 static GtkWidget *dialog = NULL;
-//
-// These widgets are static since they need to be
-// sensitve only if the AGC mode is "Custom"
-//
+/*
+ * These widgets are static since they need to be
+ * sensitve only if the AGC mode is "Custom"
+ */
 static GtkWidget *cust_attack = NULL;
 static GtkWidget *cust_decay = NULL;
 static GtkWidget *cust_slope = NULL;
@@ -66,10 +66,10 @@ static void agc_cb (GtkToggleButton *widget, gpointer data) {
   gtk_widget_set_sensitive(cust_decay, (val == AGC_CUSTOM));
   gtk_widget_set_sensitive(cust_hang, (val == AGC_CUSTOM));
   gtk_widget_set_sensitive(cust_slope, (val == AGC_CUSTOM));
-  //
-  // When switching from some other AGC mode to FIXED, then set the AGC gain slider
-  // to 60 dB, otherwise this may blow off your ears
-  //
+  /*
+   * When switching from some other AGC mode to FIXED, then set the AGC gain slider
+   * to 60 dB, otherwise this may blow off your ears
+   */
   if (val == AGC_FIXED && myrx->agc_gain > 60.0) {
     suppress_popup_sliders++;
     radio_set_agc_gain(myrx->id, 60.0);
@@ -96,7 +96,7 @@ static void agc_cust_hang_cb(GtkWidget *w, gpointer d) {
 }
 
 static void agc_cust_slope_cb(GtkWidget *w, gpointer d) {
-  // Slope stored *10 (WDSP units), slider shows dB
+  /* Slope stored *10 (WDSP units), slider shows dB */
   myrx->agc_custom_slope = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(w)) * 10.0;
   rx_set_agc(myrx);
 }
@@ -106,9 +106,9 @@ void agc_menu(GtkWidget *parent) {
   dialog = gtk_dialog_new();
   gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(parent));
   char title[64];
-  //
-  // This guards against changing the active receiver while the menu is open
-  //
+  /*
+   * This guards against changing the active receiver while the menu is open
+   */
   myrx = active_receiver;
   snprintf(title, sizeof(title), "piHPSDR - AGC (RX%d)", myrx->id + 1);
   GtkWidget *headerbar = gtk_header_bar_new();
@@ -155,7 +155,7 @@ void agc_menu(GtkWidget *parent) {
   gtk_grid_attach(GTK_GRID(grid), agc_hang_threshold_scale, 1, 2, 3, 1);
   g_signal_connect(G_OBJECT(agc_hang_threshold_scale), "value_changed", G_CALLBACK(agc_hang_threshold_value_changed_cb),
                    NULL);
-  // AGC Custom mode section
+  /* AGC Custom mode section */
   GtkWidget *sep2 = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_grid_attach(GTK_GRID(grid), sep2, 0, 3, 4, 1);
   lbl = gtk_label_new("AGC parameters for 'Custom' mode:");

@@ -34,12 +34,16 @@ warren@wpratt.com
 *																										*
 ********************************************************************************************************/
 
-// MODIFIED BESSEL FUNCTIONS OF THE 0TH AND 1ST ORDERS, Polynomial Approximations
-// M. Abramowitz and I. Stegun, Eds., "Handbook of Mathematical Functions."  Washington, DC:  National
-//      Bureau of Standards, 1964.
-// Shanjie Zhang and Jianming Jin, "Computation of Special Functions."  New York, NY, John Wiley and Sons,
-//      Inc., 1996.  [Sample code given in FORTRAN]
-
+/** 
+ * @brief Compute the modified Bessel function of the 0th order
+ * @param x The input value
+ * @return The computed value of the modified Bessel function
+ * @note MODIFIED BESSEL FUNCTIONS OF THE 0TH AND 1ST ORDERS, Polynomial Approximations
+ * M. Abramowitz and I. Stegun, Eds., "Handbook of Mathematical Functions."  Washington, DC:  National
+ *      Bureau of Standards, 1964.
+ * Shanjie Zhang and Jianming Jin, "Computation of Special Functions."  New York, NY, John Wiley and Sons,
+ *      Inc., 1996.  [Sample code given in FORTRAN]
+ */
 double bessI0 (double x)
 {
 	double res, p;
@@ -78,6 +82,11 @@ double bessI0 (double x)
 	return res;
 }
 
+/** 
+ * @brief Compute the modified Bessel function of the 1st order
+ * @param x The input value
+ * @return The computed value of the modified Bessel function
+ */
 double bessI1 (double x)
 {
 	
@@ -118,12 +127,15 @@ double bessI1 (double x)
 	return res;
 }
 
-// EXPONENTIAL INTEGRAL, E1(x)
-// M. Abramowitz and I. Stegun, Eds., "Handbook of Mathematical Functions."  Washington, DC:  National
-//      Bureau of Standards, 1964.
-// Shanjie Zhang and Jianming Jin, "Computation of Special Functions."  New York, NY, John Wiley and Sons,
-//      Inc., 1996.  [Sample code given in FORTRAN]
-
+/** @brief Compute the exponential integral E1(x)
+ * @param x The input value
+ * @return The computed value of the exponential integral
+ * @note // EXPONENTIAL INTEGRAL, E1(x)
+ * M. Abramowitz and I. Stegun, Eds., "Handbook of Mathematical Functions."  Washington, DC:  National
+ *      Bureau of Standards, 1964.
+ * Shanjie Zhang and Jianming Jin, "Computation of Special Functions."  New York, NY, John Wiley and Sons,
+ *      Inc., 1996.  [Sample code given in FORTRAN]
+ */
 double e1xb (double x)
 {
 	double e1, ga, r, t, t0;
@@ -164,6 +176,10 @@ double e1xb (double x)
 *																										*
 ********************************************************************************************************/
 
+
+/** @brief Calculate the window function for the EMNR
+ * @param a The EMNR structure
+ */
 void calc_window (EMNR a)
 {
 	int i;
@@ -185,6 +201,13 @@ void calc_window (EMNR a)
 	}
 }
 
+/** @brief Interpolate values in a monotonic array
+ * @param res The interpolated result
+ * @param x The input value
+ * @param nvals The number of values in the arrays
+ * @param xvals The array of x values
+ * @param yvals The array of y values
+ */
 void interpM (double* res, double x, int nvals, double* xvals, double* yvals)
 {
 	if (x <= xvals[0])
@@ -203,6 +226,18 @@ void interpM (double* res, double x, int nvals, double* xvals, double* yvals)
 	}
 }
 
+/** @brief Read the zeta hat values from a binary file
+ * @param zeta_file The path to the zeta file
+ * @param rows The number of rows in the zeta matrix
+ * @param cols The number of columns in the zeta matrix
+ * @param gmin The minimum gain value
+ * @param gmax The maximum gain value
+ * @param ximin The minimum x value
+ * @param ximax The maximum x value
+ * @param zetaHat The array to store the zeta hat values
+ * @param zetaValid The array to store the validity flags for each zeta hat value
+ * @return 0 on success, 1 on error
+ */
 int readZetaHat(const char* zeta_file, int* rows, int* cols,
 	double* gmin, double* gmax, double* ximin, double* ximax, double* zetaHat, int* zetaValid)
 {
@@ -244,6 +279,17 @@ int readZetaHat(const char* zeta_file, int* rows, int* cols,
 	return 0;
 }
 
+/** @brief Write the zeta hat values to a C source file
+ * @param cfile The path to the C file
+ * @param zetaHat_rows The number of rows in the zeta matrix
+ * @param zetaHat_cols The number of columns in the zeta matrix
+ * @param zetaHat_gmin The minimum gain value
+ * @param zetaHat_gmax The maximum gain value
+ * @param zetaHat_ximin The minimum x value
+ * @param zetaHat_ximax The maximum x value
+ * @param zetaHat The array of zeta hat values
+ * @param zetaValid The array of validity flags for each zeta hat value
+ */
 void CwriteZetaHat(const char* cfile, int zetaHat_rows, int zetaHat_cols,
 	double zetaHat_gmin, double zetaHat_gmax, double zetaHat_ximin, double zetaHat_ximax, double* zetaHat, int* zetaValid)
 {
@@ -298,6 +344,9 @@ void CwriteZetaHat(const char* cfile, int zetaHat_rows, int zetaHat_cols,
 void post2_calc_w(EMNR a);
 void post2_init_table(void);
 
+/** @brief Calculate the EMNR values
+ * @param a The EMNR structure
+ */
 void calc_emnr(EMNR a)
 {
 	int i;
@@ -574,6 +623,9 @@ void calc_emnr(EMNR a)
 	post2_calc_w(a);
 }
 
+/** @brief Deinitialize the EMNR structure
+ * @param a The EMNR structure
+ */
 void decalc_emnr(EMNR a)
 {
 	int i;
@@ -634,6 +686,22 @@ void decalc_emnr(EMNR a)
 	_aligned_free(a->window);
 }
 
+/** @brief Create an EMNR structure
+ * @param run The run number
+ * @param position The position
+ * @param size The size
+ * @param in The input array
+ * @param out The output array
+ * @param fsize The frequency size
+ * @param ovrlp The overlap
+ * @param rate The sampling rate
+ * @param wintype The window type
+ * @param gain The gain
+ * @param gain_method The gain method
+ * @param npe_method The NPE method
+ * @param ae_run The AE run flag
+ * @return The created EMNR structure
+ */
 EMNR create_emnr (int run, int position, int size, double* in, double* out, int fsize, int ovrlp,
 	int rate, int wintype, double gain, int gain_method, int npe_method, int ae_run)
 {
@@ -656,6 +724,9 @@ EMNR create_emnr (int run, int position, int size, double* in, double* out, int 
 	return a;
 }
 
+/** @brief Flush the EMNR structure
+ * @param a The EMNR structure
+ */
 void flush_emnr (EMNR a)
 {
 	int i;
@@ -671,12 +742,18 @@ void flush_emnr (EMNR a)
 	a->saveidx  = 0;
 }
 
+/** @brief Destroy the EMNR structure
+ * @param a The EMNR structure
+ */
 void destroy_emnr (EMNR a)
 {
 	decalc_emnr (a);
 	_aligned_free (a);
 }
 
+/** @brief Calculate the lambda d values
+ * @param a The EMNR structure
+ */
 void LambdaD(EMNR a)
 {
 	int k;
@@ -691,7 +768,7 @@ void LambdaD(EMNR a)
 	double bc;
 	double QeqTilda, QeqTildaSub;
 	double noise_slope_max;
-	
+
 	sum_prev_p = 0.0;
 	sum_lambda_y = 0.0;
 	sum_prev_sigma2N = 0.0;
@@ -802,6 +879,9 @@ void LambdaD(EMNR a)
 	memcpy (a->np.lambda_d, a->np.sigma2N, a->np.msize * sizeof (double));
 }
 
+/** @brief Calculate the lambda d values for the DS method
+ * @param a The EMNR structure
+ */
 void LambdaDs (EMNR a)
 {
 	int k;
@@ -817,6 +897,10 @@ void LambdaDs (EMNR a)
 	memcpy (a->nps.lambda_d, a->nps.sigma2N, a->nps.msize * sizeof (double));
 }
 
+/**
+ * @brief Calculate the lambda d values for the DL method
+ * @param a The EMNR structure
+ */
 void LambdaDl (EMNR a)
 {
 	double P_old, c, Sr, delta, I, alpha_s;
@@ -846,6 +930,9 @@ void LambdaDl (EMNR a)
 *										Begin Post-Processing Functions									*
 ********************************************************************************************************/
 
+/** @brief Apply the adaptive edge preservation filter
+ * @param a The EMNR structure
+ */
 void aepf(EMNR a)
 {
 	int k, m;
@@ -902,6 +989,9 @@ static double post2_cs[POST2_NTAB];
 static double post2_sn[POST2_NTAB];
 static int post2_tab_ready = 0;
 
+/** @brief Initialize the POST2 lookup table
+ * @param void
+ */
 void post2_init_table (void)
 {
 	int i;
@@ -915,6 +1005,10 @@ void post2_init_table (void)
 	post2_tab_ready = 1;
 }
 
+/** @brief Generate a random number for POST2
+ * @param a The EMNR structure
+ * @return The random number
+ */
 static unsigned int post2_rand (EMNR a)
 {
 	unsigned int x = a->post2.rngstate;
@@ -925,6 +1019,9 @@ static unsigned int post2_rand (EMNR a)
 	return x;
 }
 
+/** @brief Calculate the window function for POST2
+ * @param a The EMNR structure
+ */
 void post2_calc_w(EMNR a)
 {
 	int i;
@@ -936,6 +1033,9 @@ void post2_calc_w(EMNR a)
 	}
 }
 
+/** @brief Apply the POST2 algorithm
+ * @param a The EMNR structure
+ */
 void post2(EMNR a)
 {
 	if (a->post2.run)
@@ -976,6 +1076,10 @@ void post2(EMNR a)
 	}
 }
 
+/** @brief Set the POST2 run flag
+ * @param channel The channel number
+ * @param run The run flag
+ */
 PORT
 void SetRXAEMNRpost2Run(int channel, int run)
 {
@@ -984,6 +1088,10 @@ void SetRXAEMNRpost2Run(int channel, int run)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the POST2 factor
+ * @param channel The channel number
+ * @param factor The factor
+ */
 PORT
 void SetRXAEMNRpost2Factor(int channel, double factor)
 {
@@ -992,6 +1100,10 @@ void SetRXAEMNRpost2Factor(int channel, double factor)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the POST2 noise level
+ * @param channel The channel number
+ * @param nlevel The noise level
+ */
 PORT
 void SetRXAEMNRpost2Nlevel(int channel, double nlevel)
 {
@@ -1000,6 +1112,10 @@ void SetRXAEMNRpost2Nlevel(int channel, double nlevel)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the POST2 taper
+ * @param channel The channel number
+ * @param taper The taper
+ */
 PORT
 void SetRXAEMNRpost2Taper(int channel, int taper)
 {
@@ -1010,6 +1126,10 @@ void SetRXAEMNRpost2Taper(int channel, int taper)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the POST2 rate
+ * @param channel The channel number
+ * @param tc The time constant
+ */
 PORT
 void SetRXAEMNRpost2Rate(int channel, double tc)
 {
@@ -1026,6 +1146,12 @@ void SetRXAEMNRpost2Rate(int channel, double tc)
 *										End Post-Processing Functions									*
 ********************************************************************************************************/
 
+/** @brief Get the key value for the POST2 lookup table
+ * @param type The lookup table
+ * @param gamma The gamma value
+ * @param xi The xi value
+ * @return The key value
+ */
 double getKey(double* type, double gamma, double xi)
 {
 	int ngamma1, ngamma2, nxi1, nxi2;
@@ -1072,6 +1198,13 @@ double getKey(double* type, double gamma, double xi)
 		+         dg   *        dx  * type[241 * nxi2 + ngamma2];
 }
 
+/** @brief Get the zeta value for the POST2 lookup table
+ * @param a The EMNR structure
+ * @param gamma The gamma value
+ * @param eps The epsilon value
+ * @param zeta The zeta value
+ * @return The key value
+ */
 int getZeta( EMNR a, double gamma, double eps, double* zeta)
 {
 	int index, i_gamma, i_xi;
@@ -1094,6 +1227,9 @@ int getZeta( EMNR a, double gamma, double eps, double* zeta)
 	return 0;
 }
 
+/** @brief Calculate the gain values for the EMNR algorithm
+ * @param a The EMNR structure
+ */
 void calc_gain (EMNR a)
 {
 	int k;
@@ -1225,6 +1361,10 @@ void calc_gain (EMNR a)
 	if (a->g.ae_run) aepf(a);
 }
 
+/** @brief Apply the EMNR algorithm
+ * @param a The EMNR structure
+ * @param pos The position
+ */
 void xemnr (EMNR a, int pos)
 {
 	if (a->run && pos == a->position)
@@ -1281,12 +1421,21 @@ void xemnr (EMNR a, int pos)
 		memcpy (a->out, a->in, a->bsize * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the EMNR algorithm
+ * @param a The EMNR structure
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_emnr (EMNR a, double* in, double* out)
 {
 	a->in = in;
 	a->out = out;
 }
 
+/** @brief Set the sampling rate for the EMNR algorithm
+ * @param a The EMNR structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_emnr (EMNR a, int rate)
 {
 	decalc_emnr (a);
@@ -1294,6 +1443,10 @@ void setSamplerate_emnr (EMNR a, int rate)
 	calc_emnr (a);
 }
 
+/** @brief Set the block size for the EMNR algorithm
+ * @param a The EMNR structure
+ * @param size The block size
+ */
 void setSize_emnr (EMNR a, int size)
 {
 	decalc_emnr (a);
@@ -1307,6 +1460,10 @@ void setSize_emnr (EMNR a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run flag for the EMNR algorithm
+ * @param channel The channel number
+ * @param run The run flag
+ */
 PORT
 void SetRXAEMNRRun (int channel, int run)
 {
@@ -1323,6 +1480,10 @@ void SetRXAEMNRRun (int channel, int run)
 	}
 }
 
+/** @brief Set the gain method for the EMNR algorithm
+ * @param channel The channel number
+ * @param method The gain method
+ */
 PORT
 void SetRXAEMNRgainMethod (int channel, int method)
 {
@@ -1331,6 +1492,10 @@ void SetRXAEMNRgainMethod (int channel, int method)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the NPE method for the EMNR algorithm
+ * @param channel The channel number
+ * @param method The NPE method
+ */
 PORT
 void SetRXAEMNRnpeMethod (int channel, int method)
 {
@@ -1339,6 +1504,10 @@ void SetRXAEMNRnpeMethod (int channel, int method)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the AE run flag for the EMNR algorithm
+ * @param channel The channel number
+ * @param run The run flag
+ */
 PORT
 void SetRXAEMNRaeRun (int channel, int run)
 {
@@ -1347,6 +1516,10 @@ void SetRXAEMNRaeRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the position for the EMNR algorithm
+ * @param channel The channel number
+ * @param position The position
+ */
 PORT
 void SetRXAEMNRPosition (int channel, int position)
 {
@@ -1359,6 +1532,10 @@ void SetRXAEMNRPosition (int channel, int position)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the AE zeta threshold for the EMNR algorithm
+ * @param channel The channel number
+ * @param zetathresh The zeta threshold
+ */
 PORT
 void SetRXAEMNRaeZetaThresh (int channel, double zetathresh)
 {
@@ -1367,6 +1544,10 @@ void SetRXAEMNRaeZetaThresh (int channel, double zetathresh)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the AE psi for the EMNR algorithm
+ * @param channel The channel number
+ * @param psi The psi value
+ */
 PORT
 void SetRXAEMNRaePsi (int channel, double psi)
 {
@@ -1375,6 +1556,10 @@ void SetRXAEMNRaePsi (int channel, double psi)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the training zeta threshold for the EMNR algorithm
+ * @param channel The channel number
+ * @param thresh The zeta threshold
+ */
 PORT
 void SetRXAEMNRtrainZetaThresh(int channel, double thresh)
 {
@@ -1383,6 +1568,10 @@ void SetRXAEMNRtrainZetaThresh(int channel, double thresh)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the training T2 for the EMNR algorithm
+ * @param channel The channel number
+ * @param t2 The T2 value
+ */
 PORT
 void SetRXAEMNRtrainT2(int channel, double t2)
 {

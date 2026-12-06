@@ -48,7 +48,7 @@ SpectralWhitening* spectral_whitening_initialize(const uint32_t fft_size) {
     return NULL;
   }
 
-  // Pre-calculate Right half of Hamming window for HF tapering
+  /* Pre-calculate Right half of Hamming window for HF tapering */
   uint32_t n_samples = (self->real_spectrum_size * 2U) - 1U;
   for (uint32_t k = 0U; k < self->real_spectrum_size; k++) {
     uint32_t n = (k + self->real_spectrum_size) - 1U;
@@ -88,10 +88,10 @@ void spectral_whitening_get_weights(SpectralWhitening* self,
   for (uint32_t k = 0U; k < self->real_spectrum_size; k++) {
     float weight = 1.0f;
     if (whitening_factor > 0.0f && noise_profile[k] > 1e-12f) {
-      // Power-law valley filling
+      /* Power-law valley filling */
       weight = powf(noise_peak / noise_profile[k], whitening_factor);
     }
-    // Weights include tapering
+    /* Weights include tapering */
     weights_out[k] = weight * self->tapering_window[k];
   }
 }

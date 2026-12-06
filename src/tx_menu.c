@@ -49,9 +49,9 @@ static GtkWidget *dexp_container;
 static GtkWidget *phrot_container;
 static GtkWidget *tune_container;
 
-//
-// Some symbolic constants used in callbacks
-//
+/*
+ * Some symbolic constants used in callbacks
+ */
 
 enum _containers {
   TX_CONTAINER = 1,
@@ -133,10 +133,10 @@ static gboolean close_cb(void) {
 }
 
 static void sel_cb(GtkWidget *widget, gpointer data) {
-  //
-  // Handle radio button in the top rows, this selects
-  // which sub-menu is active
-  //
+  /*
+   * Handle radio button in the top rows, this selects
+   * which sub-menu is active
+   */
   int c = GPOINTER_TO_INT(data);
   GtkWidget *my_container;
   switch (c) {
@@ -169,9 +169,9 @@ static void sel_cb(GtkWidget *widget, gpointer data) {
 }
 
 static void spinbtn_cb(GtkWidget *widget, gpointer data) {
-  //
-  // Handle ALL spin-buttons in this menu
-  //
+  /*
+   * Handle ALL spin-buttons in this menu
+   */
   int mode = vfo_get_tx_mode();
   int c = GPOINTER_TO_INT(data);
   double v = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
@@ -296,9 +296,9 @@ static void spinbtn_cb(GtkWidget *widget, gpointer data) {
 }
 
 static void chkbtn_cb(GtkWidget *widget, gpointer data) {
-  //
-  // Handle ALL the check buttons in this menu
-  //
+  /*
+   * Handle ALL the check buttons in this menu
+   */
   int c = GPOINTER_TO_INT(data);
   int v = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   int d = c & 0xFF00;
@@ -398,9 +398,9 @@ static void chkbtn_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
-//
-// For the combo-boxes we use separate call-backs
-//
+/*
+ * For the combo-boxes we use separate call-backs
+ */
 static void mic_in_cb(GtkWidget *widget, gpointer data) {
   int i = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   switch (i) {
@@ -493,10 +493,10 @@ void tx_menu(GtkWidget *parent) {
   gtk_widget_set_name(btn, "close_button");
   g_signal_connect (btn, "button-press-event", G_CALLBACK(close_cb), NULL);
   gtk_grid_attach(GTK_GRID(grid), btn, col, row, 1, 1);
-  //
-  // Must init the containers here since setting the buttons emits
-  // a signal leading to show/hide commands
-  //
+  /*
+   * Must init the containers here since setting the buttons emits
+   * a signal leading to show/hide commands
+   */
   tx_container = gtk_fixed_new();
   cfc_container = gtk_fixed_new();
   dexp_container = gtk_fixed_new();
@@ -530,9 +530,9 @@ void tx_menu(GtkWidget *parent) {
   GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_widget_set_size_request(sep, -1, 3);
   gtk_grid_attach(GTK_GRID(grid), sep, 0, 2, 4, 1);
-  //
-  // TX container and controls therein
-  //
+  /*
+   * TX container and controls therein
+   */
   gtk_grid_attach(GTK_GRID(grid), tx_container, 0, 3, 4, 1);
   GtkWidget *tx_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(tx_grid), 5);
@@ -566,9 +566,9 @@ void tx_menu(GtkWidget *parent) {
     gtk_widget_set_name(label, "boldlabel");
     gtk_widget_set_halign(label, GTK_ALIGN_END);
     gtk_grid_attach(GTK_GRID(tx_grid), label, col++, row, 1, 1);
-    //
-    // Mic Boost, Mic In, and Line In can the handled mutually exclusive
-    //
+    /*
+     * Mic Boost, Mic In, and Line In can the handled mutually exclusive
+     */
     btn = gtk_combo_box_text_new();
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(btn), NULL, "Mic In");
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(btn), NULL, "Mic Boost");
@@ -714,9 +714,9 @@ void tx_menu(GtkWidget *parent) {
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(btn), (double) ptt_delay);
   gtk_grid_attach(GTK_GRID(tx_grid), btn, col, row, 1, 1);
   g_signal_connect(btn, "value-changed", G_CALLBACK(spinbtn_cb), GINT_TO_POINTER(TX_PTT_DELAY));
-  //
-  // CFC container and controls therein
-  //
+  /*
+   * CFC container and controls therein
+   */
   gtk_grid_attach(GTK_GRID(grid), cfc_container, 0, 3, 4, 1);
   GtkWidget *cfc_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(cfc_grid), 5);
@@ -752,7 +752,7 @@ void tx_menu(GtkWidget *parent) {
   GtkWidget *line = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_widget_set_size_request(line, -1, 3);
   gtk_grid_attach(GTK_GRID(cfc_grid), line, 0, row, 6, 1);
-  // Frequency, Level, Post-Gain
+  /* Frequency, Level, Post-Gain */
   row++;
   label = gtk_label_new("Frequency");
   gtk_widget_set_name(label, "boldlabel");
@@ -799,9 +799,9 @@ void tx_menu(GtkWidget *parent) {
     gtk_grid_attach(GTK_GRID(cfc_grid), btn, 5, row, 1, 1);
     g_signal_connect(btn, "value-changed", G_CALLBACK(spinbtn_cb), GINT_TO_POINTER(CFCPOST + i + 5));
   }
-  //
-  // DEXP container and controls therein
-  //
+  /*
+   * DEXP container and controls therein
+   */
   gtk_grid_attach(GTK_GRID(grid), dexp_container, 0, 3, 4, 1);
   GtkWidget *dexp_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(dexp_grid), 5);
@@ -895,9 +895,9 @@ void tx_menu(GtkWidget *parent) {
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(btn), 1000.0 * transmitter->dexp_hold);
   gtk_grid_attach(GTK_GRID(dexp_grid), btn, 1, row, 1, 1);
   g_signal_connect(btn, "value-changed", G_CALLBACK(spinbtn_cb), GINT_TO_POINTER(DEXP_HOLD));
-  //
-  // Phase Rotator Container and controls therein
-  //
+  /*
+   * Phase Rotator Container and controls therein
+   */
   gtk_grid_attach(GTK_GRID(grid), phrot_container, 0, 3, 4, 1);
   GtkWidget *phrot_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(phrot_grid), 5);
@@ -932,9 +932,9 @@ void tx_menu(GtkWidget *parent) {
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(btn), transmitter->phrot_reverse);
   gtk_grid_attach(GTK_GRID(phrot_grid), btn, col, row, 1, 1);
   g_signal_connect(btn, "toggled", G_CALLBACK(chkbtn_cb), GINT_TO_POINTER(TX_PHROT_REVERSE));
-  //
-  // TUNE/SWR container and controls therein
-  //
+  /*
+   * TUNE/SWR container and controls therein
+   */
   gtk_grid_attach(GTK_GRID(grid), tune_container, 0, 3, 4, 1);
   GtkWidget *swr_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(swr_grid), 5);
@@ -994,12 +994,12 @@ void tx_menu(GtkWidget *parent) {
   }
   sub_menu = dialog;
   gtk_widget_show_all(dialog);
-  //
-  // Only show one of the TX, CFC, DEXP containers
-  // This is the TX container upon first invocation of the TX menu,
-  // but subsequent TX menu openings will show the container that
-  // was active when leaving this menu before.
-  //
+  /*
+   * Only show one of the TX, CFC, DEXP containers
+   * This is the TX container upon first invocation of the TX menu,
+   * but subsequent TX menu openings will show the container that
+   * was active when leaving this menu before.
+   */
   switch (which_container) {
   case TX_CONTAINER:
     gtk_widget_hide(cfc_container);

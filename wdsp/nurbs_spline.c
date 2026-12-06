@@ -99,6 +99,12 @@ typedef struct _ns_ws
     double  *seg_M;
 } ns_ws;
 
+/**
+ * @brief 
+ * 
+ * @param n_ctrl_max 
+ * @return NS_WS 
+ */
 NS_WS build_ns_ws(int n_ctrl_max)
 {
     int by_ctrl   = NS_SAMPLES_PER_CTRL * n_ctrl_max;
@@ -123,6 +129,11 @@ NS_WS build_ns_ws(int n_ctrl_max)
     return ws;
 }
 
+/**
+ * @brief 
+ * 
+ * @param ws 
+ */
 void teardown_ns_ws(NS_WS ws)
 {
     if (!ws) return;
@@ -228,6 +239,15 @@ static void build_spline_segments(NS_WS ws, const double *xs, const double *ys,
 
 #define NS_MAX_BRANCHES 16
 
+/**
+ * @brief 
+ * 
+ * @param xs_t 
+ * @param n 
+ * @param branch_start 
+ * @param branch_end 
+ * @return int 
+ */
 static int find_branches(const double *xs_t, int n,
                           int *branch_start, int *branch_end)
 {

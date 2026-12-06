@@ -71,32 +71,32 @@
 
 int audio_compression = 0;
 
-//
-// From a challenge in s, calculate a password hash with "loop and salt".
-// The number of bytes in the challenge equals the length of a SHA512
-// hash. Note the length of the hash is the "digest length", and the
-// maximum length of the string to be hashed is 2*digest_length + 4
-// passwords are chopped to a max length of the digest length.
-//
-// Note: digest length for SHA512 is 64 bytes.
-//
+/*
+ * From a challenge in s, calculate a password hash with "loop and salt".
+ * The number of bytes in the challenge equals the length of a SHA512
+ * hash. Note the length of the hash is the "digest length", and the
+ * maximum length of the string to be hashed is 2*digest_length + 4
+ * passwords are chopped to a max length of the digest length.
+ *
+ * Note: digest length for SHA512 is 64 bytes.
+ */
 void generate_pwd_hash(unsigned char *s, unsigned char *hash, const char *pwd) {
   int pwdlen = strlen(pwd);
   if (pwdlen > SHA512_DIGEST_LENGTH) { pwdlen = SHA512_DIGEST_LENGTH; }
-  //
-  // Add password to the challenge
-  //
+  /*
+   * Add password to the challenge
+   */
   for  (int i = 0; i < pwdlen; i++) {
     s[SHA512_DIGEST_LENGTH + i] = pwd[i];
   }
-  //
-  // Initial hash
-  //
+  /*
+   * Initial hash
+   */
   SHA512(s, SHA512_DIGEST_LENGTH + pwdlen, hash);
-  //
-  // Looping: repeatedly, generate a new string of the form
-  // hash + pwd and re-calculate the hash
-  //
+  /*
+   * Looping: repeatedly, generate a new string of the form
+   * hash + pwd and re-calculate the hash
+   */
   for (int i = 0; i < 99999; i++) {
     for (int j = 0; j < SHA512_DIGEST_LENGTH; j++) {
       s[j] = hash[j];
@@ -104,9 +104,9 @@ void generate_pwd_hash(unsigned char *s, unsigned char *hash, const char *pwd) {
     for  (int j = 0; j < pwdlen; j++) {
       s[SHA512_DIGEST_LENGTH + j] = pwd[j];
     }
-    //
-    // New hash
-    //
+    /*
+     * New hash
+     */
     SHA512(s, SHA512_DIGEST_LENGTH + pwdlen, hash);
   }
 }
@@ -116,21 +116,22 @@ int recv_tcp(int s, char *buffer, int bytes) {
   int count = 0;
   while (bytes_read != bytes) {
     int rc = recv(s, &buffer[bytes_read], bytes - bytes_read, 0);
-    //
-    //  On LINUX (not MacOS), if the client suffered sudden death, the recv()
-    //  will endlessly return with zero. So make sure that after 10 bunches
-    //  we will return
-    //
+    /*
+     *  On LINUX (not MacOS), if the client suffered sudden death, the recv()
+     *  will endlessly return with zero. So make sure that after 10 bunches
+     *  we will return
+     */
     if (rc < 0 || ++count >= 10) {
-      // return -1, so we need not check downstream
-      // on incomplete messages received
+      /* return -1, so we need not check downstream
+       * on incomplete messages received
+       */
       t_print("%s: read %d bytes, but expected %d.\n", __func__, bytes_read, bytes);
       bytes_read = -1;
       t_perror("recv_tcp");
       if (!radio_is_remote) {
-        //
-        // This is the server. Note client's death.
-        //
+        /*
+         * This is the server. Note client's death.
+         */
         remoteclient.running = FALSE;
       }
       break;
@@ -141,29 +142,30 @@ int recv_tcp(int s, char *buffer, int bytes) {
   return bytes_read;
 }
 
-//
-// This function is called from within the GTK queue but
-// also from the receive thread (via remote_rxaudio).
-// To make this bullet proof, we need a mutex here in case a
-// remote_rxaudio occurs while sending another packet.
-//
+/*
+ * This function is called from within the GTK queue but
+ * also from the receive thread (via remote_rxaudio).
+ * To make this bullet proof, we need a mutex here in case a
+ * remote_rxaudio occurs while sending another packet.
+ */
 int send_tcp(int s, char *buffer, int bytes) {
-  static GMutex send_mutex;  // static so correctly initialised
+  static GMutex send_mutex;  /* static so correctly initialised */
   int bytes_sent = 0;
   if (s < 0) { return -1; }
   g_mutex_lock(&send_mutex);
   while (bytes_sent != bytes) {
     int rc = send(s, &buffer[bytes_sent], bytes - bytes_sent, 0);
     if (rc < 0) {
-      // return -1, so we need not check downstream
-      // on incomplete messages sent
+      /* return -1, so we need not check downstream
+       * on incomplete messages sent
+       */
       t_print("%s: sent %d bytes, but tried %d.\n", __func__, bytes_sent, bytes);
       bytes_sent = -1;
       t_perror("send_tcp");
       if (!radio_is_remote) {
-        //
-        // This is the server. Note client's death.
-        //
+        /*
+         * This is the server. Note client's death.
+         */
         remoteclient.running = FALSE;
       }
       break;
@@ -733,10 +735,10 @@ void send_meter(int s, int smetermode, int txmetermode, int alcmode) {
 }
 
 void send_screen(int s, int hstack, int width) {
-  //
-  // The client sends this, if its screen size or the RX stacking
-  // has changed. The server needs to re-init the WDSP analyzers
-  //
+  /*
+   * The client sends this, if its screen size or the RX stacking
+   * has changed. The server needs to re-init the WDSP analyzers
+   */
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_SCREEN);
@@ -796,8 +798,8 @@ void send_rxprofile(int s, int id, int what, int profile) {
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_RXPROFILE);
-  header.b1 = id;     // which RX
-  header.b2 = what;   // save or restore
+  header.b1 = id;     /* which RX */
+  header.b2 = what;   /* save or restore */
   header.s1 = to_16(profile);
   send_tcp(s, (char *)&header, sizeof(HEADER));
 }
@@ -806,7 +808,7 @@ void send_txprofile(int s, int what, int profile) {
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_TXPROFILE);
-  header.b2 = what;   // save or restore
+  header.b2 = what;   /* save or restore */
   header.s1 = to_16(profile);
   send_tcp(s, (char *)&header, sizeof(HEADER));
 }
@@ -821,15 +823,15 @@ void send_diversity(int s, int enabled, double gain, double phase) {
   send_tcp(s, (char *)&command, sizeof(command));
 }
 
-//
-// The loop's settings. Both directions - see DIV_SETTINGS_COMMAND.
-//
+/*
+ * The loop's settings. Both directions - see DIV_SETTINGS_COMMAND.
+ */
 void send_div_settings(int s, const DIV_SETTINGS *set, int action) {
   DIV_SETTINGS_COMMAND command;
-  //
-  // Every byte is defined: the spare bytes and the slots no reference
-  // uses go out as zero.
-  //
+  /*
+   * Every byte is defined: the spare bytes and the slots no reference
+   * uses go out as zero.
+   */
   memset(&command, 0, sizeof(command));
   SYNC(command.header.sync);
   command.header.data_type = to_16(CMD_DIV_SETTINGS);
@@ -845,7 +847,7 @@ void send_div_settings(int s, const DIV_SETTINGS *set, int action) {
 
   for (int r = 0; r < DIV_REFS; r++) {
     double *cohmin, *centre, *width;
-    // the slot accessor takes a writable block; it only reads here
+    /* the slot accessor takes a writable block; it only reads here */
     diversity_settings_slot((DIV_SETTINGS *)set, r, &cohmin, &centre, &width);
 
     if (cohmin != NULL) { command.ref_cohmin[r]  = to_double(*cohmin); }
@@ -858,9 +860,9 @@ void send_div_settings(int s, const DIV_SETTINGS *set, int action) {
   send_tcp(s, (char *)&command, sizeof(command));
 }
 
-//
-// Server -> client: what the loop is measuring.
-//
+/*
+ * Server -> client: what the loop is measuring.
+ */
 void send_div_status(int s, const DIV_STATUS *st) {
   DIV_STATUS_DATA data;
   SYNC(data.header.sync);
@@ -931,11 +933,11 @@ void send_attenuation(int s, int id, int attenuation) {
   send_tcp(s, (char *)&header, sizeof(HEADER));
 }
 
-//
-// The same thing addressed by ADC rather than by receiver. This is how a
-// client reaches ADC2 while DIVERSITY is running, where every
-// receiver-indexed path resolves to ADC1.
-//
+/*
+ * The same thing addressed by ADC rather than by receiver. This is how a
+ * client reaches ADC2 while DIVERSITY is running, where every
+ * receiver-indexed path resolves to ADC1.
+ */
 void send_adc_attenuation(int s, int a, int attenuation) {
   HEADER header;
   SYNC(header.sync);
@@ -956,9 +958,9 @@ void send_squelch(int s, int id, int enable, double squelch) {
 }
 
 void send_eq(int s, int id) {
-  //
-  // The client sends this whenever an equaliser is changed
-  //
+  /*
+   * The client sends this whenever an equaliser is changed
+   */
   EQUALIZER_COMMAND command;
   SYNC(command.header.sync);
   command.id     = id;
@@ -984,10 +986,10 @@ void send_eq(int s, int id) {
 }
 
 void send_notch(int s, const RECEIVER *rx) {
-  //
-  // The client sends this whenever a notch setting
-  // is changed
-  //
+  /*
+   * The client sends this whenever a notch setting
+   * is changed
+   */
   NOTCH_COMMAND command;
   SYNC(command.header.sync);
   command.header.data_type = to_16(CMD_NOTCH);
@@ -1001,10 +1003,10 @@ void send_notch(int s, const RECEIVER *rx) {
 }
 
 void send_noise(int s, const RECEIVER *rx) {
-  //
-  // The client sends this whenever a noise reduction
-  // setting is changed.
-  //
+  /*
+   * The client sends this whenever a noise reduction
+   * setting is changed.
+   */
   NOISE_COMMAND command;
   SYNC(command.header.sync);
   command.header.data_type = to_16(CMD_NOISE);
@@ -1128,11 +1130,11 @@ void send_mode(int s, int v, int mode) {
 }
 
 void send_filter_var(int s, int m, int f) {
-  //
-  // Change filter edges for filter f for  mode m
-  // This is intended for Var1/Var2 and does not do
-  // anything else.
-  //
+  /*
+   * Change filter edges for filter f for  mode m
+   * This is intended for Var1/Var2 and does not do
+   * anything else.
+   */
   if (f == filterVar1 || f == filterVar2) {
     HEADER header;
     SYNC(header.sync);
@@ -1146,9 +1148,9 @@ void send_filter_var(int s, int m, int f) {
 }
 
 void send_rx_filter_cut(int s, int id) {
-  //
-  // This changes the filter cuts in the receiver
-  //
+  /*
+   * This changes the filter cuts in the receiver
+   */
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_RX_FILTER_CUT);
@@ -1161,9 +1163,9 @@ void send_rx_filter_cut(int s, int id) {
 }
 
 void send_tx_filter_cut(int s) {
-  //
-  // This changes the filter cuts in the transmitter
-  //
+  /*
+   * This changes the filter cuts in the transmitter
+   */
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_TX_FILTER_CUT);
@@ -1175,9 +1177,9 @@ void send_tx_filter_cut(int s) {
 }
 
 void send_filter_sel(int s, int v, int f) {
-  //
-  // Change filter of VFO v to filter f
-  //
+  /*
+   * Change filter of VFO v to filter f
+   */
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_FILTER_SEL);
@@ -1338,8 +1340,9 @@ void send_psonoff(int s, int state) {
 }
 
 void send_psatt(int s) {
-  //
-  // This sends TX attenuation, PS auto-att, feedback, and PS ant
+  /*
+   * This sends TX attenuation, PS auto-att, feedback, and PS ant
+   */
   if (transmitter != NULL) {
     HEADER header;
     SYNC(header.sync);
@@ -1444,7 +1447,7 @@ void send_ping(int s) {
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_PING);
-  // Encode lower 16 bits of ms timestamp so server can echo it back for RTT
+  /* Encode lower 16 bits of ms timestamp so server can echo it back for RTT */
   struct timeval tv;
   gettimeofday(&tv, NULL);
   unsigned int ms_mod = (unsigned int)((tv.tv_sec * 1000UL + tv.tv_usec / 1000) & 0x7FFF);
@@ -1489,30 +1492,30 @@ void send_split(int s, int state) {
 }
 
 void send_cw(int s, int state, int wait) {
-  //
-  // Only sent from the client. Encode wait-time in two shorts
-  // (12 bit each) to get a header-only message.
-  //
+  /*
+   * Only sent from the client. Encode wait-time in two shorts
+   * (12 bit each) to get a header-only message.
+   */
   static double last = 0.0;
   double now, elapsed;
   struct timespec ts;
   HEADER header;
   SYNC(header.sync);
   header.data_type = to_16(CMD_CW);
-  //
-  // If this is the first key-down after a pause: send
-  // two CW events, the first one is simply a 100-msec-pause
-  // such that on the server side, everything what follows
-  // is slightly delayed to provide some head-room against
-  // jitters
-  //
+  /*
+   * If this is the first key-down after a pause: send
+   * two CW events, the first one is simply a 100-msec-pause
+   * such that on the server side, everything what follows
+   * is slightly delayed to provide some head-room against
+   * jitters
+   */
   clock_gettime(CLOCK_MONOTONIC, &ts);
   now = ts.tv_sec + 1.0E-9 * ts.tv_nsec;
   elapsed = now - last;
   last = now;
   if (state && elapsed > 0.5) {
     header.b1 = 0;
-    header.s1 = to_16(1);     // 4800 * 4096 + 704
+    header.s1 = to_16(1);     /* 4800 * 4096 + 704 */
     header.s2 = to_16(704);
     send_tcp(s, (char *)&header, sizeof(HEADER));
   }
@@ -1680,9 +1683,9 @@ void send_anan10E(int s, int new) {
 
 void send_region(int s, int reg) {
   HEADER header;
-  //
-  // prepeare for bandstack reorganisation
-  //
+  /*
+   * prepeare for bandstack reorganisation
+   */
   radio_change_region(reg);
   SYNC(header.sync);
   header.data_type = to_16(CMD_REGION);

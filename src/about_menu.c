@@ -20,7 +20,7 @@
 #include <gtk/gtk.h>
 #include <arpa/inet.h>
 
-#include <wdsp.h>             // only needed for GetWDSPVersion
+#include <wdsp.h>             /* only needed for GetWDSPVersion */
 
 #include "discovered.h"
 #include "new_menu.h"

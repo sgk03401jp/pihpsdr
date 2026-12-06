@@ -52,18 +52,18 @@ void loadProperties(const char* filename) {
   PROPERTY* property;
   int lines = 0;
   clearProperties();
-  /////////////////////////////////////////////////////////////////////////////////////////
-  //
-  // TEMPORARY HOOK:
-  // On Saturn XDMA, the name of the props file has originally been derived from
-  // the mac address of its eth0 card. This has been changed to a fixed name now,
-  // namely saturn.xdma.props.
-  //
-  // So, if this file does not exists, we try to load from a file derived from the mac
-  // address. saveProperties later will use the new file name so this hook should be
-  // used only once. So after some time, all users will have their props file
-  // converted to the new name.
-  //
+  /****************************************************************************************/
+  **
+  ** TEMPORARY HOOK:
+  ** On Saturn XDMA, the name of the props file has originally been derived from
+  ** the mac address of its eth0 card. This has been changed to a fixed name now,
+  ** namely saturn.xdma.props.
+  **
+  ** So, if this file does not exists, we try to load from a file derived from the mac
+  ** address. saveProperties later will use the new file name so this hook should be
+  ** used only once. So after some time, all users will have their props file
+  ** converted to the new name.
+  */
   if (f == NULL && !strcmp(filename, "saturn.xdma.props")) {
     char oldstyle_path[128];
     snprintf(oldstyle_path, sizeof(oldstyle_path), "%02X-%02X-%02X-%02X-%02X-%02X.props",
@@ -75,8 +75,8 @@ void loadProperties(const char* filename) {
              radio->network.mac_address[5]);
     f = fopen(oldstyle_path, "r");
   }
-  //
-  /////////////////////////////////////////////////////////////////////////////////////////
+
+  /****************************************************************************************/
   if (f) {
     const char* value;
     const char* name;
@@ -113,7 +113,7 @@ void loadProperties(const char* filename) {
   t_print("loadProperties: %s, lines read: %d\n", filename, lines);
 }
 
-/* --------------------------------------------------------------------------*/
+/* -------------------------------------------------------------------------- */
 /**
 * @brief Save Properties
 *
@@ -140,7 +140,7 @@ void saveProperties(const char* filename) {
   fclose(f);
 }
 
-/* --------------------------------------------------------------------------*/
+/* -------------------------------------------------------------------------- */
 /**
 * @brief Get Properties
 *
@@ -161,7 +161,7 @@ char* getProperty(const char* name) {
   return value;
 }
 
-/* --------------------------------------------------------------------------*/
+/* -------------------------------------------------------------------------- */
 /**
 * @brief Set Properties
 *

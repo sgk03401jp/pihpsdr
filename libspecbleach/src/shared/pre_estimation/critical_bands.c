@@ -108,7 +108,7 @@ static void compute_band_indexes(CriticalBands* self) {
                         self->real_spectrum_size);
 
     if (k == 0) {
-      self->number_bins_per_band[k] = bin_index; // Don't include DC bin
+      self->number_bins_per_band[k] = bin_index; /* Don't include DC bin */
       self->band_delimiter_bins[k] = bin_index;
     } else if (k == self->number_bands - 1U) {
       self->band_delimiter_bins[k] = self->real_spectrum_size;

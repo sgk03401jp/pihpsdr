@@ -34,13 +34,14 @@ static GtkWidget *options_container;
 static GtkWidget *cwtxt_container;
 
 static void cw_changed(void) {
-  // inform the local keyer about CW parameter changes
-  // NewProtocol: rely on periodically sent HighPrio packets
+  /* inform the local keyer about CW parameter changes
+   * NewProtocol: rely on periodically sent HighPrio packets
+   */
   keyer_update();
   if (!radio_is_remote) { schedule_transmit_specific(); }
-  //
-  // speed and side tone frequency are displayed in the VFO bar
-  //
+  /*
+   * speed and side tone frequency are displayed in the VFO bar
+   */
   g_idle_add(ext_vfo_update, NULL);
 }
 
@@ -159,9 +160,9 @@ void cw_menu(GtkWidget *parent) {
   gtk_grid_set_column_homogeneous (GTK_GRID(grid), TRUE);
   options_container = gtk_fixed_new();
   cwtxt_container = gtk_fixed_new();
-  //
-  // Top row in original grid: Close Button and Option/CWtext selection
-  //
+  /*
+   * Top row in original grid: Close Button and Option/CWtext selection
+   */
   btn = gtk_button_new_with_label("Close");
   gtk_widget_set_name(btn, "close_button");
   g_signal_connect (btn, "button-press-event", G_CALLBACK(close_cb), NULL);
@@ -174,9 +175,9 @@ void cw_menu(GtkWidget *parent) {
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(btn), 0);
   gtk_grid_attach(GTK_GRID(grid), btn, 2, 0, 1,  1);
   g_signal_connect(btn, "toggled", G_CALLBACK(sel_cb), cwtxt_container);
-  //
-  // Options Container
-  //
+  /*
+   * Options Container
+   */
   gtk_grid_attach(GTK_GRID(grid), options_container, 0, 1, 3, 1);
   GtkWidget *op_grid = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(op_grid), 5);
@@ -258,9 +259,9 @@ void cw_menu(GtkWidget *parent) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(btn), cw_keyer_mode);
   my_combo_attach(GTK_GRID(op_grid), btn, 1, row, 1, 1);
   g_signal_connect(btn, "changed", G_CALLBACK(cw_keyer_mode_cb), NULL);
-  //
-  // CW text container, with close button etc.
-  //
+  /*
+   * CW text container, with close button etc.
+   */
   gtk_grid_attach(GTK_GRID(grid), cwtxt_container, 0, 1, 3, 1);
   GtkWidget *cw_grid = gtk_grid_new();
   gtk_grid_set_column_homogeneous (GTK_GRID(cw_grid), TRUE);

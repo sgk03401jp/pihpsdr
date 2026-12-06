@@ -73,11 +73,11 @@ static gboolean bandstack_select_cb (GtkWidget *widget, gpointer data) {
     g_signal_handler_unblock(G_OBJECT(current->button), current->signal);
   }
   if (myvfo == 0 && current) {
-    //
-    // vfo_bandstack_changed() calls vfo_save_bandstack(), so the frequency/mode
-    // of the previous "current" bandstack will be overwritten with the
-    // current frequency/mode, which should be reflected by the button text.
-    //
+    /*
+     * vfo_bandstack_changed() calls vfo_save_bandstack(), so the frequency/mode
+     * of the previous "current" bandstack will be overwritten with the
+     * current frequency/mode, which should be reflected by the button text.
+     */
     char label[32];
     double f;
     if (vfo[0].ctun) {

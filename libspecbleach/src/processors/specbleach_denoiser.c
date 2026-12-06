@@ -256,7 +256,7 @@ bool specbleach_load_parameters(SpectralBleachHandle instance,
 
   SbSpectralDenoiser* self = (SbSpectralDenoiser*)instance;
 
-  // clang-format off
+  /* clang-format off */
   self->denoise_parameters = (DenoiserParameters){
       .learn_noise = parameters.learn_noise,
       .noise_reduction_mode = parameters.noise_reduction_mode,
@@ -269,7 +269,7 @@ bool specbleach_load_parameters(SpectralBleachHandle instance,
       .whitening_factor = parameters.whitening_factor / 100.F,
       .post_filter_threshold = from_db_to_coefficient(parameters.post_filter_threshold),
   };
-  // clang-format on
+  /* clang-format on */
 
   load_reduction_parameters(self->spectral_denoiser, self->denoise_parameters);
 

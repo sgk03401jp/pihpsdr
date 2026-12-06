@@ -17,18 +17,18 @@
 *
 */
 
-/////////////////////////////////////////////////////////////
-//
-// Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
-// PCI Express interface from linux on Raspberry pi
-// this application uses C code to emulate HPSDR protocol 1
-//
-// Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
-//
-// saturndrivers.c:
-// Drivers for minor IP cores
-//
-//////////////////////////////////////////////////////////////
+/************************************************************
+**
+** Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
+** PCI Express interface from linux on Raspberry pi
+** this application uses C code to emulate HPSDR protocol 1
+**
+** Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
+**
+** saturndrivers.c:
+** Drivers for minor IP cores
+**
+**************************************************************/
 
 #define _DEFAULT_SOURCE
 #define _XOPEN_SOURCE 500
@@ -58,15 +58,15 @@
 uint32_t FPGA_MinorVersion;
 uint32_t Saturn_PCB_Version;
 
-////////////////////////////////////////////////////////////////////////////////
-//
-// - open/close connection to the XDMA device driver for register and DMA access
-// - DMA read and write operations from/to FPGA
-// - register read and write
-// - monitoring FIFOs
-// - Analyse DDC headers
-//
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**
+** - open/close connection to the XDMA device driver for register and DMA access
+** - DMA read and write operations from/to FPGA
+** - register read and write
+** - monitoring FIFOs
+** - Analyse DDC headers
+**
+********************************************************************************/
 static int register_fd = -1;                     // device identifier, -1 means "not open"
 
 int OpenXDMADriver(void) {
@@ -164,11 +164,11 @@ void RegisterWrite(uint32_t Address, uint32_t Data) {
   }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-// from common/saturnregisters.c
-//
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**
+** from common/saturnregisters.c
+**
+********************************************************************************/
 
 //
 // DMA FIFO depths
@@ -182,11 +182,11 @@ static uint32_t DMAFIFODepths[VNUMDMAFIFO] = {
   256               //  eSpkCodecDMA  selects speaker samples
 };
 
-////////////////////////////////////////////////////////////////////////////////
-//
-// from common/saturndrivers.c
-//
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**
+** from common/saturndrivers.c
+**
+********************************************************************************/
 
 //
 // void SetupFIFOMonitorChannel(EDMAStreamSelect Channel, bool EnableInterrupt);

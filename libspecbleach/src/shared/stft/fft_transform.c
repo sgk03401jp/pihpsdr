@@ -138,7 +138,7 @@ void fft_transform_free(FftTransform* self) {
     fftwf_free(self->output_fft_buffer);
   }
 
-  // FFTW plans can be NULL if initialization failed
+  /* FFTW plans can be NULL if initialization failed */
   if (self->forward) {
     fftwf_destroy_plan(self->forward);
   }
@@ -167,12 +167,12 @@ bool fft_load_input_samples(FftTransform* self, const float* input) {
     return false;
   }
 
-  // Ensure buffer bounds are safe
+  /* Ensure buffer bounds are safe */
   if (self->frame_size + self->copy_position > self->fft_size) {
     return false;
   }
 
-  // Copy centered values only
+  /* Copy centered values only */
   for (uint32_t i = self->copy_position;
        i < (self->frame_size + self->copy_position); i++) {
     self->input_fft_buffer[i] = input[i - self->copy_position];
@@ -186,12 +186,12 @@ bool fft_get_output_samples(FftTransform* self, float* output) {
     return false;
   }
 
-  // Ensure buffer bounds are safe
+  /* Ensure buffer bounds are safe */
   if (self->frame_size + self->copy_position > self->fft_size) {
     return false;
   }
 
-  // Copy centered values only
+  /* Copy centered values only */
   for (uint32_t i = self->copy_position;
        i < (self->frame_size + self->copy_position); i++) {
     output[i - self->copy_position] = self->input_fft_buffer[i];

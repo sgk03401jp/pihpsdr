@@ -17,13 +17,13 @@
 *
 */
 
-//
-// strlcat and strlcpy are the "better replacements" for strncat and strncpy.
-// However, they are not in Linux glibc and not POSIX standardized. So for the
-// time being, we take the functions from the libbsd repo with the names converted
-// to uppercase.
-//
-//
+/*
+ * strlcat and strlcpy are the "better replacements" for strncat and strncpy.
+ * However, they are not in Linux glibc and not POSIX standardized. So for the
+ * time being, we take the functions from the libbsd repo with the names converted
+ * to uppercase.
+ */
+ */
 /*  $OpenBSD: strlcat.c,v 1.15 2015/03/02 21:41:08 millert Exp $  */
 /*  $OpenBSD: strlcpy.c,v 1.12 2015/01/15 03:54:12 millert Exp $  */
 

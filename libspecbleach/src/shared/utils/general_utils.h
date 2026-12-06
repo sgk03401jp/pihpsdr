@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdbool.h>
 #include <stdint.h>
 
-// Compile-time validation
+/* Compile-time validation */
 _Static_assert(sizeof(float) >= 4, "float must be at least 32 bits");
 _Static_assert(sizeof(double) >= 8, "double must be at least 64 bits");
 

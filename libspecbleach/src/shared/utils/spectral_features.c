@@ -88,17 +88,17 @@ static bool compute_power_spectrum(SpectralFeatures* self,
   const uint32_t n2 = n / 2U;
   const bool is_even = (n % 2U == 0);
 
-  // DC bin
+  /* DC bin */
   self->power_spectrum[0] = fft_spectrum[0] * fft_spectrum[0];
 
-  // Complex bins
+  /* Complex bins */
   for (uint32_t k = 1U; k < n2; k++) {
     float real = fft_spectrum[k];
     float imag = fft_spectrum[n - k];
     self->power_spectrum[k] = (real * real) + (imag * imag);
   }
 
-  // Nyquist bin
+  /* Nyquist bin */
   if (is_even) {
     self->power_spectrum[n2] = fft_spectrum[n2] * fft_spectrum[n2];
   }
@@ -117,15 +117,15 @@ static bool compute_magnitude_spectrum(SpectralFeatures* self,
   const uint32_t n2 = n / 2U;
   const bool is_even = (n % 2U == 0);
 
-  // DC bin
+  /* DC bin */
   self->magnitude_spectrum[0] = fabsf(fft_spectrum[0]);
 
-  // Complex bins
+  /* Complex bins */
   for (uint32_t k = 1U; k < n2; k++) {
     self->magnitude_spectrum[k] = hypotf(fft_spectrum[k], fft_spectrum[n - k]);
   }
 
-  // Nyquist bin
+  /* Nyquist bin */
   if (is_even) {
     self->magnitude_spectrum[n2] = fabsf(fft_spectrum[n2]);
   }
@@ -144,17 +144,17 @@ static bool compute_phase_spectrum(SpectralFeatures* self,
   const uint32_t n2 = n / 2U;
   const bool is_even = (n % 2U == 0);
 
-  // DC bin - purely real
+  /* DC bin - purely real */
   self->phase_spectrum[0] = atan2f(0.F, fft_spectrum[0]);
 
-  // Complex bins
+  /* Complex bins */
   for (uint32_t k = 1U; k < n2; k++) {
     float real = fft_spectrum[k];
     float imag = fft_spectrum[n - k];
     self->phase_spectrum[k] = atan2f(imag, real);
   }
 
-  // Nyquist bin - purely real
+  /* Nyquist bin - purely real */
   if (is_even) {
     self->phase_spectrum[n2] = atan2f(0.F, fft_spectrum[n2]);
   }

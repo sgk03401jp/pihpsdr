@@ -36,6 +36,11 @@ typedef struct _eqdensity* EQDENSITY;
 typedef struct _extrema* EXTREMA;
 typedef struct _dcby* DCBY;
 
+/** @brief Structure for the calibration controller
+ * @param channel The channel number
+ * @param runcal The calibration flag
+ * @param size The size of the calibration data
+ */
 typedef struct _calcc
 {
 	int channel;
@@ -317,12 +322,23 @@ void print_EQ_Samples(CALCC a);
 #define DISP_PTS                  512            
 
 
+/** @brief Structure for a complex number
+ * @param I The real part
+ * @param Q The imaginary part
+ */
 typedef struct _cpt
 {
 	double I;
 	double Q;
 }cpt;
 
+/** @brief Structure for a calibration sample
+ * @param tx The transmit complex number
+ * @param rx The receive complex number
+ * @param envTX The transmit envelope
+ * @param envRX The receive envelope
+ * @param normTX The normalized transmit signal
+ */
 typedef struct _psSample
 {
 	cpt tx;
@@ -332,6 +348,11 @@ typedef struct _psSample
 	double normTX;
 }psSample;
 
+/** @brief Structure for a calibration collection
+ * @param smps The array of calibration samples
+ * @param nsamps The number of calibration samples
+ * @param tpb The number of samples per bucket
+ */
 typedef struct _psCollection
 {
 	psSample* smps;
@@ -345,6 +366,9 @@ typedef struct _psCollection
 	int nfull;
 } psCollection, *PSCOLLECTION;
 
+/** @brief Build a new calibration collection
+ * @return A pointer to the new calibration collection
+ */
 static PSCOLLECTION build_collection()
 {
 	PSCOLLECTION collect = (PSCOLLECTION)malloc0(sizeof(psCollection));
@@ -381,12 +405,21 @@ static PSCOLLECTION build_collection()
 	return collect;
 }
 
+/** @brief Tear down a calibration collection
+ * @param collect The calibration collection to tear down
+ */
 static void teardown_collection(PSCOLLECTION collect)
 {
 	_aligned_free(collect->smps);
 	_aligned_free(collect);
 }
 
+/** @brief Find the index of the range that contains a value
+ * @param bounds The array of range bounds
+ * @param n The number of ranges
+ * @param val The value to find
+ * @return The index of the range that contains the value, or -1 if not found
+ */
 static int find_range_index(const double bounds[], int n, double val)
 {
 	if (n < 2) return -1;
@@ -406,6 +439,12 @@ static int find_range_index(const double bounds[], int n, double val)
 	return low;
 }
 
+/** @brief Put a sample into the calibration collection
+ * @param tx The transmit signal
+ * @param rx The receive signal
+ * @param hw_scale The hardware scale factor
+ * @param Collect The calibration collection
+ */
 static void putSample(double* tx, double* rx, double hw_scale, PSCOLLECTION Collect)
 {
 	double env_tx = sqrt(tx[0] * tx[0] + tx[1] * tx[1]);
@@ -433,6 +472,10 @@ static void putSample(double* tx, double* rx, double hw_scale, PSCOLLECTION Coll
 	Collect->smps[index_to_fill].normTX = norm_tx;
 }
 
+/** @brief Check and update the calibration collection
+ * @param Collect The calibration collection
+ * @return 1 if the collection is full, 0 otherwise
+ */
 static int sampleCheckAndUpdate(PSCOLLECTION Collect)
 {
 	int rval = 0;
@@ -450,6 +493,9 @@ static int sampleCheckAndUpdate(PSCOLLECTION Collect)
 	return rval;
 }
 
+/** @brief Clear the calibration collection
+ * @param Collect The calibration collection to clear
+ */
 static void sampleCollectClear(PSCOLLECTION Collect)
 {
 	Collect->nfull = 0;
@@ -461,7 +507,17 @@ static void sampleCollectClear(PSCOLLECTION Collect)
 	}
 }
 
-
+/**
+ * @brief Structure for the equalization density
+ * @param cnt The array of sample counts
+ * @param sx The array of transmit signal sums
+ * @param sm The array of transmit signal means
+ * @param sc The array of receive signal sums
+ * @param ss The array of receive signal sums
+ * @param nb_lo The number of low-frequency bins
+ * @param lo_max The maximum number of samples per bin
+ * @param offs The array of offsets
+ */
 typedef struct _eqdensity
 {
 	int* cnt;		         
@@ -481,6 +537,10 @@ typedef struct _eqdensity
 	double* med_s;	       
 } eqdensity, * EQDENSITY;
 
+/** @brief Build a new equalization density structure
+ * @param c The calibration context
+ * @return A pointer to the new equalization density structure
+ */
 static EQDENSITY build_eqdensity(CALCC c)
 {
 	EQDENSITY a = (EQDENSITY)malloc0(sizeof(eqdensity));
@@ -519,6 +579,9 @@ static EQDENSITY build_eqdensity(CALCC c)
 	return a;
 }
 
+/** @brief Tear down an equalization density structure
+ * @param a The equalization density structure to tear down
+ */
 static void teardown_eqdensity(EQDENSITY a)
 {
 	if (a->med_s) _aligned_free(a->med_s);
@@ -537,12 +600,22 @@ static void teardown_eqdensity(EQDENSITY a)
 	_aligned_free(a);
 }
 
+/** @brief Compare two double values for sorting
+ * @param p1 A pointer to the first double value
+ * @param p2 A pointer to the second double value
+ * @return The comparison result
+ */
 static int eq_dcmp(const void* p1, const void* p2)
 {
 	double d1 = *(const double*)p1, d2 = *(const double*)p2;
 	return (d1 > d2) - (d1 < d2);
 }
 
+/** @brief Find the median of an array of double values
+ * @param v The array of double values
+ * @param n The number of values in the array
+ * @return The median value
+ */
 static double eq_median(double* v, int n)
 {
 	qsort(v, n, sizeof(double), eq_dcmp);
@@ -550,6 +623,10 @@ static double eq_median(double* v, int n)
 	return 0.5 * (v[(n >> 1) - 1] + v[n >> 1]);
 }
 
+/** @brief Equalize the density of the calibration samples
+ * @param a The calibration context
+ * @return The number of equalized samples
+ */
 static int equalize_density(CALCC a)
 {
 	EQDENSITY e = a->eq_density;
@@ -621,11 +698,17 @@ static int equalize_density(CALCC a)
 	return n;
 }
 
+/** @brief Structure for storing extrema information
+ * @param ys The array of y-values
+ */
 typedef struct _extrema
 {
 	double* ys;
 } extrema, * EXTREMA;
 
+/** @brief Build a new extrema structure
+ * @return A pointer to the new extrema structure
+ */
 static EXTREMA build_extrema()
 {
 	EXTREMA a = (EXTREMA)malloc0(sizeof(extrema));
@@ -633,12 +716,20 @@ static EXTREMA build_extrema()
 	return a;
 }
 
+/** @brief Tear down an extrema structure
+ * @param a The extrema structure to tear down
+ */
 static void teardown_extrema(EXTREMA a)
 {
 	_aligned_free(a->ys);
 	_aligned_free(a);
 }
 
+/** @brief Count the number of extrema in the extrema structure
+ * @param e The extrema structure
+ * @param s The spline function
+ * @return The number of extrema
+ */
 static int count_extrema(EXTREMA e, const NS_Spline* s)
 {
 	const double x_lo = EXTREMA_X_LO;		       
@@ -691,12 +782,20 @@ static int count_extrema(EXTREMA e, const NS_Spline* s)
 	return extrema;
 }
 
+/** @brief Structure for storing DC bias information
+ * @param tmp The array of temporary values
+ * @param tmpd The array of temporary derivative values
+ */
 typedef struct _dcby
 {
 	double* tmp;
 	double* tmpd;
 }dcby, *DCBY;
 
+/** @brief Build a new DC bias structure
+ * @param n The number of samples
+ * @return A pointer to the new DC bias structure
+ */
 static DCBY build_dcb(int n)
 {
 	DCBY a   = (DCBY)malloc0(sizeof(dcby));
@@ -705,6 +804,9 @@ static DCBY build_dcb(int n)
 	return a;
 }
 
+/** @brief Tear down a DC bias structure
+ * @param a The DC bias structure to tear down
+ */
 static void teardown_dcb(DCBY a)
 {
 	_aligned_free(a->tmpd);
@@ -712,12 +814,35 @@ static void teardown_dcb(DCBY a)
 	_aligned_free(a);
 }
 
+/** @brief Compare two double values for sorting
+ * @param pa A pointer to the first double value
+ * @param pb A pointer to the second double value
+ * @return The comparison result
+ */
 static int dcb_cmp_double(const void* pa, const void* pb)
 {
 	double a = *(const double*)pa, b = *(const double*)pb;
 	return (a < b) ? -1 : (a > b) ? 1 : 0;
 }
 
+/**
+ * @brief Detect clean boundaries in the DC bias data
+ * 
+ * @param a The DC bias structure
+ * @param x The array of x-values
+ * @param y The array of y-values
+ * @param denom The array of denominator values
+ * @param n 
+ * @param x_lo 
+ * @param x_hi 
+ * @param nbins 
+ * @param thresh 
+ * @param confirm 
+ * @param floor_x 
+ * @param cap_x 
+ * @param min_per_bin 
+ * @return double 
+ */
 static double detect_clean_boundary(DCBY a, const double* x, const double* y,
 	const double* denom, int n,
 	double x_lo, double x_hi, int nbins,
@@ -885,6 +1010,13 @@ static double detect_clean_boundary(DCBY a, const double* x, const double* y,
 // at that pass's dev_acc, so the threshold reflects the conditions at once.
 // ------------------------------------------------------------------------------
 
+/** @brief Evaluate the raw fit for solution checking
+ * @param ws The workspace
+ * @param nurb The non-linear curve
+ * @param res The fit result
+ * @param y0 The initial y-value
+ * @param out The output array
+ */
 static void scheck_eval_raw(NS_WS ws, const NF_Curve* nurb, const NF_FitResult* res,
 	double y0, double* out)
 {	// this pass's raw fit, on the solution-check grid, through a temporary spline.
@@ -901,6 +1033,9 @@ static void scheck_eval_raw(NS_WS ws, const NF_Curve* nurb, const NF_FitResult* 
 	ns_free(t);
 }
 
+/** @brief Store the accepted solution for future reference
+ * @param a The CALCC structure
+ */
 static void scheck_store_accepted(CALCC a)
 {	// record this pass's averaged solution as the accepted solution.
 	// Called at COMMIT, when a->m_spline etc. hold the averaged solution.
@@ -917,6 +1052,10 @@ static void scheck_store_accepted(CALCC a)
 	a->scheck_valid = 1;
 }
 
+/** @brief Perform solution checking
+ * @param a The CALCC structure
+ * @return The result of the solution checking
+ */
 static int scheck(CALCC a)
 {	// called from calc() BEFORE the control-point averaging, while a->m_nurb,
 	// a->c_nurb, and a->s_nurb still hold this pass's raw fits
@@ -980,6 +1119,10 @@ static int scheck(CALCC a)
 	return result;
 }
 
+/** @brief Check the sin/cos identity
+ * @param a The CALCC structure
+ * @return The error code
+ */
 static int sin_cos_identity_check(CALCC a)
 {
 	int error = 0;
@@ -1001,6 +1144,11 @@ static int sin_cos_identity_check(CALCC a)
 	return error;
 }
 
+/** @brief Calculate the useful fraction of the top bucket
+ * @param m The CurveEMA structure
+ * @param bottom The bottom value
+ * @return The useful fraction
+ */
 static double top_bucket_useful_frac(const CurveEMA* m, double bottom)
 {
 	double dummy = 0.0;
@@ -1019,6 +1167,9 @@ static double top_bucket_useful_frac(const CurveEMA* m, double bottom)
 	return frac_top_bucket;
 }
 
+/** @brief Size the CALCC structure
+ * @param a The CALCC structure
+ */
 static void size_calcc (CALCC a)
 {
 	a->nsamps = a->ps_colct->nsamps;
@@ -1134,6 +1285,9 @@ static void size_calcc (CALCC a)
 	a->scheck_dev_typ = 0.0;
 }
 
+/** @brief Deinitialize the CALCC structure
+ * @param a The CALCC structure to deinitialize
+ */
 static void desize_calcc (CALCC a)
 {
 	_aligned_free(a->dcb_phasor_mag);
@@ -1210,6 +1364,17 @@ static void desize_calcc (CALCC a)
 	_aligned_free(a->env_RX);
 }
 
+/** @brief Create a new CALCC structure
+ * @param channel The channel number
+ * @param runcal The calibration flag
+ * @param size The size of the structure
+ * @param rate The sampling rate
+ * @param hw_scale The hardware scale factor
+ * @param moxdelay The MOX delay
+ * @param loopdelay The loop delay
+ * @param mox The MOX flag
+ * @return A pointer to the newly created CALCC structure
+ */
 CALCC create_calcc (int channel, int runcal, int size, int rate, double hw_scale,
 	double moxdelay, double loopdelay, int mox)
 {
@@ -1273,6 +1438,9 @@ CALCC create_calcc (int channel, int runcal, int size, int rate, double hw_scale
 	return a;
 }
 
+/** @brief Destroy a CALCC structure
+ * @param a The CALCC structure to destroy
+ */
 void destroy_calcc (CALCC a)
 {
 	IQC b = txa[a->channel].iqc.p;
@@ -1308,12 +1476,18 @@ void destroy_calcc (CALCC a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the CALCC structure
+ * @param a The CALCC structure to flush
+ */
 void flush_calcc (CALCC a)
 {
 	flush_delay (a->rxdelay);
 	flush_delay (a->txdelay);
 }
 
+/** @brief Calculate the CALCC parameters
+ * @param a The CALCC structure to calculate
+ */
 static void calc (CALCC a)
 {
 	PSCOLLECTION b = a->ps_colct;
@@ -2054,6 +2228,9 @@ cleanup:
 	return;
 }
 
+/** @brief Handle changes to the PSCorr parameters
+ * @param arg The argument passed to the thread
+ */
 void __cdecl doPSCorrChange(void* arg)
 {
 	CALCC a = (CALCC)arg;
@@ -2171,6 +2348,7 @@ void __cdecl doPSCorrChange(void* arg)
 	}
 }
 
+/** @brief The states of the CALCC */
 enum _calcc_state
 {
 	LRESET,
@@ -2185,6 +2363,12 @@ enum _calcc_state
 	LTURNON
 };
 
+/** @brief The PSCorr function
+ * @param channel The channel number
+ * @param size The size of the data
+ * @param tx The transmit data
+ * @param rx The receive data
+ */
 PORT
 void pscc (int channel, int size, double* tx, double* rx)
 {
@@ -2396,6 +2580,10 @@ void pscc (int channel, int size, double* tx, double* rx)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Save the correlation data to a file
+ * @param channel The channel number
+ * @param filename The name of the file to save
+ */
 PORT
 void PSSaveCorr (int channel, char* filename)
 {
@@ -2413,6 +2601,10 @@ void PSSaveCorr (int channel, char* filename)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Restore the correlation data from a file
+ * @param channel The channel number
+ * @param filename The name of the file to restore
+ */
 PORT
 void PSRestoreCorr (int channel, char* filename)
 {
@@ -2431,6 +2623,10 @@ void PSRestoreCorr (int channel, char* filename)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the calibration flag
+ * @param channel The channel number
+ * @param run The calibration flag
+ */
 PORT
 void SetPSRunCal (int channel, int run)
 {
@@ -2441,6 +2637,10 @@ void SetPSRunCal (int channel, int run)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the MOX flag
+ * @param channel The channel number
+ * @param mox The MOX flag
+ */
 PORT
 void SetPSMox (int channel, int mox)
 {
@@ -2451,6 +2651,10 @@ void SetPSMox (int channel, int mox)
 		InterlockedBitTestAndReset (&a->mox, 0);
 }
 
+/** @brief Get the PS info
+ * @param channel The channel number
+ * @param info The info array
+ */
 PORT
 void GetPSInfo (int channel, int *info)
 {
@@ -2461,6 +2665,10 @@ void GetPSInfo (int channel, int *info)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the reset flag
+ * @param channel The channel number
+ * @param reset The reset flag
+ */
 PORT
 void SetPSReset (int channel, int reset)
 {
@@ -2471,6 +2679,10 @@ void SetPSReset (int channel, int reset)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the manual calibration flag
+ * @param channel The channel number
+ * @param mancal The manual calibration flag
+ */
 PORT
 void SetPSMancal (int channel, int mancal)
 {
@@ -2479,6 +2691,10 @@ void SetPSMancal (int channel, int mancal)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the automatic mode flag
+ * @param channel The channel number
+ * @param automode The automatic mode flag
+ */
 PORT
 void SetPSAutomode (int channel, int automode)
 {
@@ -2487,6 +2703,10 @@ void SetPSAutomode (int channel, int automode)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the turn on flag
+ * @param channel The channel number
+ * @param turnon The turn on flag
+ */
 PORT
 void SetPSTurnon (int channel, int turnon)
 {
@@ -2495,6 +2715,13 @@ void SetPSTurnon (int channel, int turnon)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the control flags
+ * @param channel The channel number
+ * @param reset The reset flag
+ * @param mancal The manual calibration flag
+ * @param automode The automatic mode flag
+ * @param turnon The turn on flag
+ */
 PORT
 void SetPSControl (int channel, int reset, int mancal, int automode, int turnon)
 {
@@ -2508,6 +2735,10 @@ void SetPSControl (int channel, int reset, int mancal, int automode, int turnon)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the loop delay
+ * @param channel The channel number
+ * @param delay The delay
+ */
 PORT
 void SetPSLoopDelay (int channel, double delay)
 {
@@ -2519,6 +2750,10 @@ void SetPSLoopDelay (int channel, double delay)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the MOX delay
+ * @param channel The channel number
+ * @param delay The delay
+ */
 PORT
 void SetPSMoxDelay (int channel, double delay)
 {
@@ -2530,6 +2765,11 @@ void SetPSMoxDelay (int channel, double delay)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Set the TX delay
+ * @param channel The channel number
+ * @param delay The delay
+ * @return The actual delay
+ */
 PORT
 double SetPSTXDelay (int channel, double delay)
 {
@@ -2552,6 +2792,10 @@ double SetPSTXDelay (int channel, double delay)
 	return adelay;
 }
 
+/** @brief Set the hardware peak
+ * @param channel The channel number
+ * @param peak The peak value
+ */
 PORT
 void SetPSHWPeak (int channel, double peak)
 {
@@ -2562,6 +2806,10 @@ void SetPSHWPeak (int channel, double peak)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Get the hardware peak
+ * @param channel The channel number
+ * @param peak The peak value
+ */
 PORT
 void GetPSHWPeak (int channel, double* peak)
 {
@@ -2570,6 +2818,10 @@ void GetPSHWPeak (int channel, double* peak)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Get the maximum TX value
+ * @param channel The channel number
+ * @param maxtx The maximum TX value
+ */
 PORT
 void GetPSMaxTX (int channel, double* maxtx)
 {
@@ -2578,6 +2830,20 @@ void GetPSMaxTX (int channel, double* maxtx)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Get the display data
+ * @param channel The channel number
+ * @param x The x values
+ * @param ym The ym values
+ * @param yc The yc values
+ * @param ys The ys values
+ * @param xm_cor The xm_cor values
+ * @param ym_cor The ym_cor values
+ * @param xa_cor The xa_cor values
+ * @param ya_cor The ya_cor values
+ * @param nsamps_out The number of samples out
+ * @param cpts_out The number of control points out
+ * @param phs_ref_deg_out The phase reference degrees out
+ */
 PORT
 void GetPSDisp (int channel, double* x, double* ym, double* yc, double* ys,
 		double* xm_cor, double* ym_cor, double* xa_cor, double* ya_cor,
@@ -2600,6 +2866,10 @@ void GetPSDisp (int channel, double* x, double* ym, double* yc, double* ys,
 	LeaveCriticalSection (&a->disp.cs_disp);
 }
 
+/** @brief Set the feedback rate
+ * @param channel The channel number
+ * @param rate The feedback rate
+ */
 PORT
 void SetPSFeedbackRate (int channel, int rate)
 {
@@ -2629,6 +2899,11 @@ void SetPSFeedbackRate (int channel, int rate)
 	LeaveCriticalSection (&txa[channel].calcc.cs_update);
 }
 
+/** @brief Print the fit results and data
+ * @param channel The channel number
+ * @param type The type of data to print
+ * @param printWhat The flags indicating what to print
+ */
 void print_FitResult_and_Data(CALCC a, char* type, int printWhat)
 {
 	int rtype = 0;
@@ -2795,6 +3070,9 @@ void print_FitResult_and_Data(CALCC a, char* type, int printWhat)
 	}
 }
 
+/** @brief Print the original and fit samples
+ * @param a The calibration context
+ */
 void print_OriginalAndFitSamples (CALCC a)
 {
 	FILE* f = NULL;
@@ -2821,6 +3099,9 @@ void print_OriginalAndFitSamples (CALCC a)
 	}
 }
 
+/** @brief Print the EQ samples
+ * @param a The calibration context
+ */
 void print_EQ_Samples(CALCC a)
 {
 	FILE* f = NULL;

@@ -17,19 +17,19 @@
 *
 */
 
-/////////////////////////////////////////////////////////////
-//
-// Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
-// PCI Express interface from linux on Raspberry pi
-// this application uses C code to emulate HPSDR protocol 2
-//
-// Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
-//
-// saturnmain.c: based on p2app client app software
-//
-// Saturn interface to PiHPSDR
-//
-//////////////////////////////////////////////////////////////
+/************************************************************
+**
+** Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
+** PCI Express interface from linux on Raspberry pi
+** this application uses C code to emulate HPSDR protocol 2
+**
+** Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
+**
+** saturnmain.c: based on p2app client app software
+**
+** Saturn interface to PiHPSDR
+**
+**************************************************************/
 
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -167,14 +167,14 @@ static bool CreateDynamicMemory(void) {                     // return true if er
   return false;
 }
 
-/////////////////////////////////////////////////////////////////////
-//
-// code from P2_app/p2app.c main(), commit 935592526fd0e144c3bc29b39cb18246c483bce0
-//
-// Note OpenXDMADriver() is done in saturn_discovery, and
-// version numbers are retrieved there
-//
-/////////////////////////////////////////////////////////////////////
+/********************************************************************
+**
+** code from P2_app/p2app.c main(), commit 935592526fd0e144c3bc29b39cb18246c483bce0
+**
+** Note OpenXDMADriver() is done in saturn_discovery, and
+** version numbers are retrieved there
+**
+********************************************************************/
 
 static void saturn_register_init() {
   //
@@ -204,11 +204,11 @@ static void saturn_register_init() {
   SetBalancedMicInput(false);
 }
 
-/////////////////////////////////////////////////////////////////////
-//
-// Saturb/piHPSDR specific stuff
-//
-/////////////////////////////////////////////////////////////////////
+/********************************************************************
+**
+** Saturb/piHPSDR specific stuff
+**
+********************************************************************/
 
 // is there already a pihpsdr running and using xdma?
 static bool is_already_running() {
@@ -367,11 +367,11 @@ void saturn_discovery() {
   }
 }
 
-/////////////////////////////////////////////////////////////////////
-//
-// from P2_app/InDUCIQ.c, start of the DUC IQ listener thread
-//
-/////////////////////////////////////////////////////////////////////
+/********************************************************************
+**
+** from P2_app/InDUCIQ.c, start of the DUC IQ listener thread
+**
+********************************************************************/
 
 #define VMEMDUCWORDSPERFRAME 180                       // memory writes per UDP frame
 #define VBYTESPERSAMPLE 6                                                       // 24 bit + 24 bit samples

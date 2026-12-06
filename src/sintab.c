@@ -16,13 +16,13 @@
 *
 */
 
-//
-// This data is Sin(2 Pi i/256) for i=0,1,2,...,256
-// That is, an array with 257 entries. This is so
-// because we want to safely access sintab[i+1] for
-// i=0,1,...,255, as we are using an "interpolating
-// phaseword generator".
-//
+/*
+ * This data is Sin(2 Pi i/256) for i=0,1,2,...,256
+ * That is, an array with 257 entries. This is so
+ * because we want to safely access sintab[i+1] for
+ * i=0,1,...,255, as we are using an "interpolating
+ * phaseword generator".
+ */
 double sintab[257] = {
   0.00000000000000000000000000,
   0.02454122852291228803173453,

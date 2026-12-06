@@ -4,7 +4,7 @@
 #include <ctype.h>
 
 void trim(char *s) {
-  // remove trailing blanks and newlines
+  /* remove trailing blanks and newlines */
   char *p = s + strlen(s) - 1;
   while (p >= s && (*p == ' ' || *p == '\n')) {
     *p-- = 0;
@@ -12,20 +12,20 @@ void trim(char *s) {
 }
 
 void replacexy(char *str, int flag) {
-  //
-  // Replaces x -> P$_1$
-  //          y -> P$_2$
-  //          < -> $<$
-  //          > -> $>$
-  //
-  // etc. (order is: xyzsbcdefghikmnop)  (letter a replaced by s!)
-  //
-  // If flag == 1, replace unconditionally
-  // If flag == 0, replace if the replaced letter is NOT either preceeded or followed
-  //               by another letter a-z or A-Z
-  //
-  // Furthermore, a vertical bar is unconditionally converted to a line break
-  //
+  /*
+   * Replaces x -> P$_1$
+   *          y -> P$_2$
+   *          < -> $<$
+   *          > -> $>$
+   *
+   * etc. (order is: xyzsbcdefghikmnop)  (letter a replaced by s!)
+   *
+   * If flag == 1, replace unconditionally
+   * If flag == 0, replace if the replaced letter is NOT either preceeded or followed
+   *               by another letter a-z or A-Z
+   *
+   * Furthermore, a vertical bar is unconditionally converted to a line break
+   */
   char *rep;
   char res[1024];
   int j = 0;
@@ -186,7 +186,7 @@ int main(int argc, char **argv) {
       notenum++;
     }
     if (strstr(line, "//ENDDEF")  != NULL) {
-      // ship out
+      /* ship out */
       printf("\\begin{center}\n");
       printf("\\begin{tabular}{|p{2cm}|p{11cm}|}\n");
       printf("\\toprule\n");

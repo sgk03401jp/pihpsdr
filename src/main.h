@@ -1,3 +1,7 @@
+/**
+ * @brief Initialize the application
+ * 
+ */
 /* Copyright (C)
 * 2015 - John Melton, G0ORX/N6LYT
 * 2025 - Christoph van Wüllen, DL1YCF
@@ -23,10 +27,10 @@
 #include <gtk/gtk.h>
 
 extern GdkScreen *screen;
-extern int display_size;       // pointer into display_width and display_height, 0 means FullScreen
+extern int display_size;       /* pointer into display_width and display_height, 0 means FullScreen */
 extern int display_width[6];
 extern int display_height[6];
-extern int display_vfobar[6];  // Store VFO bar last used with this slot
+extern int display_vfobar[6];  /* Store VFO bar last used with this slot */
 extern int this_monitor;
 
 extern char client_pgm[256];

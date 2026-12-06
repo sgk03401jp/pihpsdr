@@ -25,8 +25,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdint.h>
 
 typedef enum AdaptiveNoiseEstimationMethod {
-  LOUIZOU_METHOD = 0,  // Original minimum statistics method (default)
-  SPP_MMSE_METHOD = 1, // Speech Presence Probability - MMSE method
+  LOUIZOU_METHOD = 0,  /* Original minimum statistics method (default) */
+  SPP_MMSE_METHOD = 1, /* Speech Presence Probability - MMSE method */
 } AdaptiveNoiseEstimationMethod;
 
 typedef struct AdaptiveNoiseEstimator AdaptiveNoiseEstimator;
@@ -37,8 +37,9 @@ void louizou_estimator_free(AdaptiveNoiseEstimator* self);
 bool louizou_estimator_run(AdaptiveNoiseEstimator* self, const float* spectrum,
                            float* noise_spectrum);
 
-// SPP-MMSE based adaptive noise estimator (Real-Time Unbiased MMSE Noise PSD
-// Tracking)
+/* SPP-MMSE based adaptive noise estimator (Real-Time Unbiased MMSE Noise PSD
+ * Tracking)
+ */
 AdaptiveNoiseEstimator* spp_mmse_estimator_initialize(
     uint32_t noise_spectrum_size, uint32_t sample_rate, uint32_t fft_size);
 void spp_mmse_estimator_free(AdaptiveNoiseEstimator* self);

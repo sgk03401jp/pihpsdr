@@ -59,11 +59,11 @@ static void save_xvtr (void) {
       if (protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) {
         xvtr->disablePA = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(disable_pa[i]));
       }
-      //
-      // Patch up the frequencies:
-      // Both frequencyMin and frequencyMax must be in the range
-      // frequencyLO + radio_frequency_min ... frequencyLO + radio_frequency_mix
-      //
+      /*
+       * Patch up the frequencies:
+       * Both frequencyMin and frequencyMax must be in the range
+       * frequencyLO + radio_frequency_min ... frequencyLO + radio_frequency_mix
+       */
       if (xvtr->frequencyMin < xvtr->frequencyLO + radio->frequency_min) {
         xvtr->frequencyMin = xvtr->frequencyLO + radio->frequency_min;
         t_print("MinFreq(1) set to =%lld\n", xvtr->frequencyMax);
@@ -80,10 +80,10 @@ static void save_xvtr (void) {
         xvtr->frequencyMax = xvtr->frequencyLO + radio->frequency_max;
         t_print("MaxFreq(2) set to =%lld\n", xvtr->frequencyMax);
       }
-      //
-      // Initialise all bandstack entries where the frequency is not inside the
-      // transverter band
-      //
+      /*
+       * Initialise all bandstack entries where the frequency is not inside the
+       * transverter band
+       */
       for (int b = 0; b < bandstack->entries; b++) {
         BANDSTACK_ENTRY *entry = &bandstack->entry[b];
         if (entry->frequency < xvtr->frequencyMin || entry->frequency > xvtr->frequencyMax) {
@@ -99,9 +99,9 @@ static void save_xvtr (void) {
       xvtr->errorLO = 0;
       xvtr->disablePA = 1;
     }
-    //
-    // Update all the text fields
-    //
+    /*
+     * Update all the text fields
+     */
     gtk_entry_set_text(GTK_ENTRY(title[i]), xvtr->title);
     snprintf(f, sizeof(f), "%5.3f", (double)xvtr->frequencyMin / 1000000.0);
     gtk_entry_set_text(GTK_ENTRY(min_frequency[i]), f);
@@ -205,12 +205,12 @@ void xvtr_menu(GtkWidget *parent) {
     gtk_widget_set_name(label, "boldlabel");
     gtk_grid_attach(GTK_GRID(grid), label, 6, 1, 1, 1);
   }
-  //
-  // Note  no signal connect for the text fields:
-  // this will lead to intermediate frequency values that are unreasonable.
-  // Set all parameters only when leaving the menu, except for disablePA
-  // which can be applied immediately
-  //
+  /*
+   * Note  no signal connect for the text fields:
+   * this will lead to intermediate frequency values that are unreasonable.
+   * Set all parameters only when leaving the menu, except for disablePA
+   * which can be applied immediately
+   */
   for (i = BANDS; i < BANDS + XVTRS; i++) {
     const BAND *xvtr = band_get_band(i);
     title[i] = gtk_entry_new();

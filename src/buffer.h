@@ -16,24 +16,24 @@
 *
 */
 
-//
-// This file contains all code for dynamic buffer allocation/release
-// management. The buffers are all similar, but contain data blocks
-// of different size (P1 Metis: 1032 bytes, P1 Ozy: 2048 bytes,
-// P2: 1500 bytes).
-//
-// Buffers are allocated once and stay alive during the whole duration
-// of the program. They are put in a linear linked list, such that
-// the search for a free buffer can take much time (cycling through
-// the whole list). But this seemingly dumb method has two advantages:
-// - no malloc/free/mutex/atomic test-and-set during allocating and release,
-// - in normal operation, when only few buffers are used, the same
-//   buffers are used again and again so they stay in L1 cache
-//
-// To address possible problems with the "O(N)" cycling through the
-// buffer list, each buffer lists exists as eight siblings which are
-// used in a round-robin fashion.
-//
+/*
+ * This file contains all code for dynamic buffer allocation/release
+ * management. The buffers are all similar, but contain data blocks
+ * of different size (P1 Metis: 1032 bytes, P1 Ozy: 2048 bytes,
+ * P2: 1500 bytes).
+ *
+ * Buffers are allocated once and stay alive during the whole duration
+ * of the program. They are put in a linear linked list, such that
+ * the search for a free buffer can take much time (cycling through
+ * the whole list). But this seemingly dumb method has two advantages:
+ * - no malloc/free/mutex/atomic test-and-set during allocating and release,
+ * - in normal operation, when only few buffers are used, the same
+ *   buffers are used again and again so they stay in L1 cache
+ *
+ * To address possible problems with the "O(N)" cycling through the
+ * buffer list, each buffer lists exists as eight siblings which are
+ * used in a round-robin fashion.
+ */
 
 #include "atomic.h"
 

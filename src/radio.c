@@ -85,14 +85,14 @@
 
 const int MENU_WIDTH = 60;
 
-int METER_WIDTH = 160;            // re-calculated for the current VFO bar layout
-int ADD_METER_WIDTH = 50;         // re-calculated for the current VFO bar layout
+int METER_WIDTH = 160;            /* re-calculated for the current VFO bar layout */
+int ADD_METER_WIDTH = 50;         /* re-calculated for the current VFO bar layout */
 
-int VFO_HEIGHT = 80;              // taken from the current VFO bar layout
-int VFO_WIDTH = 530;              // taken from the current VFO bar layout
+int VFO_HEIGHT = 80;              /* taken from the current VFO bar layout */
+int VFO_WIDTH = 530;              /* taken from the current VFO bar layout */
 
-static int SLIDERS_HEIGHT = 50;   // dynamically adjusted to the display height
-static int TOOLBAR_HEIGHT = 30;   // dynamically adjusted to the display height
+static int SLIDERS_HEIGHT = 50;   /* dynamically adjusted to the display height */
+static int TOOLBAR_HEIGHT = 30;   /* dynamically adjusted to the display height */
 
 int rx_stack_horizontal = 0;
 int suppress_popup_sliders = 0;
@@ -104,14 +104,14 @@ static GtkWidget *scrot_b;
 static GtkWidget *vfo_panel;
 static GtkWidget *meter;
 
-// RX and TX frequency calibration (relative, in Hz per 10 MHz)
+/* RX and TX frequency calibration (relative, in Hz per 10 MHz) */
 int frequency_calibration = 0;
 
 int sat_mode = SAT_NONE;
 
 int region = REGION_OTHER;
 
-int soapy_radio_sample_rate;   // alias for radio->soapy.sample_rate
+int soapy_radio_sample_rate;   /* alias for radio->soapy.sample_rate */
 int soapy_iqswap = 1;
 
 DISCOVERED *radio = NULL;
@@ -128,47 +128,47 @@ int RECEIVERS;
 int PS_TX_FEEDBACK;
 int PS_RX_FEEDBACK;
 
-int atlas_penelope = 0; // 0: no TX, 1: Penelope TX, 2: PennyLane TX
+int atlas_penelope = 0; /* 0: no TX, 1: Penelope TX, 2: PennyLane TX */
 int atlas_clock_source_10mhz = 0;
 int atlas_clock_source_128mhz = 0;
 int atlas_mic_source = 0;
 int atlas_janus = 0;
 
-//
-// if hl2_audio_codec is set,  audio data is included in the HPSDR
-// data stream and the "dither" bit is set. This is used by a
-// "compagnion board" and  a variant of the HL2 firmware
-// This bit can be set in the "RADIO" menu.
-//
-// if hl2_cl1_input is set, CL1 is used as a master clock input
-// for a 10 MHz reference clock, and CL2 is used as a 10 MHz
-// reference output.
-//
-// if hl2_ah4_atu is set, then the TUNE-ing state is indicated in
-// the protocol such that the HL2 looks for an Icom AH4 tuner and
-// starts a TUNE sequence. If this variable is set but not AH4 tuner
-// is connected, then RF will be temporarily removed at the beginning
-// of TUNE-ing which may cause problems (e.g. if using another tuner
-// type controlled by the Hl2 IO-Board).
-// On the other hand, the "tuner" register of the IO-Board will only
-// be written to if hl2_ah4_atu is *not* set.
-//
+/**
+ * if hl2_audio_codec is set,  audio data is included in the HPSDR
+ * data stream and the "dither" bit is set. This is used by a
+ * "compagnion board" and  a variant of the HL2 firmware
+ * This bit can be set in the "RADIO" menu.
+ *
+ * if hl2_cl1_input is set, CL1 is used as a master clock input
+ * for a 10 MHz reference clock, and CL2 is used as a 10 MHz
+ * reference output.
+ *
+ * if hl2_ah4_atu is set, then the TUNE-ing state is indicated in
+ * the protocol such that the HL2 looks for an Icom AH4 tuner and
+ * starts a TUNE sequence. If this variable is set but not AH4 tuner
+ * is connected, then RF will be temporarily removed at the beginning
+ * of TUNE-ing which may cause problems (e.g. if using another tuner
+ * type controlled by the Hl2 IO-Board).
+ * On the other hand, the "tuner" register of the IO-Board will only
+ * be written to if hl2_ah4_atu is *not* set.
+ */
 
 int hl2_audio_codec = 0;
 int hl2_cl1_input = 0;
 int hl2_ah4_atu = 0;
 
-//
-// if anan10E is set, we have a limited-capacity HERMES board
-// with 2 RX channels max, and the PureSignal TX DAC feedback
-// is hard-coded to RX2, while for the PureSignal RX feedback
-// one must use RX1. This is the case for Anan-10E and Anan-100B
-// radios.
-//
+/** 
+ * if anan10E is set, we have a limited-capacity HERMES board
+ * with 2 RX channels max, and the PureSignal TX DAC feedback
+ * is hard-coded to RX2, while for the PureSignal RX feedback
+ * one must use RX1. This is the case for Anan-10E and Anan-100B
+ * radios.
+ */
 int anan10E = 0;
 
-int mute_spkr_amp = 0;      // Mute audio amplifier in radio                (ANAN-7000, G2)
-int mute_spkr_xmit = 0;     // Mute audio amplifier in radio upon transmit  (ANAN-7000, G2)
+int mute_spkr_amp = 0;      /* Mute audio amplifier in radio                (ANAN-7000, G2) */
+int mute_spkr_xmit = 0;     /* Mute audio amplifier in radio upon transmit  (ANAN-7000, G2) */
 
 static int radio_protocol_running = 0;
 
@@ -183,8 +183,8 @@ double pa_trim[11];
 int slider_rows = 2;
 int toolbar_rows = 2;
 
-int mic_linein = 0;        // Use microphone rather than linein in radio's audio codec
-double linein_gain = 0.0;  // -34.0 ... +12.5 in steps of 1.5 dB
+int mic_linein = 0;        /* Use microphone rather than linein in radio's audio codec */
+double linein_gain = 0.0;  /* -34.0 ... +12.5 in steps of 1.5 dB */
 int mic_boost = 0;
 int orion_mic_bias_enabled = 0;
 int orion_mic_ptt_enabled = 0;
@@ -193,22 +193,22 @@ int g2_mic_input_xlr = 0;
 
 int receivers;
 
-ADC adc[3];    // adc[2] contains the PS RX feedback antenna nothing else
+ADC adc[3];    /* adc[2] contains the PS RX feedback antenna nothing else */
 
 int locked = 0;
 
-int cw_keys_reversed = 0;              // 0=disabled 1=enabled
-int cw_keyer_speed = 16;               // 1-60 WPM
-int cw_keyer_mode = KEYER_MODE_A;      // Modes A/B and STRAIGHT
-int cw_keyer_weight = 50;              // 0-100
-int cw_keyer_spacing = 0;              // 0=on 1=off
-int cw_keyer_internal = 1;             // 0=external 1=internal
-int cw_keyer_sidetone_volume = 50;     // 0-127
-int cw_keyer_ptt_delay = 30;           // 0-255ms
-int cw_keyer_hang_time = 500;          // ms
-int cw_keyer_sidetone_frequency = 800; // Hz
-int cw_breakin = 1;                    // 0=disabled 1=enabled
-int cw_ramp_width = 9;                 // default value (in ms)
+int cw_keys_reversed = 0;              /* 0=disabled 1=enabled */
+int cw_keyer_speed = 16;               /* 1-60 WPM */
+int cw_keyer_mode = KEYER_MODE_A;      /* Modes A/B and STRAIGHT */
+int cw_keyer_weight = 50;              /* 0-100 */
+int cw_keyer_spacing = 0;              /* 0=on 1=off */
+int cw_keyer_internal = 1;             /* 0=external 1=internal */
+int cw_keyer_sidetone_volume = 50;     /* 0-127 */
+int cw_keyer_ptt_delay = 30;           /* 0-255ms */
+int cw_keyer_hang_time = 500;          /* ms */
+int cw_keyer_sidetone_frequency = 800; /* Hz */
+int cw_breakin = 1;                    /* 0=disabled 1=enabled */
+int cw_ramp_width = 9;                 /* default value (in ms) */
 
 int enable_auto_tune = 0;
 int auto_tune_flag = 0;
@@ -223,19 +223,19 @@ int pan_vertical_drag_enable = 1;
 
 int protocol;
 int device;
-int new_pa_board = 1; // Indicates Rev.24 PA board for HERMES/ANGELIA/ORION
+int new_pa_board = 1; /* Indicates Rev.24 PA board for HERMES/ANGELIA/ORION */
 
 int tx_fifo_underrun = 0;
 int tx_fifo_overrun = 0;
 int sequence_errors = 0;
 int high_swr_seen = 0;
 
-//
-// "slow ADC" readings:
-// e.g. used for exciter/forware/reverse power,
-// and for PA voltage/current/temperature,
-// depending on the radio model
-//
+/** 
+ * "slow ADC" readings:
+ * e.g. used for exciter/forware/reverse power,
+ * and for PA voltage/current/temperature,
+ * depending on the radio model
+ */
 unsigned int exciter_power = 0;
 unsigned int alex_forward_max = 0;
 unsigned int alex_forward_power = 0;
@@ -246,28 +246,28 @@ unsigned int ADC0 = 0;
 int ptt = 0;
 int ptt_delay = 0;
 int mox = 0;
-int have_rx_gain = 0;                  // RF frontend has RF gain steps
-int have_rx_att = 0;                   // RF frontend has step attenuator
-int have_alex_att = 0;                 // RF frontend has ALEX (switched) attenuator
-int have_preamp = 0;                   // RF frontend has switchable preamp
-int have_dither = 0;                   // RF ADC has a "dither" bit
-int have_saturn_xdma = 0;              // We are running on a G2 *and* the radio is via XDMA
-int have_g2v1 = 0;                     // We are running on a G2V1
-int have_g2v2 = 0;                     // We are running on a G2V2
-int have_lime = 0;                     // We are running a LimeSDR
-int have_pluto = 0;                    // We are running an AdalmPluto
-int have_radioberry1 = 0;              // We are running a RadioBerry V1
-int have_radioberry2 = 0;              // We are running a RadioBerry V2
-int have_radioberry3 = 0;              // We are running a RadioBerry V3
-int rx_gain_calibration = 0;           // RF gain set to this value when "no attenuation"
+int have_rx_gain = 0;                  /* RF frontend has RF gain steps */
+int have_rx_att = 0;                   /* RF frontend has step attenuator */
+int have_alex_att = 0;                 /* RF frontend has ALEX (switched) attenuator */
+int have_preamp = 0;                   /* RF frontend has switchable preamp */
+int have_dither = 0;                   /* RF ADC has a "dither" bit */
+int have_saturn_xdma = 0;              /* We are running on a G2 *and* the radio is via XDMA */
+int have_g2v1 = 0;                     /* We are running on a G2V1 */
+int have_g2v2 = 0;                     /* We are running on a G2V2 */
+int have_lime = 0;                     /* We are running a LimeSDR */
+int have_pluto = 0;                    /* We are running an AdalmPluto */
+int have_radioberry1 = 0;              /* We are running a RadioBerry V1 */
+int have_radioberry2 = 0;              /* We are running a RadioBerry V2 */
+int have_radioberry3 = 0;              /* We are running a RadioBerry V3 */
+int rx_gain_calibration = 0;           /* RF gain set to this value when "no attenuation" */
 
 int split = 0;
 
 int memory_tune = 0;
 int full_tune = 0;
-unsigned char OCtune = 0;     // Mask to be ORed with OC outputs during Ftune/Mtune
-int OCfull_tune_time = 3000;  // ms
-int OCmemory_tune_time = 500; // ms
+unsigned char OCtune = 0;     /* Mask to be ORed with OC outputs during Ftune/Mtune */
+int OCfull_tune_time = 3000;  /* ms */
+int OCmemory_tune_time = 500; /* ms */
 long long tune_timeout;
 
 int meter_type = 1;
@@ -275,50 +275,51 @@ int extended_meter = 1;
 
 int CAT_cw_is_active = 0;
 int MIDI_cw_is_active = 0;
-int hpsdr_ptt = 0;  // PTT line *from* radio (only P1 and P2)
+int hpsdr_ptt = 0;  /* PTT line *from* radio (only P1 and P2) */
 int cw_key_hit = 0;
 int n_adc = 1;
 
 int diversity_enabled = 0;
 int div_auto_mode = DIV_MANUAL;
 
-// Parameters for "manual" diversity
-double man_div_cos = 1.0;       // I factor for diversity
-double man_div_sin = 0.0;       // Q factor for diversity
-double man_div_gain = 0.0;      // gain for diversity (in dB)
-double man_div_phase = 0.0;    // phase for diversity (in degrees, 0 ... 360)
+/* Parameters for "manual" diversity */
+double man_div_cos = 1.0;       /* I factor for diversity */
+double man_div_sin = 0.0;       /* Q factor for diversity */
+double man_div_gain = 0.0;      /* gain for diversity (in dB) */
+double man_div_phase = 0.0;     /* phase for diversity (in degrees, 0 ... 360) */
 
 //parameters for "auto" diversity
 double auto_div_gain = 0.0;
 double auto_div_phase = 0.0;
 double auto_div_cos = 1.0;
 double auto_div_sin = 0.0;
-//
-// Scales the combined output so it stays at the level of arm 0 alone. 1.0
-// unless the auto-diversity engine sets it - see div_norm_refresh() in
-// diversity_auto.c.
-//
+/** 
+ * Scales the combined output so it stays at the level of arm 0 alone. 1.0
+ * unless the auto-diversity engine sets it - see div_norm_refresh() in
+ * diversity_auto.c.
+ */
 double div_norm = 1.0;
 //
 
-// Audio capture and replay
-// (Equalisers are switched off during capture and replay)
-//
+/**
+ * Audio capture and replay
+ * (Equalisers are switched off during capture and replay)
+ */
 int capture_state = CAP_INIT;
-const int capture_max = 960000;  // 20 seconds
+const int capture_max = 960000;  /* 20 seconds */
 int capture_record_pointer;
 int capture_replay_pointer;
 double *capture_data = NULL;
 
 int optimize_for_touchscreen = 0;
-int smeter3dB = 0;  // if set, S meter steps are 3dB instead of 6 dB
+int smeter3dB = 0;  /* if set, S meter steps are 3dB instead of 6 dB */
 
 int duplex = FALSE;
 int mute_rx_while_transmitting = FALSE;
 
 double drive_min = 0.0;
 double drive_max = 100.0;
-double drive_digi_max = 100.0; // maximum drive in DIGU/DIGL
+double drive_digi_max = 100.0; /* maximum drive in DIGU/DIGL */
 
 int display_warnings = TRUE;
 int display_pacurr = TRUE;
@@ -348,43 +349,52 @@ static SaturnSerialPort SaturnSerialPortsList[] = {
 
 static void radio_restore_state(void);
 
-//
-// This is the key-press handler which is activated as soon as the
-// radio is running
-//
+/** 
+ * This is the key-press handler which is activated as soon as the
+ * radio is running
+ */
 // cppcheck-suppress constParameterCallback
+/**
+ * @brief 
+ * 
+ * @param widget 
+ * @param event 
+ * @param data 
+ * @return gboolean 
+ * @details
+ * Intercept key-strokes. The "keypad" stuff
+ * has been contributed by Ron.
+ * Everything that is not intercepted is handled downstream.
+ *
+ * space             ==>  MOX
+ * d                 ==>  active  receiver VFO one step down
+ * D                 ==>  "other" receiver VFO ten steps down
+ * I                 ==>  "iconify" window
+ * m,M               ==>  open main menu
+ * u                 ==>  active  receiver VFO one step up
+ * U                 ==>  "other" receiver VFO one step up
+ *
+ * Keypad 0..9       ==>  NUMPAD 0 ... 9
+ * Keypad Decimal    ==>  NUMPAD DEC
+ * Keypad Subtract   ==>  NUMPAD BS
+ * Keypad Divide     ==>  NUMPAD CL
+ * Keypad Multiply   ==>  NUMPAD Hz
+ * Keypad Add        ==>  NUMPAD kHz
+ * Keypad Enter      ==>  NUMPAD MHz
+ *
+ * Function keys invoke Text-to-Speech machine
+ * (see tts.c)
+ * F1                ==>  Frequency
+ * F2                ==>  Mode
+ * F3                ==>  Filter width
+ * F4                ==>  RX S-meter level
+ * F5                ==>  TX drive
+ * F6                ==>  Attenuation/Preamp
+ */
+ */
 gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data) {
   gboolean ret = TRUE;
-  //
-  // Intercept key-strokes. The "keypad" stuff
-  // has been contributed by Ron.
-  // Everything that is not intercepted is handled downstream.
-  //
-  // space             ==>  MOX
-  // d                 ==>  active  receiver VFO one step down
-  // D                 ==>  "other" receiver VFO ten steps down
-  // I                 ==>  "iconify" window
-  // m,M               ==>  open main menu
-  // u                 ==>  active  receiver VFO one step up
-  // U                 ==>  "other" receiver VFO one step up
-  //
-  // Keypad 0..9       ==>  NUMPAD 0 ... 9
-  // Keypad Decimal    ==>  NUMPAD DEC
-  // Keypad Subtract   ==>  NUMPAD BS
-  // Keypad Divide     ==>  NUMPAD CL
-  // Keypad Multiply   ==>  NUMPAD Hz
-  // Keypad Add        ==>  NUMPAD kHz
-  // Keypad Enter      ==>  NUMPAD MHz
-  //
-  // Function keys invoke Text-to-Speech machine
-  // (see tts.c)
-  // F1                ==>  Frequency
-  // F2                ==>  Mode
-  // F3                ==>  Filter width
-  // F4                ==>  RX S-meter level
-  // F5                ==>  TX drive
-  // F6                ==>  Attenuation/Preamp
-  //
+
   switch (event->keyval) {
   case GDK_KEY_F1:
     tts_freq();
@@ -417,23 +427,23 @@ gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data)
   case GDK_KEY_u:
     vfo_step(1);
     break;
-  //
-  // Suggestion of Richard: using U and D for changing
-  // the frequency of the "other" VFO in large steps
-  // (useful for split operation)
-  //
+  /** 
+   * Suggestion of Richard: using U and D for changing
+   * the frequency of the "other" VFO in large steps
+   * (useful for split operation)
+   */
   case  GDK_KEY_U:
     vfo_id_step(1 - active_receiver->id, 10);
     break;
   case  GDK_KEY_D:
     vfo_id_step(1 - active_receiver->id, -10);
     break;
-  //
-  // pressing 'm' or 'M' can now be used to open the main menu.
-  // this was necessary since on some systems, going full-screen
-  // makes the HIDE and MENU buttons in the top right corner
-  // deaf.
-  //
+  /** 
+   * pressing 'm' or 'M' can now be used to open the main menu.
+   * this was necessary since on some systems, going full-screen
+   * makes the HIDE and MENU buttons in the top right corner
+   * deaf.
+   */
   case GDK_KEY_m:
   case GDK_KEY_M:
     // start the main menu
@@ -444,10 +454,10 @@ gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data)
   case GDK_KEY_I:
     radio_iconify();
     break;
-  //
-  // This is a contribution of Ron, it uses a keypad for
-  // entering a frequency
-  //
+  /** 
+   * This is a contribution of Ron, it uses a keypad for
+   * entering a frequency
+   */
   case GDK_KEY_KP_0:
     vfo_num_pad(0, active_receiver->id);
     break;
@@ -490,12 +500,12 @@ gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data)
   case GDK_KEY_KP_Enter:
     vfo_num_pad(-4, active_receiver->id);
     break;
-  //
-  // Some countries (e.g. Germany) do not have a "decimal point"
-  // in a properly localised OS. In Germany we have a comma instead.
-  // A quick-and-dirty fix accepts both a decimal and a comma
-  // (a.k.a. separator) here.
-  //
+  /** 
+   * Some countries (e.g. Germany) do not have a "decimal point"
+   * in a properly localised OS. In Germany we have a comma instead.
+   * A quick-and-dirty fix accepts both a decimal and a comma
+   * (a.k.a. separator) here.
+   */
   case GDK_KEY_KP_Decimal:
   case GDK_KEY_KP_Separator:
     vfo_num_pad(-5, active_receiver->id);
@@ -504,7 +514,7 @@ gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data)
     vfo_num_pad(-6, active_receiver->id);
     break;
   default:
-    // not intercepted, so handle downstream
+    /* not intercepted, so handle downstream */
     ret = FALSE;
     break;
   }
@@ -531,9 +541,9 @@ void radio_stop_radio(void) {
 }
 
 static void choose_vfo_layout(void) {
-  //
-  // choose largest possible VFO layout that fits
-  //
+  /*
+   * choose largest possible VFO layout that fits
+   */
   const VFO_BAR_LAYOUT *vfl = vfo_layout_list;
   int avail = display_width[display_size] - MENU_WIDTH;
   for (;;) {
@@ -555,9 +565,9 @@ static void choose_vfo_layout(void) {
   }
   VFO_HEIGHT = current_vfo_layout->height;
   int spare = display_width[display_size] - MENU_WIDTH - current_vfo_layout->min_meter - current_vfo_layout->width;
-  //
-  // If there is more space, extend both meters
-  //
+  /**
+   * If there is more space, extend both meters
+   */
   if (spare > 0) {
     if (ADD_METER_WIDTH > 0) {
       METER_WIDTH += (2 * spare / 3);
@@ -566,9 +576,9 @@ static void choose_vfo_layout(void) {
       METER_WIDTH += spare;
     }
   }
-  //
-  // If there was *much* horizontal space, meters may have become too large
-  //
+  /** 
+   * If there was *much* horizontal space, meters may have become too large
+   */
   if (METER_WIDTH > 2 * VFO_HEIGHT) { METER_WIDTH = 2 * VFO_HEIGHT; }
   if (ADD_METER_WIDTH > VFO_HEIGHT) { ADD_METER_WIDTH = VFO_HEIGHT; }
   METER_WIDTH += ADD_METER_WIDTH;
@@ -581,18 +591,18 @@ static guint full_screen_timeout = 0;
 static int set_full_screen(gpointer data) {
   full_screen_timeout = 0;
   int flag = GPOINTER_TO_INT(data);
-  //
-  // Put the top window in full-screen mode, if full_screen is set
-  //
+  /** 
+   * Put the top window in full-screen mode, if full_screen is set
+   */
   if (flag) {
-    //
-    // Window-to-fullscreen-transition
-    //
+    /** */
+     * Window-to-fullscreen-transition
+     */
     gtk_window_fullscreen_on_monitor(GTK_WINDOW(top_window), screen, this_monitor);
   } else {
-    //
-    // FullScreen to window transition. Place window in the center of the screen
-    //
+    /** 
+     * FullScreen to window transition. Place window in the center of the screen
+     */
     gtk_window_move(GTK_WINDOW(top_window),
                     (display_width[0] - display_width[display_size]) / 2,
                     (display_height[0] - display_height[display_size]) / 2);
@@ -600,11 +610,14 @@ static int set_full_screen(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief 
+ * @details
+ * "Iconifying" the top window does not (always) work when operating in
+ * full-screen mode.
+ */
 void radio_iconify(void) {
-  //
-  // "Iconifying" the top window does not (always) work when operating in
-  // full-screen mode.
-  //
+
   gtk_window_iconify(GTK_WINDOW(top_window));
 }
 
@@ -613,36 +626,36 @@ void radio_reconfigure_screen(void) {
   GdkWindowState ws = gdk_window_get_state(GDK_WINDOW(gw));
   int last_fullscreen = SET(ws & GDK_WINDOW_STATE_FULLSCREEN);
   int my_fullscreen = SET(display_size == 0);  // this will not change during this procedure
-  //
-  // Cancel any pending "full screen" transitions
-  //
+  /** 
+   * Cancel any pending "full screen" transitions
+   */
   if (full_screen_timeout > 0) {
     g_source_remove(full_screen_timeout);
     full_screen_timeout = 0;
   }
-  //
-  // Re-configure the piHPSDR screen after dimensions have changed
-  // Start with removing the toolbar, the slider area and the zoom/pan area
-  // (these will be re-constructed in due course)
-  //
+  /** 
+   * Re-configure the piHPSDR screen after dimensions have changed
+   * Start with removing the toolbar, the slider area and the zoom/pan area
+   * (these will be re-constructed in due course)
+   */
   int my_width  = display_width[display_size];
   int my_height = display_height[display_size];
   choose_vfo_layout();
-  //
-  // Change sizes of main window, Hide and Menu buttons, meter, and vfo
-  //
+  /** 
+   * Change sizes of main window, Hide and Menu buttons, meter, and vfo
+   */
   if (last_fullscreen && !my_fullscreen) {
-    //
-    // A full-screen to window transition
-    //
+    /**
+     * A full-screen to window transition
+     */
     gtk_window_unfullscreen(GTK_WINDOW(top_window));
   }
   if (!last_fullscreen && my_fullscreen) {
-    //
-    // A window-to-fullscreen transition
-    // here we move the window, the transition is then
-    // scheduled at the end of this function
-    //
+    /** 
+     * A window-to-fullscreen transition
+     * here we move the window, the transition is then
+     * scheduled at the end of this function
+     */
     gtk_window_move(GTK_WINDOW(top_window), 0, 0);
   }
   gtk_window_resize(GTK_WINDOW(top_window), my_width, my_height);
@@ -651,25 +664,25 @@ void radio_reconfigure_screen(void) {
   gtk_widget_set_size_request(scrot_b, MENU_WIDTH, VFO_HEIGHT / 3);
   gtk_widget_set_size_request(meter,  METER_WIDTH, VFO_HEIGHT);
   gtk_widget_set_size_request(vfo_panel, VFO_WIDTH, VFO_HEIGHT);
-  //
-  // Move Hide and Menu buttons, meter to new position
-  //
+  /** 
+   * Move Hide and Menu buttons, meter to new position
+   */
   gtk_fixed_move(GTK_FIXED(fixed), menu_b, VFO_WIDTH + METER_WIDTH, 0);
   gtk_fixed_move(GTK_FIXED(fixed), hide_b, VFO_WIDTH + METER_WIDTH, VFO_HEIGHT / 3);
   gtk_fixed_move(GTK_FIXED(fixed), scrot_b, VFO_WIDTH + METER_WIDTH, (VFO_HEIGHT / 3) * 2);
   gtk_fixed_move(GTK_FIXED(fixed), meter, VFO_WIDTH, 0);
-  //
-  // Adjust position of the TX panel.
-  // This must even be done in duplex mode, if we switch back
-  // to non-duplex in the future.
-  //
+  /** 
+   * Adjust position of the TX panel.
+   * This must even be done in duplex mode, if we switch back
+   * to non-duplex in the future.
+   */
   if (transmitter != NULL) {
     transmitter->x = 0;
     transmitter->y = VFO_HEIGHT;
   }
-  //
-  // This re-creates all the panels and the Toolbar/Slider/Zoom area
-  //
+  /** 
+   * This re-creates all the panels and the Toolbar/Slider/Zoom area
+   */
   radio_reconfigure();
   if (last_fullscreen != my_fullscreen) {
     //
@@ -3605,24 +3618,24 @@ int radio_client_start(gpointer data) {
   return 0;
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////
-//
-// A mechanism to make ComboBoxes "touchscreen-friendly".
-// If the variable "optimize_for_touchscreen" is nonzero, their
-// behaviour is modified such that they only react on "button release"
-// events, the first release event pops up the menu, the second one makes
-// the choice.
-//
-// This is necessary since a "slow click" (with some delay between press and release)
-// leads you nowhere: the PRESS event lets the menu open, it grabs the focus, and
-// the RELEASE event makes the choice. With a mouse this is no problem since you
-// hold the button while making a choice, but with a touch-screen it may make the
-// GUI un-usable.
-//
-// The variable "optimize_for_touchscreen" can be changed in the RADIO menu (or whereever
-// it is decided to move this).
-//
-///////////////////////////////////////////////////////////////////////////////////////////
+/*****************************************************************************************
+**
+** A mechanism to make ComboBoxes "touchscreen-friendly".
+** If the variable "optimize_for_touchscreen" is nonzero, their
+** behaviour is modified such that they only react on "button release"
+** events, the first release event pops up the menu, the second one makes
+** the choice.
+**
+** This is necessary since a "slow click" (with some delay between press and release)
+** leads you nowhere: the PRESS event lets the menu open, it grabs the focus, and
+** the RELEASE event makes the choice. With a mouse this is no problem since you
+** hold the button while making a choice, but with a touch-screen it may make the
+** GUI un-usable.
+**
+** The variable "optimize_for_touchscreen" can be changed in the RADIO menu (or whereever
+** it is decided to move this).
+**
+******************************************************************************************/
 
 // cppcheck-suppress constParameterCallback
 static gboolean eventbox_callback(GtkWidget *widget, GdkEvent *event, gpointer data) {

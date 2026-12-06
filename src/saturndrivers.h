@@ -17,18 +17,18 @@
 *
 */
 
-/////////////////////////////////////////////////////////////
-//
-// Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
-// PCI Express interface from linux on Raspberry pi
-// this application uses C code to emulate HPSDR protocol 1
-//
-// Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
-//
-// saturndrivers.h:
-// header file. Drivers for minor IP cores
-//
-//////////////////////////////////////////////////////////////
+/************************************************************
+**
+** Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
+** PCI Express interface from linux on Raspberry pi
+** this application uses C code to emulate HPSDR protocol 1
+**
+** Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
+**
+** saturndrivers.h:
+** header file. Drivers for minor IP cores
+**
+**************************************************************/
 
 #ifndef __saturndrivers_h
 #define __saturndrivers_h

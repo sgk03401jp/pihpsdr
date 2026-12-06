@@ -41,7 +41,7 @@ typedef struct _audio_devices {
   int soft_resample;
 #endif
 #ifdef PIPEWIRE
-  int is_monitor;  // this is an output device
+  int is_monitor;  /* this is an output device */
 #endif
 } AUDIO_DEVICE;
 

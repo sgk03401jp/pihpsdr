@@ -79,7 +79,7 @@ float stft_buffer_fill(StftBuffer* self, const float input_sample) {
   self->in_fifo[self->read_position] = input_sample;
   sample_value = self->out_fifo[self->read_position - self->start_position];
   if (self->read_position < self->stft_frame_size) {
-    self->read_position++; // Advance
+    self->read_position++; /* Advance */
   }
 
   return sample_value;
@@ -91,7 +91,7 @@ bool stft_buffer_advance_block(StftBuffer* self,
     return false;
   }
 
-  self->read_position = self->start_position; // Reset read
+  self->read_position = self->start_position; /* Reset read */
 
   memmove(self->in_fifo, &self->in_fifo[self->block_step],
           sizeof(float) * self->start_position);

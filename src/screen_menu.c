@@ -35,21 +35,21 @@ static GtkWidget *size_b = NULL;
 static gulong font_signal_id;
 static guint apply_timeout = 0;
 
-//
-// local copies of global variables
-//
+/*
+ * local copies of global variables
+ */
 static int my_display_width;
 static int my_display_height;
 static int my_display_size;
 static int my_rx_stack_horizontal;
 
-//
-// It has been reported (and I could reproduce)
-// that hitting the width or heigth
-// button in fast succession leads to internal GTK crashes
-// Therefore, we delegate the GTK screen change operations to
-// a timeout handler that is at most called every 500 msec
-//
+/*
+ * It has been reported (and I could reproduce)
+ * that hitting the width or heigth
+ * button in fast succession leads to internal GTK crashes
+ * Therefore, we delegate the GTK screen change operations to
+ * a timeout handler that is at most called every 500 msec
+ */
 static int apply(gpointer data) {
   apply_timeout = 0;
   //

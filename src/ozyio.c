@@ -371,8 +371,10 @@ static int ozy_i2c_read(unsigned char* buffer, int buffer_size, unsigned char cm
   return rc;
 }
 
-// TODO: we should call this function from somewhere
-// cppcheck-suppress unusedFunction
+/** 
+ * @todo: we should call this function from somewhere
+ */
+ //cppcheck-suppress unusedFunction
 void ozy_i2c_readpwr(int addr) {
   int rc = 0;
   unsigned char buffer[8];
@@ -424,42 +426,42 @@ void ozy_i2c_readpwr(int addr) {
 }
 
 void writepenny(int reset, int mode) {
-  //
-  // Bits used in Mode:
-  //
-  // b0     : if set, use Mic Input with 20 dB boost
-  // b1     : if set, use Linein
-  // b2     : if set, use Mic Input without boost
-  // b[3:7] : if b1 is set, use this for LineIn gain
-  //
-  // If none of the bits b0, b1, b2 is set, use Mic Input without boost
-  //
+  /*
+   * Bits used in Mode:
+   *
+   * b0     : if set, use Mic Input with 20 dB boost
+   * b1     : if set, use Linein
+   * b2     : if set, use Mic Input without boost
+   * b[3:7] : if b1 is set, use this for LineIn gain
+   *
+   * If none of the bits b0, b1, b2 is set, use Mic Input without boost
+   */
   unsigned char Penny_TLV320[2];
   unsigned char Penny_TLV320_data[] = { 0x1e, 0x00, 0x12, 0x01, 0x08, 0x15, 0x0c, 0x00, 0x0e, 0x02, 0x10, 0x00, 0x0a, 0x00, 0x00, 0x00 }; // 16 byte
-  // This is used to set the MicGain and Line in when Ozy/Magister is used
-  // The I2C settings are as follows:
-  //
-  //    1E 00 - Reset chip
-  //    12 01 - set digital interface active
-  //    08 XX - D/A on. See below for mic settings
-  //    08 14 - ditto but no mic boost
-  //    0C 00 - All chip power on
-  //    0E 02 - Slave, 16 bit, I2S
-  //    10 00 - 48k, Normal mode
-  //    0A 00 - turn D/A mute off
-  //    00 00 - set Line in gain to 0
-  //
-  //    Microphone settings (6th byte):
-  //
-  //    XX=0x15: Use Mic in, apply 20dB Mic boost
-  //    XX=0x14: Use Mic in, no Mic boost
-  //    XX=0x10: Use Line in
-  //
-  //    The first two pairs are only sent if "reset" is nonzero
-  //
-  //
-  // update mic gain on Penny or PennyLane TLV320
-  //
+  /* This is used to set the MicGain and Line in when Ozy/Magister is used
+   * The I2C settings are as follows:
+   *
+   *    1E 00 - Reset chip
+   *    12 01 - set digital interface active
+   *    08 XX - D/A on. See below for mic settings
+   *    08 14 - ditto but no mic boost
+   *    0C 00 - All chip power on
+   *    0E 02 - Slave, 16 bit, I2S
+   *    10 00 - 48k, Normal mode
+   *    0A 00 - turn D/A mute off
+   *    00 00 - set Line in gain to 0
+   *
+   *    Microphone settings (6th byte):
+   *
+   *    XX=0x15: Use Mic in, apply 20dB Mic boost
+   *    XX=0x14: Use Mic in, no Mic boost
+   *    XX=0x10: Use Line in
+   *
+   *    The first two pairs are only sent if "reset" is nonzero
+   *
+   *
+   * update mic gain on Penny or PennyLane TLV320
+   */
   if (mode & 0x01) {
     Penny_TLV320_data[ 5] = 0x15;  // mic in, mic boost 20db
   } else if (mode & 0x02) {

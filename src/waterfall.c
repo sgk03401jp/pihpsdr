@@ -29,11 +29,11 @@
 #include "message.h"
 #include "waterfall.h"
 
-static int colorLowR = 0; // black
+static int colorLowR = 0; /* black */
 static int colorLowG = 0;
 static int colorLowB = 0;
 
-static int colorHighR = 255; // yellow
+static int colorHighR = 255; /* yellow */
 static int colorHighG = 255;
 static int colorHighB = 0;
 
@@ -88,51 +88,51 @@ static gboolean waterfall_scroll_event_cb (GtkWidget *widget, GdkEventScroll *ev
 void waterfall_update(RECEIVER *rx) {
   if (rx->pixbuf && rx->pixels_available) {
     const float *samples;
-    long long frequency = vfo[rx->id].frequency; // access only once to be thread-safe
-    int  freq_changed = 0;                    // flag whether we have just "rotated"
+    long long frequency = vfo[rx->id].frequency; /* access only once to be thread-safe */
+    int  freq_changed = 0;                    /* flag whether we have just "rotated" */
     unsigned char *pixels = gdk_pixbuf_get_pixels (rx->pixbuf);
     int width = gdk_pixbuf_get_width(rx->pixbuf);
     int height = gdk_pixbuf_get_height(rx->pixbuf);
     int rowstride = gdk_pixbuf_get_rowstride(rx->pixbuf);
-    //
-    // The existing waterfall corresponds to a center frequency rx->waterfall_frequency, a zoom value rx->waterfall_zoom and
-    // a pan value rx->waterfall_pan. If the zoom value changes, or if the waterfill needs horizontal shifting larger
-    // than the width of the waterfall (band change or big frequency jump), re-init the waterfall.
-    // Otherwise, shift the waterfall by an appropriate number of pixels.
-    //
-    // Note that VFO frequency changes can occur in very many very small steps, such that in each step, the horizontal
-    // shifting is only a fraction of one pixel. In this case, there will be every now and then a horizontal shift that
-    // corrects for a number of VFO update steps.
-    //
+    /*
+     * The existing waterfall corresponds to a center frequency rx->waterfall_frequency, a zoom value rx->waterfall_zoom and
+     * a pan value rx->waterfall_pan. If the zoom value changes, or if the waterfill needs horizontal shifting larger
+     * than the width of the waterfall (band change or big frequency jump), re-init the waterfall.
+     * Otherwise, shift the waterfall by an appropriate number of pixels.
+     *
+     * Note that VFO frequency changes can occur in very many very small steps, such that in each step, the horizontal
+     * shifting is only a fraction of one pixel. In this case, there will be every now and then a horizontal shift that
+     * corrects for a number of VFO update steps.
+     */
     if (rx->waterfall_frequency != 0 && (rx->cB == rx->waterfall_cB)) {
       if (rx->waterfall_frequency != frequency || rx->waterfall_cBp != rx->cBp) {
-        //
-        // Frequency and/or PAN value changed: possibly shift waterfall
-        //
-        int rotfreq = (int)((double)(rx->waterfall_frequency - frequency) * rx->cAp); // shift due to freq. change
-        int rotpan  = (int)(rx->cBp - rx->waterfall_cBp);                           // shift due to pan   change
+        /*
+         * Frequency and/or PAN value changed: possibly shift waterfall
+         */
+        int rotfreq = (int)((double)(rx->waterfall_frequency - frequency) * rx->cAp); /* shift due to freq. change */
+        int rotpan  = (int)(rx->cBp - rx->waterfall_cBp);                           /* shift due to pan   change */
         int rotate_pixels = rotfreq + rotpan;
         if (rotate_pixels >= width || rotate_pixels <= -width) {
-          //
-          // If horizontal shift is too large, re-init waterfall
-          //
+          /*
+           * If horizontal shift is too large, re-init waterfall
+           */
           memset(pixels, 0, width * height * 3);
           rx->waterfall_frequency = frequency;
           rx->waterfall_cBp = rx->cBp;
         } else {
-          //
-          // If rotate_pixels != 0, shift waterfall horizontally and set "freq changed" flag
-          // calculated which VFO/pan value combination the shifted waterfall corresponds to
-          //
-          //
+          /*
+           * If rotate_pixels != 0, shift waterfall horizontally and set "freq changed" flag
+           * calculated which VFO/pan value combination the shifted waterfall corresponds to
+           *
+           */
           if (rotate_pixels < 0) {
-            // shift left, and clear the right-most part
+            /* shift left, and clear the right-most part */
             memmove(pixels, &pixels[-rotate_pixels * 3], ((width * height) + rotate_pixels) * 3);
             for (int i = 0; i < height; i++) {
               memset(&pixels[((i * width) + (width + rotate_pixels)) * 3], 0, -rotate_pixels * 3);
             }
           } else if (rotate_pixels > 0) {
-            // shift right, and clear left-most part
+            /* shift right, and clear left-most part */
             memmove(&pixels[rotate_pixels * 3], pixels, ((width * height) - rotate_pixels) * 3);
             for (int i = 0; i < height; i++) {
               memset(&pixels[(i * width) * 3], 0, rotate_pixels * 3);
@@ -146,25 +146,25 @@ void waterfall_update(RECEIVER *rx) {
         }
       }
     } else {
-      //
-      // waterfall frequency not (yet) set, sample rate changed, or zoom value changed:
-      // (re-) init waterfall
-      //
+      /*
+       * waterfall frequency not (yet) set, sample rate changed, or zoom value changed:
+       * (re-) init waterfall
+       */
       memset(pixels, 0, width * height * 3);
       rx->waterfall_frequency = frequency;
       rx->waterfall_cBp = rx->cBp;
       rx->waterfall_cB = rx->cB;
     }
-    //
-    // If we have just shifted the waterfall befause the VFO frequency has changed,
-    // there are  still IQ samples in the input queue corresponding to the "old"
-    // VFO frequency, and this produces artifacts both on the panadaper and on the
-    // waterfall. However, for the panadapter these are overwritten in due course,
-    // while artifacts "stay" on the waterfall. We therefore refrain from updating
-    // the waterfall *now* and continue updating when the VFO frequency has
-    // stabilised. This will not remove the artifacts in any case but is a big
-    // improvement.
-    //
+    /*
+     * If we have just shifted the waterfall befause the VFO frequency has changed,
+     * there are  still IQ samples in the input queue corresponding to the "old"
+     * VFO frequency, and this produces artifacts both on the panadaper and on the
+     * waterfall. However, for the panadapter these are overwritten in due course,
+     * while artifacts "stay" on the waterfall. We therefore refrain from updating
+     * the waterfall *now* and continue updating when the VFO frequency has
+     * stabilised. This will not remove the artifacts in any case but is a big
+     * improvement.
+     */
     if (!freq_changed) {
       memmove(&pixels[rowstride], pixels, (height - 1)*rowstride);
       float soffset;
@@ -176,9 +176,9 @@ void waterfall_update(RECEIVER *rx) {
       int b = vfo[id].band;
       const BAND *band = band_get_band(b);
       int calib = rx_gain_calibration - band->gaincalib;
-      //
-      // soffset contains all corrections due to attenuation, preamps, etc.
-      //
+      /*
+       * soffset contains all corrections due to attenuation, preamps, etc.
+       */
       soffset = (float)(calib + adc[rx->adc].attenuation - adc[rx->adc].gain);
       if (filter_board == ALEX && rx->adc == 0) {
         soffset += (float)(10 * adc[0].alex_attenuation);
@@ -268,9 +268,9 @@ void waterfall_init(RECEIVER *rx, int width, int height) {
   g_signal_connect (rx->waterfall, "motion-notify-event", G_CALLBACK (waterfall_motion_notify_event_cb), rx);
   g_signal_connect (rx->waterfall, "button-press-event", G_CALLBACK (waterfall_button_press_event_cb), rx);
   g_signal_connect (rx->waterfall, "button-release-event", G_CALLBACK (waterfall_button_release_event_cb), rx);
-  //
-  // Note the scroll event is generated from  to both RX1/RX2 AND the vfo panel and will scroll the active receiver only
-  //
+  /*
+   * Note the scroll event is generated from  to both RX1/RX2 AND the vfo panel and will scroll the active receiver only
+   */
   g_signal_connect(rx->waterfall, "scroll_event", G_CALLBACK(waterfall_scroll_event_cb), NULL);
   /* Ask to receive events the drawing area doesn't normally
    * subscribe to. In particular, we need to ask for the

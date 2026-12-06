@@ -78,11 +78,11 @@ void noise_floor_manager_apply(NoiseFloorManager* self,
     return;
   }
 
-  // 1. Calculate whitening weights (including tapering)
+  /* 1. Calculate whitening weights (including tapering) */
   spectral_whitening_get_weights(self->whitening, whitening_factor,
                                  noise_profile, self->whitening_weights);
 
-  // 2. Apply biasing + frequency-dependent floor
+  /* 2. Apply biasing + frequency-dependent floor */
   for (uint32_t k = 0U; k < real_spectrum_size; k++) {
     float floor = reduction_amount * self->whitening_weights[k];
     if (floor > 1.0f) {
@@ -93,7 +93,7 @@ void noise_floor_manager_apply(NoiseFloorManager* self,
     gain_spectrum[k] = floor + (range * gain_spectrum[k]);
   }
 
-  // 3. Symmetric copy
+  /* 3. Symmetric copy */
   for (uint32_t k = 1U; k < fft_size - k; k++) {
     gain_spectrum[fft_size - k] = gain_spectrum[k];
   }

@@ -32,14 +32,14 @@ enum _vfo_enum {
 };
 
 struct _vfo {
-  //
-  // Band data
-  //
+  /*
+   * Band data
+   */
   int band;
   int bandstack;
-  //
-  // Frequency data,including CTUN, RIT, XIT
-  //
+  /*
+   * Frequency data,including CTUN, RIT, XIT
+   */
   long long frequency;
   int ctun;
   long long ctun_frequency;
@@ -55,23 +55,23 @@ struct _vfo {
   long long lo;
   long long offset;
 
-  //
-  // Mode data and step size
-  //
+  /*
+   * Mode data and step size
+   */
   int mode;
   int step;
 
-  //
-  // Filter data
-  //
+  /*
+   * Filter data
+   */
   int filter;
-  int  deviation;         // only for FMN
-  int cwAudioPeakFilter;  // only for CWU/CWL
+  int  deviation;         /* only for FMN */
+  int cwAudioPeakFilter;  /* only for CWU/CWL */
 
-  //
-  // temporary storage for direct "NumPad" frequency entry
-  //
-  char entered_frequency[16];  // need 13, but rounded up to next multiple of 4
+  /*
+   * temporary storage for direct "NumPad" frequency entry
+   */
+  char entered_frequency[16];  /* need 13, but rounded up to next multiple of 4 */
 
 };
 
@@ -80,9 +80,9 @@ extern struct _vfo vfo[MAX_VFOS];
 #define STEPS 17
 extern char *step_labels[];
 
-//
-// Global functions declared in vfo.h start with "vfo_"
-//
+/*
+ * Global functions declared in vfo.h start with "vfo_"
+ */
 extern GtkWidget* vfo_init(int width, int height);
 extern int        vfo_id_get_stepindex(int id);
 extern void       vfo_id_set_step_from_index(int id, int index);

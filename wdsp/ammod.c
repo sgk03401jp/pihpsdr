@@ -1,3 +1,6 @@
+/**
+ * @brief AMMOD (Amplitude Modulator) implementation 
+ */
 /*  ammod.h
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +29,16 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Create an AMMOD (Amplitude Modulator) instance
+ * @param run The run state
+ * @param mode The modulation mode
+ * @param size The buffer size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param c_level The carrier level
+ * @return The created AMMOD instance
+ */
 AMMOD create_ammod (int run, int mode, int size, double* in, double* out, double c_level)
 {
 	AMMOD a = (AMMOD) malloc0 (sizeof (ammod));
@@ -39,17 +52,28 @@ AMMOD create_ammod (int run, int mode, int size, double* in, double* out, double
 	a->mult = 1.0 / sqrt (2.0);
 	return a;
 }
-
+/**
+ * @brief Destroy an AMMOD (Amplitude Modulator) instance
+ * @param a The AMMOD instance to destroy
+ */
 void destroy_ammod (AMMOD a)
 {
 	_aligned_free (a);
 }
 
+/**
+ * @brief Flush the AMMOD (Amplitude Modulator) instance
+ * @param a The AMMOD instance to flush
+ */
 void flush_ammod (AMMOD a)
 {
 
 }
 
+/**
+ * @brief Execute the AMMOD (Amplitude Modulator) instance
+ * @param a The AMMOD instance to execute
+ */
 void xammod (AMMOD a)
 {
 	if (a->run)
@@ -78,6 +102,12 @@ void xammod (AMMOD a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/**
+ * @brief Set the input and output buffers for the AMMOD (Amplitude Modulator) instance
+ * @param a The AMMOD instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_ammod (AMMOD a, double* in, double* out)
 {
 	a->in = in;
@@ -89,6 +119,11 @@ void setSamplerate_ammod (AMMOD a, int rate)
 
 }
 
+/**
+ * @brief Set the buffer size for the AMMOD (Amplitude Modulator) instance
+ * @param a The AMMOD instance
+ * @param size The buffer size
+ */
 void setSize_ammod (AMMOD a, int size)
 {
 	a->size = size;
@@ -100,6 +135,11 @@ void setSize_ammod (AMMOD a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set the carrier level for the AMMOD (Amplitude Modulator) instance
+ * @param channel The channel number
+ * @param c_level The carrier level
+ */
 PORT void
 SetTXAAMCarrierLevel (int channel, double c_level)
 {

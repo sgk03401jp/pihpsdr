@@ -73,17 +73,17 @@ bool denoise_mixer_run(DenoiseMixer* self, float* fft_spectrum,
     return false;
   }
 
-  // Get denoised spectrum - Apply to both real and complex parts
+  /* Get denoised spectrum - Apply to both real and complex parts */
   for (uint32_t k = 0U; k < self->fft_size; k++) {
     self->denoised_spectrum[k] = fft_spectrum[k] * gain_spectrum[k];
   }
 
-  // Get residual spectrum - Apply to both real and complex parts
+  /* Get residual spectrum - Apply to both real and complex parts */
   for (uint32_t k = 0U; k < self->fft_size; k++) {
     self->residual_spectrum[k] = fft_spectrum[k] - self->denoised_spectrum[k];
   }
 
-  // Mix denoised and residual - Now a simple toggle
+  /* Mix denoised and residual - Now a simple toggle */
   if (parameters.residual_listen) {
     for (uint32_t k = 0U; k < self->fft_size; k++) {
       fft_spectrum[k] = self->residual_spectrum[k];

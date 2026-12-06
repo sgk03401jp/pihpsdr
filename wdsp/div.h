@@ -38,7 +38,7 @@ typedef struct _div
 	double *Irotate;
 	double *Qrotate;
 	CRITICAL_SECTION cs_update;
-	double *legacy[4];																	///////////// legacy interface - remove
+	double *legacy[4];																	/* legacy interface - remove */
 } mdiv, *MDIV;
 
 extern MDIV create_div (int run, int nr, int size, double **in, double *out);

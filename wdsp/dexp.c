@@ -28,6 +28,15 @@ warren@wpratt.com
 
 DEXP pdexp[4];
 
+/** @brief Create a delay ring
+ * @param rsize The ring size
+ * @param size The buffer size
+ * @param delay The delay
+ * @param in The input buffer
+ * @param out The output buffer
+ * @return The created delay ring
+ * @details Creates a new delay ring with the specified parameters.
+ */
 DELRING calc_delring (int rsize, int size, int delay, double* in, double* out)
 {
 	DELRING a = (DELRING) malloc0 (sizeof (delring));
@@ -42,12 +51,20 @@ DELRING calc_delring (int rsize, int size, int delay, double* in, double* out)
 	return a;
 }
 
+/** @brief Destroy a delay ring
+ * @param a The delay ring to destroy
+ * @details Destroys the specified delay ring and frees its memory.
+ */
 void decalc_delring (DELRING a)
 {
 	_aligned_free (a->ring);
 	_aligned_free (a);
 }
 
+/** @brief Flush the delay ring
+ * @param a The delay ring to flush
+ * @details Flushes the specified delay ring.
+ */
 void flush_delring (DELRING a)
 {
 	memset (a->ring, 0, a->rsize * sizeof (complex));
@@ -55,6 +72,10 @@ void flush_delring (DELRING a)
 	a->outptr = 0;
 }
 
+/** @brief Process the delay ring
+ * @param a The delay ring to process
+ * @details Processes the specified delay ring.
+ */
 void xdelring (DELRING a)
 {
 	int first, second;
@@ -88,6 +109,10 @@ void xdelring (DELRING a)
 	a->outptr = (a->outptr + a->size) % a->rsize;
 }
 
+/** @brief Calculate the attack and decay slew rates
+ * @param a The dexp instance
+ * @details Calculates the attack and decay slew rates for the specified dexp instance.
+ */
 void calc_slews (DEXP a)
 {
 	int i;
@@ -108,6 +133,10 @@ void calc_slews (DEXP a)
 	}
 }
 
+/** @brief Calculate the buffers for the dexp instance
+ * @param a The dexp instance
+ * @details Calculates the buffers for the specified dexp instance.
+ */
 void calc_buffs (DEXP a)
 {
 	a->trigsig   = (double *)malloc0 (2 * a->size * sizeof(complex));	// allow for double-sized output of filter
@@ -115,6 +144,10 @@ void calc_buffs (DEXP a)
 	a->audbuffer = (double *)malloc0 (    a->size * sizeof(complex));
 }
 
+/** @brief Deallocate the buffers for the dexp instance
+ * @param a The dexp instance
+ * @details Deallocates the buffers for the specified dexp instance.
+ */
 void decalc_buffs (DEXP a)
 {
 	_aligned_free (a->audbuffer);
@@ -122,6 +155,10 @@ void decalc_buffs (DEXP a)
 	_aligned_free (a->trigsig);
 }
 
+/** @brief Calculate the dexp instance
+ * @param a The dexp instance
+ * @details Calculates the specified dexp instance.
+ */
 void calc_dexp (DEXP a)
 {
 	// trigger signal preparation
@@ -146,6 +183,10 @@ void calc_dexp (DEXP a)
 	a->audring = calc_delring ((int)a->rate, a->size, (int)(a->audelay * a->rate), a->audbuffer, a->out);
 }
 
+/** @brief Deallocate the dexp instance
+ * @param a The dexp instance
+ * @details Deallocates the specified dexp instance.
+ */
 void decalc_dexp (DEXP a)
 {
 	decalc_delring (a->audring);
@@ -153,6 +194,10 @@ void decalc_dexp (DEXP a)
 	_aligned_free (a->cattack);
 }
 
+/** @brief Calculate the filter for the dexp instance
+ * @param a The dexp instance
+ * @details Calculates the filter for the specified dexp instance.
+ */
 void calc_filter (DEXP a)
 {
 	double* impulse;
@@ -165,12 +210,20 @@ void calc_filter (DEXP a)
 	a->scdring = calc_delring (a->size + a->nc / 2, a->size, a->nc / 64, a->in, a->delsig);
 }
 
+/** @brief Deallocate the filter for the dexp instance
+ * @param a The dexp instance
+ * @details Deallocates the filter for the specified dexp instance.
+ */
 void decalc_filter (DEXP a)
 {
 	destroy_fircore (a->p);
 	decalc_delring (a->scdring);
 }
 
+/** @brief Calculate the antivox for the dexp instance
+ * @param a The dexp instance
+ * @details Calculates the antivox for the specified dexp instance.
+ */
 void calc_antivox(DEXP a)
 {
 	a->antivox_mult = exp(-1.0 / (a->antivox_rate * a->antivox_tau));
@@ -178,11 +231,47 @@ void calc_antivox(DEXP a)
 	a->antivox_data = (double *) malloc0 (a->antivox_size * sizeof (complex));
 }
 
+/** @brief Deallocate the antivox for the dexp instance
+ * @param a The dexp instance
+ * @details Deallocates the antivox for the specified dexp instance.
+ */
 void decalc_antivox(DEXP a)
 {
 	_aligned_free (a->antivox_data);
 }
 
+/**
+ * @brief Create a dexp object  
+ * 
+ * @param id 
+ * @param run_dexp 
+ * @param size 
+ * @param in 
+ * @param out 
+ * @param rate 
+ * @param dettau 
+ * @param tattack 
+ * @param tdecay 
+ * @param thold 
+ * @param exp_ratio 
+ * @param hyst_ratio 
+ * @param attack_thresh 
+ * @param nc 
+ * @param wtype 
+ * @param lowcut 
+ * @param highcut 
+ * @param run_filt 
+ * @param run_vox 
+ * @param run_audelay 
+ * @param audelay 
+ * @param pushvox 
+ * @param antivox_run 
+ * @param antivox_size 
+ * @param antivox_rate 
+ * @param antivox_gain 
+ * @param antivox_tau 
+ * @return PORT 
+ */
 PORT
 void create_dexp (int id, int run_dexp, int size, double* in, double* out, int rate, double dettau, double tattack, double tdecay,
 	double thold, double exp_ratio, double hyst_ratio, double attack_thresh, int nc, int wtype, double lowcut, double highcut,
@@ -226,6 +315,10 @@ void create_dexp (int id, int run_dexp, int size, double* in, double* out, int r
 	return;
 }
 
+/** @brief Destroy the dexp instance
+ * @param id The ID of the dexp instance to destroy
+ * @details Destroys the specified dexp instance and frees its memory.
+ */
 PORT
 void destroy_dexp (int id)
 {
@@ -238,6 +331,10 @@ void destroy_dexp (int id)
 	_aligned_free (a);
 }
 
+/** @brief Flush the dexp instance
+ * @param id The ID of the dexp instance to flush
+ * @details Flushes the specified dexp instance.
+ */
 PORT
 void flush_dexp (int id)
 {
@@ -253,6 +350,9 @@ void flush_dexp (int id)
 	flush_delring (a->audring);
 }
 
+/** @brief Enumerates the states of the dexp instance
+ * @details The dexp instance can be in one of several states: LOW, ATTACK, HIGH, HOLD, or DECAY.
+ */
 enum _dexpstate
 {
 	DEXP_LOW,
@@ -262,6 +362,10 @@ enum _dexpstate
 	DEXP_DECAY
 };
 
+/** @brief Process the dexp instance
+ * @param id The ID of the dexp instance to process
+ * @details Processes the specified dexp instance.
+ */
 PORT
 void xdexp (int id)
 {
@@ -395,6 +499,11 @@ void xdexp (int id)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Send a callback to push VOX
+ * @param id The ID of the dexp instance
+ * @param pushvox The callback function to set
+ * @details Sets the callback function for operating VOX.
+ */
 PORT
 void SendCBPushDexpVox (int id, void (__stdcall *pushvox)(int id, int active))
 {
@@ -403,6 +512,11 @@ void SendCBPushDexpVox (int id, void (__stdcall *pushvox)(int id, int active))
 	a->pushvox = pushvox;
 }
 
+/** @brief Set the run status of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param run The run status to set
+ * @details Sets the run status of the specified dexp instance.
+ */
 PORT
 void SetDEXPRun (int id, int run)
 {
@@ -413,6 +527,11 @@ void SetDEXPRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the size of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param size The size to set
+ * @details Sets the size of the specified dexp instance.
+ */
 PORT
 void SetDEXPSize (int id, int size)
 {
@@ -432,6 +551,12 @@ void SetDEXPSize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the input/output buffers of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param in The input buffer to set
+ * @param out The output buffer to set
+ * @details Sets the input/output buffers of the specified dexp instance.
+ */
 PORT
 void SetDEXPIOBuffers (int id, double* in, double* out)
 {
@@ -447,6 +572,11 @@ void SetDEXPIOBuffers (int id, double* in, double* out)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param rate The sample rate to set
+ * @details Sets the sample rate of the specified dexp instance.
+ */
 PORT
 void SetDEXPRate (int id, double rate)
 {
@@ -462,6 +592,11 @@ void SetDEXPRate (int id, double rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the detector time constant of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param tau The time constant to set
+ * @details Sets the detector time constant of the specified dexp instance.
+ */
 PORT
 void SetDEXPDetectorTau (int id, double tau)
 {
@@ -475,6 +610,11 @@ void SetDEXPDetectorTau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the attack time of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param time The attack time to set
+ * @details Sets the attack time of the specified dexp instance.
+ */
 PORT
 void SetDEXPAttackTime (int id, double time)
 {
@@ -488,6 +628,11 @@ void SetDEXPAttackTime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the release time of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param time The release time to set
+ * @details Sets the release time of the specified dexp instance.
+ */
 PORT
 void SetDEXPReleaseTime (int id, double time)
 {
@@ -501,6 +646,11 @@ void SetDEXPReleaseTime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hold time of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param time The hold time to set
+ * @details Sets the hold time of the specified dexp instance.
+ */
 PORT
 void SetDEXPHoldTime (int id, double time)
 {
@@ -514,6 +664,11 @@ void SetDEXPHoldTime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the expansion ratio of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param ratio The expansion ratio to set
+ * @details Sets the expansion ratio of the specified dexp instance.
+ */
 PORT
 void SetDEXPExpansionRatio (int id, double ratio)
 {
@@ -527,6 +682,11 @@ void SetDEXPExpansionRatio (int id, double ratio)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hysteresis ratio of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param ratio The hysteresis ratio to set
+ * @details Sets the hysteresis ratio of the specified dexp instance.
+ */
 PORT
 void SetDEXPHysteresisRatio (int id, double ratio)
 {
@@ -540,6 +700,11 @@ void SetDEXPHysteresisRatio (int id, double ratio)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the attack threshold of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param thresh The attack threshold to set
+ * @details Sets the attack threshold of the specified dexp instance.
+ */
 PORT
 void SetDEXPAttackThreshold (int id, double thresh)
 {
@@ -552,6 +717,11 @@ void SetDEXPAttackThreshold (int id, double thresh)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the number of filter taps of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param taps The number of taps to set
+ * @details Sets the number of filter taps of the specified dexp instance.
+ */
 PORT
 void SetDEXPFilterTaps (int id, int taps)
 {
@@ -564,6 +734,11 @@ void SetDEXPFilterTaps (int id, int taps)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the window type of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param type The window type to set
+ * @details Sets the window type of the specified dexp instance.
+ */
 PORT
 void SetDEXPWindowType (int id, int type)
 {
@@ -578,6 +753,11 @@ void SetDEXPWindowType (int id, int type)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the low cut frequency of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param lowcut The low cut frequency to set
+ * @details Sets the low cut frequency of the specified dexp instance.
+ */
 PORT
 void SetDEXPLowCut (int id, double lowcut)
 {
@@ -590,6 +770,11 @@ void SetDEXPLowCut (int id, double lowcut)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the high cut frequency of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param highcut The high cut frequency to set
+ * @details Sets the high cut frequency of the specified dexp instance.
+ */
 PORT
 void SetDEXPHighCut (int id, double highcut)
 {
@@ -602,6 +787,11 @@ void SetDEXPHighCut (int id, double highcut)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status of the side-channel filter of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param run The run status to set
+ * @details Sets the run status of the side-channel filter of the specified dexp instance.
+ */
 PORT
 void SetDEXPRunSideChannelFilter (int id, int run)
 {
@@ -612,6 +802,11 @@ void SetDEXPRunSideChannelFilter (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status of the VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param run The run status to set
+ * @details Sets the run status of the VOX of the specified dexp instance.
+ */
 PORT
 void SetDEXPRunVox (int id, int run)
 {
@@ -622,6 +817,11 @@ void SetDEXPRunVox (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status of the audio delay of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param run The run status to set
+ * @details Sets the run status of the audio delay of the specified dexp instance.
+ */
 PORT
 void SetDEXPRunAudioDelay (int id, int run)
 {
@@ -632,6 +832,11 @@ void SetDEXPRunAudioDelay (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the audio delay of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param delay The audio delay to set
+ * @details Sets the audio delay of the specified dexp instance.
+ */
 PORT
 void SetDEXPAudioDelay (int id, double delay)
 {
@@ -644,6 +849,11 @@ void SetDEXPAudioDelay (int id, double delay)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Get the peak signal of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param peak A pointer to store the peak signal
+ * @details Gets the peak signal of the specified dexp instance.
+ */
 PORT
 void GetDEXPPeakSignal (int id, double* peak)
 {
@@ -653,6 +863,11 @@ void GetDEXPPeakSignal (int id, double* peak)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status of the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param run The run status to set
+ * @details Sets the run status of the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SetAntiVOXRun (int id, int run)
 {
@@ -662,6 +877,11 @@ void SetAntiVOXRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the size of the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param size The size to set
+ * @details Sets the size of the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SetAntiVOXSize (int id, int size)
 {
@@ -673,6 +893,11 @@ void SetAntiVOXSize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the rate of the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param rate The rate to set
+ * @details Sets the rate of the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SetAntiVOXRate (int id, double rate)
 {
@@ -684,6 +909,11 @@ void SetAntiVOXRate (int id, double rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the gain of the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param gain The gain to set
+ * @details Sets the gain of the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SetAntiVOXGain (int id, double gain)
 {
@@ -693,6 +923,11 @@ void SetAntiVOXGain (int id, double gain)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the detector tau of the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param tau The detector tau to set
+ * @details Sets the detector tau of the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SetAntiVOXDetectorTau (int id, double tau)
 {
@@ -704,6 +939,12 @@ void SetAntiVOXDetectorTau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Send data to the Anti-VOX of the dexp instance
+ * @param id The ID of the dexp instance
+ * @param nsamples The number of samples to send
+ * @param data A pointer to the data to send
+ * @details Sends data to the Anti-VOX of the specified dexp instance.
+ */
 PORT
 void SendAntiVOXData (int id, int nsamples, double* data)
 {

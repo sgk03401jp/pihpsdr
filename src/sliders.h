@@ -43,9 +43,9 @@ extern void sliders_destroy(void);
 extern int sliders_active_receiver_changed(gpointer data);
 extern int sliders_att_type_changed(gpointer data);
 
-//
-// These functions ONLY move the sliders
-//
+/*
+ * These functions ONLY move the sliders
+ */
 extern int sliders_filter_low(gpointer data);
 extern int sliders_filter_high(gpointer data);
 extern int sliders_filter_width(gpointer data);

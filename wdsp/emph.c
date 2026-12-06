@@ -34,6 +34,11 @@ warren@pratt.one
 
 #include "firmin.h"
 
+/** @brief Structure for the FM pre-emphasis algorithm
+ * @param run The run flag
+ * @param position The position
+ * @param size The block size
+ */
 typedef struct _emphp
 {
 	int run;
@@ -55,6 +60,20 @@ typedef struct _emphp
 	FIRCORE p;
 } emphp, * EMPHP;
 
+/** @brief Create an instance of the FM pre-emphasis algorithm
+ * @param run The run flag
+ * @param position The position
+ * @param size The block size
+ * @param nc The number of coefficients
+ * @param mp The number of taps
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param rate The sampling rate
+ * @param ctype The cutoff type
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ * @return The created FM pre-emphasis structure
+ */
 EMPHP create_emphp (int run, int position, int size, int nc, int mp, double* in, double* out,
 	int rate, int ctype, double f_low, double f_high)
 {
@@ -80,6 +99,9 @@ EMPHP create_emphp (int run, int position, int size, int nc, int mp, double* in,
 	return a;
 }
 
+/** @brief Destroy an instance of the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void destroy_emphp (EMPHP a)
 {
 	destroy_fircore (a->p);
@@ -87,11 +109,18 @@ void destroy_emphp (EMPHP a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void flush_emphp (EMPHP a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Execute the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param position The position
+ */
 void xemphp (EMPHP a, int position)
 {
 	if (a->run && a->position == position)
@@ -100,6 +129,11 @@ void xemphp (EMPHP a, int position)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_emphp (EMPHP a, double* in, double* out)
 {
 	a->in = in;
@@ -107,6 +141,10 @@ void setBuffers_emphp (EMPHP a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Set the sampling rate for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_emphp (EMPHP a, int rate)
 {
 	a->rate = rate;
@@ -114,6 +152,10 @@ void setSamplerate_emphp (EMPHP a, int rate)
 	setImpulse_fircore (a->p, get_pfcpulse(a->pfcimp), 1);
 }
 
+/** @brief Set the block size for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param size The block size
+ */
 void setSize_emphp (EMPHP a, int size)
 {
 	a->size = size;
@@ -129,6 +171,10 @@ void setSize_emphp (EMPHP a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the position for the FM pre-emphasis algorithm
+ * @param channel The channel number
+ * @param position The position
+ */
 PORT
 void SetTXAFMEmphPosition (int channel, int position)
 {
@@ -137,6 +183,10 @@ void SetTXAFMEmphPosition (int channel, int position)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the MP for the FM pre-emphasis algorithm
+ * @param channel The channel number
+ * @param mp The MP value
+ */
 PORT
 void SetTXAFMEmphMP (int channel, int mp)
 {
@@ -149,6 +199,10 @@ void SetTXAFMEmphMP (int channel, int mp)
 	}
 }
 
+/** @brief Set the NC for the FM pre-emphasis algorithm
+ * @param channel The channel number
+ * @param nc The NC value
+ */
 PORT
 void SetTXAFMEmphNC (int channel, int nc)
 {
@@ -166,6 +220,11 @@ void SetTXAFMEmphNC (int channel, int nc)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the frequencies for the FM pre-emphasis algorithm
+ * @param channel The channel number
+ * @param low The low frequency
+ * @param high The high frequency
+ */
 PORT
 void SetTXAFMPreEmphFreqs (int channel, double low, double high)
 {
@@ -184,6 +243,10 @@ void SetTXAFMPreEmphFreqs (int channel, double low, double high)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the run flag for the FM pre-emphasis algorithm
+ * @param channel The channel number
+ * @param run The run flag
+ */
 void SetTXAFMPreEmphRun(int channel, int run)
 {
 	EMPHP a = txa[channel].preemph.p;
@@ -196,6 +259,9 @@ void SetTXAFMPreEmphRun(int channel, int run)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Calculate the parameters for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void calc_emph (EMPH a)
 {
 	a->infilt = (double *)malloc0(2 * a->size * sizeof(complex));
@@ -205,6 +271,9 @@ void calc_emph (EMPH a)
 	a->CRev = fftw_plan_dft_1d(2 * a->size, (fftw_complex *)a->product, (fftw_complex *)a->out, FFTW_BACKWARD, FFTW_PATIENT);
 }
 
+/** @brief Deinitialize the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void decalc_emph (EMPH a)
 {
 	fftw_destroy_plan(a->CRev);
@@ -214,6 +283,18 @@ void decalc_emph (EMPH a)
 	_aligned_free(a->infilt);
 }
 
+/** @brief Create an instance of the FM pre-emphasis algorithm
+ * @param run The run flag
+ * @param position The position
+ * @param size The block size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param rate The sampling rate
+ * @param ctype The component type
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ * @return The FM pre-emphasis structure
+ */
 EMPH create_emph (int run, int position, int size, double* in, double* out, int rate, int ctype, double f_low, double f_high)
 {
 	EMPH a = (EMPH) malloc0 (sizeof (emph));
@@ -230,17 +311,27 @@ EMPH create_emph (int run, int position, int size, double* in, double* out, int 
 	return a;
 }
 
+/** @brief Destroy an instance of the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void destroy_emph (EMPH a)
 {
 	decalc_emph (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ */
 void flush_emph (EMPH a)
 {
 	memset (a->infilt, 0, 2 * a->size * sizeof (complex));
 }
 
+/** @brief Execute the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param position The position
+ */
 void xemph (EMPH a, int position)
 {
 	int i;
@@ -263,6 +354,11 @@ void xemph (EMPH a, int position)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_emph (EMPH a, double* in, double* out)
 {
 	decalc_emph (a);
@@ -271,6 +367,10 @@ void setBuffers_emph (EMPH a, double* in, double* out)
 	calc_emph (a);
 }
 
+/** @brief Set the sampling rate for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_emph (EMPH a, int rate)
 {
 	decalc_emph (a);
@@ -278,6 +378,10 @@ void setSamplerate_emph (EMPH a, int rate)
 	calc_emph (a);
 }
 
+/** @brief Set the block size for the FM pre-emphasis algorithm
+ * @param a The FM pre-emphasis structure
+ * @param size The block size
+ */
 void setSize_emph (EMPH a, int size)
 {
 	decalc_emph(a);

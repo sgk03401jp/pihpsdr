@@ -69,27 +69,26 @@ static gboolean close_cb(void) {
 static gboolean band_select_cb (GtkWidget *widget, gpointer data) {
   CHOICE *choice = (CHOICE *) data;
   int newband;
-  //
-  // If the current band has been clicked, this will cycle through the
-  // band stack
-  //
+  /*
+   * If the current band has been clicked, this will cycle through the
+   * band stack
+   */
   if (radio_is_remote) {
     send_band(cl_sock_tcp, myvfo, choice->info);
-    // We have to assume that the band change succeeded, we just cannot know.
+    /* We have to assume that the band change succeeded, we just cannot know. */
     newband = choice->info;
   } else {
     vfo_id_band_changed(myvfo, choice->info);
     newband = vfo[myvfo].band;
   }
   if (newband != choice->info) {
-    //
-    // Note that a band change may fail. This can happen if the local oscillator
-    // of a transverter band has a grossly wrong frequency such that the effective
-    // radio frequency falls outside the hardware frequency range of the radio.
-    // In this case, the band button to the band that is effective must be highlighted
-    // and all others turned off.
-    //
-    //
+    /*
+     * Note that a band change may fail. This can happen if the local oscillator
+     * of a transverter band has a grossly wrong frequency such that the effective
+     * radio frequency falls outside the hardware frequency range of the radio.
+     * In this case, the band button to the band that is effective must be highlighted
+     * and all others turned off.
+     */
     choice = first;
     current = NULL;
     while (choice) {

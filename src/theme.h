@@ -34,16 +34,16 @@ typedef struct {
   const char *name;
   float pan_backgnd[4];
   float vfo_backgnd[4];
-  float pan_line1[4];   // active RX / TX spectrum line (non-gradient)
-  float pan_line2[4];   // inactive RX spectrum line
-  float pan_fill1[4];   // active RX / TX spectrum fill
-  float pan_fill2[4];   // inactive RX spectrum fill
-  float pan_filter[4];  // PAN filter area
-  float pan_line[4];    // panadapter lines, active
-  float pan_linew[4];   // panadapter lines, non-active
-  float pan_text[4];    // text on the panadapter
-  float pan_notch[4];   // notched area
-  float pan_60m[4];     // 60m channels
+  float pan_line1[4];   /* active RX / TX spectrum line (non-gradient) */
+  float pan_line2[4];   /* inactive RX spectrum line */
+  float pan_fill1[4];   /* active RX / TX spectrum fill */
+  float pan_fill2[4];   /* inactive RX spectrum fill */
+  float pan_filter[4];  /* PAN filter area */
+  float pan_line[4];    /* panadapter lines, active */
+  float pan_linew[4];   /* panadapter lines, non-active */
+  float pan_text[4];    /* text on the panadapter */
+  float pan_notch[4];   /* notched area */
+  float pan_60m[4];     /* 60m channels */
   float shade[4];
   float meter[4];
   float ok[4];
@@ -52,15 +52,15 @@ typedef struct {
   float attnw[4];
   float alarm[4];
   float alarmw[4];
-  float grad1[4];   // low signal (green)
-  float grad2[4];   // mid-low   (amber)
-  float grad3[4];   // mid-high  (yellow)
-  float grad4[4];   // peak      (red)
-  float grad1w[4];  // weak versions
+  float grad1[4];   /* low signal (green) */
+  float grad2[4];   /* mid-low   (amber) */
+  float grad3[4];   /* mid-high  (yellow) */
+  float grad4[4];   /* peak      (red) */
+  float grad1w[4];  /* weak versions */
   float grad2w[4];
   float grad3w[4];
   float grad4w[4];
-  float dxspot[4]; // how to mark DX cluster spots on the panadapter
+  float dxspot[4]; /* how to mark DX cluster spots on the panadapter */
 } THEME;
 
 extern const THEME themes[];
@@ -71,9 +71,9 @@ extern int         gtk_dark_theme;
 const THEME *theme_get_active(void);
 void theme_set(void);
 
-//
-// COLOUR defines that used to be in appearance.h
-//
+/*
+ * COLOUR defines that used to be in appearance.h
+ */
 #define COLOUR_GRAD1       theme_get_active()->grad1[0], theme_get_active()->grad1[1], theme_get_active()->grad1[2], theme_get_active()->grad1[3]
 #define COLOUR_GRAD2       theme_get_active()->grad2[0], theme_get_active()->grad2[1], theme_get_active()->grad2[2], theme_get_active()->grad2[3]
 #define COLOUR_GRAD3       theme_get_active()->grad3[0], theme_get_active()->grad3[1], theme_get_active()->grad3[2], theme_get_active()->grad3[3]

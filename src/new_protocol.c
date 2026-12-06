@@ -2381,8 +2381,10 @@ static void process_high_priority(const unsigned char *buffer) {
     if (hpsdr_dot  != previous_dot ) { keyer_event(1, hpsdr_dot ); }
   }
   if (previous_ptt != hpsdr_ptt) {
-    // TODO: what if hpsdr_ptt goes to zero while we
-    //       are tuning or two-toning?
+    /** 
+     * TODO: what if hpsdr_ptt goes to zero while we
+     *       are tuning or two-toning?
+     */
     if (hpsdr_ptt) {
       g_idle_add(ext_radio_set_mox, GINT_TO_POINTER(1));
     } else {

@@ -184,7 +184,7 @@ void spectral_denoiser_free(SpectralProcessorHandle instance) {
     return;
   }
 
-  // Don't free noise profile used as reference here
+  /* Don't free noise profile used as reference here */
 
   if (self->noise_estimator) {
     noise_estimation_free(self->noise_estimator);
@@ -249,7 +249,7 @@ bool spectral_denoiser_run(SpectralProcessorHandle instance,
                            self->fft_size, self->spectrum_type);
 
   if (self->denoise_parameters.learn_noise > 0) {
-    // Learn all modes simultaneously
+    /* Learn all modes simultaneously */
     for (int mode = ROLLING_MEAN; mode <= MAX; mode++) {
       noise_estimation_run(self->noise_estimator, (NoiseEstimatorType)mode,
                            reference_spectrum);

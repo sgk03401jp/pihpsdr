@@ -613,13 +613,13 @@ void rx_set_displaying(RECEIVER *rx) {
 }
 
 static void rx_create_visual(RECEIVER *rx) {
-  //
-  // TODO: I do not see why we are using g_object_weak_ref() here, and put
-  //       a strong reference in radio_create_visual() and in each RX/TX
-  //       transition (before removing the RX panel from FIXED)
-  //       One g_object_ref() here should be enough. This is
-  //       the way it is done for the transmitter panel.
-  //
+  /** 
+   * @todo: I do not see why we are using g_object_weak_ref() here, and put
+   *       a strong reference in radio_create_visual() and in each RX/TX
+   *       transition (before removing the RX panel from FIXED)
+   *       One g_object_ref() here should be enough. This is
+   *       the way it is done for the transmitter panel.
+   */
   int y = 0;
   rx->panel = gtk_fixed_new();
   t_print("%s: RXid=%d width=%d height=%d %p\n", __func__, rx->id, rx->width, rx->height, rx->panel);
@@ -1078,9 +1078,9 @@ void rx_filter_changed(RECEIVER *rx) {
       tx_set_filter(transmitter);
     }
   }
-  //
-  // TODO: Filter window has possibly moved outside CTUN range
-  //
+  /**
+   * @todo: Filter window has possibly moved outside CTUN range
+   */
 }
 
 void rx_mode_changed(RECEIVER *rx) {
@@ -1108,12 +1108,12 @@ void rx_vfo_changed(RECEIVER *rx) {
   rx_mode_changed(rx);
 }
 
-//////////////////////////////////////////////////////////////////////////////////////
-//
-// rx_add_iq_samples (rx_add_div_iq_samples),  rx_full_buffer, and rx_process_buffer
-// form the "RX engine".
-//
-//////////////////////////////////////////////////////////////////////////////////////
+/**************************************************************************************
+**
+** rx_add_iq_samples (rx_add_div_iq_samples),  rx_full_buffer, and rx_process_buffer
+** form the "RX engine".
+**
+**************************************************************************************/
 
 static void rx_process_buffer(RECEIVER *rx) {
   ASSERT_SERVER();
@@ -1463,15 +1463,15 @@ void rx_set_framerate(RECEIVER *rx) {
   rx_set_analyzer(rx);
 }
 
-///////////////////////////////////////////////////////
-//
-// WDSP wrappers.
-// Calls to WDSP functions above this line should be
-// kept to a minimum, and in general a call to a WDSP
-// function should only occur *once* in the program,
-// at best in a wrapper.
-//
-////////////////////////////////////////////////////////
+/******************************************************
+**
+** WDSP wrappers.
+** Calls to WDSP functions above this line should be
+** kept to a minimum, and in general a call to a WDSP
+** function should only occur *once* in the program,
+** at best in a wrapper.
+**
+********************************************************/
 
 void rx_change_sample_rate(RECEIVER *rx, int sample_rate) {
   //

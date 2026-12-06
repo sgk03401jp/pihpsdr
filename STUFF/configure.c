@@ -63,7 +63,7 @@ void configure_gpio(GtkWidget *parent) {
   g_signal_connect (dialog, "response", G_CALLBACK (response_event), NULL);
   GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
   GtkWidget *notebook = gtk_notebook_new();
-  // Encoders
+  /* Encoders */
   int max_encoders = MAX_ENCODERS;
 
   switch (controller) {
@@ -188,7 +188,7 @@ void configure_gpio(GtkWidget *parent) {
     gtk_notebook_append_page(GTK_NOTEBOOK(notebook), grid, gtk_label_new("Encoders"));
   }
 
-  // switches
+  /* switches */
   int max_switches = MAX_SWITCHES;
 
   switch (controller) {

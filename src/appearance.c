@@ -35,17 +35,17 @@
 #include "appearance.h"
 
 const VFO_BAR_LAYOUT *current_vfo_layout = vfo_layout_list;
-//
-// When a VFO bar layout that fits is searched in this list,
-// first mathing layout is taken,
-// so the largest one come first and the smallest one last.
-//
+/*
+ * When a VFO bar layout that fits is searched in this list,
+ * first matching layout is taken,
+ * so the largest one come first and the smallest one last.
+ */
 const VFO_BAR_LAYOUT vfo_layout_list[] = {
-  //
-  // Our largest layout. Intended for those
-  // with impaired vision using a 1920px Screen
-  // This is the "standard layout" scaled with 1.8
-  //
+  /*
+   * Our largest layout. Intended for those
+   * with impaired vision using a 1920px Screen
+   * This is the "standard layout" scaled with 1.8
+   */
   {
     .description = "For screens 1888 pix and more",
     .min_meter = 380,
@@ -118,9 +118,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 75
   },
 
-  //
-  // This is the "standard layout" scaled with 1.5
-  //
+  /*
+   * This is the "standard layout" scaled with 1.5
+   */
   {
     .description = "For screens 1632 ... 1856 pix",
     .min_meter = 350,
@@ -192,9 +192,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 63
   },
 
-  //
-  // This is the "standard layout" scaled with 1.25
-  //
+  /*
+   * This is the "standard layout" scaled with 1.25
+   */
   {
     .description = "For screens 1408 ... 1600 pix",
     .min_meter = 320,
@@ -267,9 +267,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 52
   },
 
-  //
-  // This is the "standard layout" scaled with 1.15
-  //
+  /*
+   * This is the "standard layout" scaled with 1.15
+   */
   {
     .description = "For screens 1280 ... 1376 pix",
     .min_meter = 290,
@@ -341,10 +341,10 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 48
   },
 
-  //
-  // This is the "standard layout". All larger layouts
-  // are derived from this one by simple scaling
-  //
+  /*
+   * This is the "standard layout". All larger layouts
+   * are derived from this one by simple scaling
+   */
   {
     .description = "For screens 1152 ... 1248 pix",
     .min_meter = 270,
@@ -416,9 +416,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 42
   },
 
-  //
-  // This layout is optimised for 1024 pix screens
-  //
+  /*
+   * This layout is optimised for 1024 pix screens
+   */
   {
     .description = "For screens 1024 ... 1120 pix",
     .min_meter = 260,
@@ -490,9 +490,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 35
   },
 
-  //
-  // This is the "legacy layout" scaled with 1.15
-  //
+  /*
+   * This is the "legacy layout" scaled with 1.15
+   */
   {
     .description = "For screens 928 ... 992 pix",
     .min_meter = 250,
@@ -563,9 +563,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 37
   },
 
-  //
-  // This is the "legacy layout"
-  //
+  /*
+   * This is the "legacy layout"
+   */
   {
     .description = "For screens 832 ... 896 pix",
     .min_meter = 240,
@@ -636,9 +636,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 32
   },
 
-  //
-  // This is "squeezed" layout scaled with 1.2
-  //
+  /*
+   * This is "squeezed" layout scaled with 1.2
+   */
   {
     .description = "For screens 736 ... 800 pix",
     .min_meter = 225,
@@ -704,9 +704,9 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 32
   },
 
-  //
-  // This is the "squeezed" layout for the smallest screens
-  //
+  /*
+   * This is the "squeezed" layout for the smallest screens
+   */
   {
     .description = "For screens up to 704 pix",
     .min_meter = 210,
@@ -772,10 +772,10 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_y = 27
   },
 
-  //
-  // The last "layout" must have a negative width to
-  // mark the end of the list
-  //
+  /*
+   * The last "layout" must have a negative width to
+   * mark the end of the list
+   */
   {
     .width = -1
   }

@@ -16,11 +16,11 @@
 *
 */
 
-//
-// strlcat and strlcpy are the "better replacements" for strncat and strncpy.
-// However, they are not in Linux glibc and not POSIX standardized.
-// Therefore we include them with the name capitalized in this program.
-//
+/*
+ * strlcat and strlcpy are the "better replacements" for strncat and strncpy.
+ * However, they are not in Linux glibc and not POSIX standardized.
+ * Therefore we include them with the name capitalized in this program.
+ */
 
 #include <sys/types.h>
 

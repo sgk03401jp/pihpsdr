@@ -26,6 +26,10 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Structure for the carrier block
+ * 
+ */
 typedef struct _cbl
 {
 	int run;							//run
@@ -42,6 +46,11 @@ typedef struct _cbl
 	double mtau;						//carrier removal multiplier
 } cbl, * CBL;
 
+/**
+ * @brief Calculate the carrier block parameters
+ * 
+ * @param a The carrier block context
+ */
 void calc_cbl (CBL a)
 {
 	a->prevIin  = 0.0;
@@ -51,6 +60,18 @@ void calc_cbl (CBL a)
 	a->mtau = exp(-1.0 / (a->sample_rate * a->tau));
 }
 
+/**
+ * @brief Create a cbl object   
+ * 
+ * @param run 
+ * @param buff_size 
+ * @param in_buff 
+ * @param out_buff 
+ * @param mode 
+ * @param sample_rate 
+ * @param tau 
+ * @return CBL 
+ */
 CBL create_cbl
 	(
 	int run,
@@ -74,11 +95,19 @@ CBL create_cbl
 	return a;
 }
 
+/**
+ * @brief Destroy a cbl object
+ * @param a The carrier block context
+ */
 void destroy_cbl(CBL a)
 {
 	_aligned_free (a);
 }
 
+/**
+ * @brief Flush the carrier block
+ * @param a The carrier block context
+ */
 void flush_cbl (CBL a)
 {
 	a->prevIin  = 0.0;
@@ -87,6 +116,10 @@ void flush_cbl (CBL a)
 	a->prevQout = 0.0;
 }
 
+/**
+ * @brief Process the carrier block
+ * @param a The carrier block context
+ */
 void xcbl (CBL a)
 {
 	if (a->run)
@@ -109,18 +142,34 @@ void xcbl (CBL a)
 		memcpy (a->out_buff, a->in_buff, a->buff_size * sizeof (complex));
 }
 
+/**
+ * @brief Set the input and output buffers for the carrier block
+ * @param a The carrier block context
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_cbl (CBL a, double* in, double* out)
 {
 	a->in_buff = in;
 	a->out_buff = out;
 }
 
+/**
+ * @brief Set the sample rate for the carrier block
+ * @param a The carrier block context
+ * @param rate The sample rate
+ */
 void setSamplerate_cbl (CBL a, int rate)
 {
 	a->sample_rate = rate;
 	calc_cbl (a);
 }
 
+/**
+ * @brief Set the buffer size for the carrier block
+ * @param a The carrier block context
+ * @param size The buffer size
+ */
 void setSize_cbl (CBL a, int size)
 {
 	a->buff_size = size;
@@ -133,6 +182,10 @@ void setSize_cbl (CBL a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run status for the RXA carrier block
+ * @param channel The channel number
+ * @param setit The run status
+ */
 PORT void
 SetRXACBLRun(int channel, int setit)
 {

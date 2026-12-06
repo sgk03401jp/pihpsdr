@@ -25,12 +25,12 @@
 * @brief Bandstack definition
 */
 
-//
-// a) ctun and ctun_frequency added such that one returns to the "old"
-//    setup when switching bands.
-// b) variable filter frequencies removed because they were nowhere used
-// c) CTCSS status added
-//
+/*
+ * a) ctun and ctun_frequency added such that one returns to the "old"
+ *    setup when switching bands.
+ * b) variable filter frequencies removed because they were nowhere used
+ * c) CTCSS status added
+ */
 struct _BANDSTACK_ENTRY {
   long long frequency;
   int ctun;

@@ -26,6 +26,11 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Compare two double values
+ * @param a The first value
+ * @param b The second value
+ * @return -1 if a < b, 0 if a == b, 1 if a > b
+ */
 int fEQcompare (const void * a, const void * b)
 {
 	if (*(double*)a < *(double*)b)
@@ -36,6 +41,12 @@ int fEQcompare (const void * a, const void * b)
 		return 1;
 }
 
+/** @brief Structure for storing equalizer impulse response data
+ * @param nfreqs The number of frequency points
+ * @param nc The number of coefficients
+ * @param wintype The window type
+ * @param max_freqs The maximum number of frequencies
+ */
 typedef struct _eqimp
 {
 	int nfreqs;
@@ -50,6 +61,13 @@ typedef struct _eqimp
 	FSAMP pfsamp;
 } eqimp, *EQIMP;
 
+/** @brief Create an instance of the equalizer impulse response structure
+ * @param nfreqs The number of frequency points
+ * @param nc The number of coefficients
+ * @param wintype The window type
+ * @param max_freqs The maximum number of frequencies
+ * @return The equalizer impulse response structure
+ */
 EQIMP create_eqimp(int nfreqs, int nc, int wintype, int max_freqs)
 {
 	EQIMP a = (EQIMP)malloc0(sizeof(eqimp));
@@ -70,6 +88,9 @@ EQIMP create_eqimp(int nfreqs, int nc, int wintype, int max_freqs)
 	return a;
 }
 
+/** @brief Destroy an instance of the equalizer impulse response structure
+ * @param a The equalizer impulse response structure
+ */
 void destroy_eqimp(EQIMP a)
 {
 	destroy_fsamp(a->pfsamp);
@@ -81,6 +102,10 @@ void destroy_eqimp(EQIMP a)
 	_aligned_free(a);
 }
 
+/** @brief Set the window type for the equalizer impulse response structure
+ * @param a The equalizer impulse response structure
+ * @param wintype The window type
+ */
 void setWintype_eqimp (EQIMP a, int wintype)
 {
 	destroy_fsamp (a->pfsamp);
@@ -92,6 +117,19 @@ void setWintype_eqimp (EQIMP a, int wintype)
 #define M_LN2_10 3.32192809488736234787
 #endif
 
+/** @brief Calculate the impulse response for the equalizer
+ * @param a The equalizer impulse response structure
+ * @param N The block size
+ * @param nfreqs The number of frequency points
+ * @param F The frequency points
+ * @param G The gain values
+ * @param samplerate The sampling rate
+ * @param scale The scale factor
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @param deg The degree
+ * @param impulse The impulse response buffer
+ */
 void eq_impulse (EQIMP a, int N, int nfreqs, double* F, double* G,
 	double samplerate, double scale, int ctfmode, int wintype, int deg,
 	double* impulse)
@@ -252,6 +290,21 @@ void eq_impulse (EQIMP a, int N, int nfreqs, double* F, double* G,
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create an instance of the partitioned overlap-save equalizer
+ * @param run The run flag
+ * @param size The block size
+ * @param nc The number of coefficients
+ * @param mp The number of taps
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param nfreqs The number of frequency points
+ * @param F The frequency points
+ * @param G The gain values
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @param samplerate The sampling rate
+ * @return The partitioned overlap-save equalizer structure
+ */
 EQP create_eqp (int run, int size, int nc, int mp, double *in, double *out,
 	int nfreqs, double* F, double* G, int ctfmode, int wintype, int samplerate)
 {
@@ -283,6 +336,9 @@ EQP create_eqp (int run, int size, int nc, int mp, double *in, double *out,
 	return a;
 }
 
+/** @brief Destroy an instance of the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void destroy_eqp (EQP a)
 {
 	destroy_fircore (a->p);
@@ -294,11 +350,17 @@ void destroy_eqp (EQP a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void flush_eqp (EQP a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Execute the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void xeqp (EQP a)
 {
 	if (a->run)
@@ -307,6 +369,11 @@ void xeqp (EQP a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_eqp (EQP a, double* in, double* out)
 {
 	EnterCriticalSection (&a->csEQ);
@@ -316,6 +383,10 @@ void setBuffers_eqp (EQP a, double* in, double* out)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the sampling rate for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_eqp (EQP a, int rate)
 {
 	EnterCriticalSection (&a->csEQ);
@@ -327,6 +398,10 @@ void setSamplerate_eqp (EQP a, int rate)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the block size for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param size The block size
+ */
 void setSize_eqp (EQP a, int size)
 {
 	EnterCriticalSection (&a->csEQ);
@@ -345,6 +420,10 @@ void setSize_eqp (EQP a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run flag for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param run The run flag
+ */
 PORT
 void SetRXAEQRun (int channel, int run)
 {
@@ -353,6 +432,10 @@ void SetRXAEQRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the number of coefficients for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nc The number of coefficients
+ */
 PORT
 void SetRXAEQNC (int channel, int nc)
 {
@@ -379,6 +462,10 @@ void SetRXAEQNC (int channel, int nc)
 	return;
 }
 
+/** @brief Set the number of taps for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param mp The number of taps
+ */
 PORT
 void SetRXAEQMP (int channel, int mp)
 {
@@ -395,6 +482,12 @@ void SetRXAEQMP (int channel, int mp)
 	return;
 }
 
+/** @brief Set the frequency response profile for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nfreqs The number of frequency points
+ * @param F The frequency points
+ * @param G The gain values
+ */
 PORT
 void SetRXAEQProfile (int channel, int nfreqs, double* F, double* G)
 {
@@ -413,6 +506,10 @@ void SetRXAEQProfile (int channel, int nfreqs, double* F, double* G)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the CTF mode for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param mode The CTF mode
+ */
 PORT
 void SetRXAEQCtfmode (int channel, int mode)
 {
@@ -429,6 +526,10 @@ void SetRXAEQCtfmode (int channel, int mode)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the window type for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param wintype The window type
+ */
 PORT
 void SetRXAEQWintype (int channel, int wintype)
 {
@@ -448,6 +549,10 @@ void SetRXAEQWintype (int channel, int wintype)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the graphical equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param rxeq The equalizer settings
+ */
 PORT
 void SetRXAGrphEQ (int channel, int *rxeq)
 {	// three band equalizer (legacy compatibility)
@@ -474,6 +579,10 @@ void SetRXAGrphEQ (int channel, int *rxeq)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the ten-band equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param rxeq The equalizer settings
+ */
 PORT
 void SetRXAGrphEQ10 (int channel, int *rxeq)
 {	// ten band equalizer (legacy compatibility)
@@ -505,6 +614,12 @@ void SetRXAGrphEQ10 (int channel, int *rxeq)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the equalizer curve for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param deg The degree of the spline
+ * @param r The number of knots
+ * @param umethod The method for updating the spline
+ */
 PORT
 void SetRXAEQCurve (int channel, int deg, int r, int umethod)
 {
@@ -526,6 +641,11 @@ void SetRXAEQCurve (int channel, int deg, int r, int umethod)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the equalizer weights for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nfreq The number of frequency points
+ * @param weights The weight values
+ */
 PORT
 void SetRXAEQWeights (int channel, int nfreq, double* weights)
 {
@@ -544,6 +664,11 @@ void SetRXAEQWeights (int channel, int nfreq, double* weights)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Get the equalizer curve for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param X The array to store the frequency points
+ * @param Y The array to store the gain values
+ */
 PORT
 void GetRXAEQDraw (int channel, double* X, double* Y)
 {
@@ -561,6 +686,10 @@ void GetRXAEQDraw (int channel, double* X, double* Y)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run status for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param run The run status
+ */
 PORT
 void SetTXAEQRun (int channel, int run)
 {
@@ -569,6 +698,10 @@ void SetTXAEQRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the number of taps for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nc The number of taps
+ */
 PORT
 void SetTXAEQNC (int channel, int nc)
 {
@@ -593,6 +726,10 @@ void SetTXAEQNC (int channel, int nc)
 	return;
 }
 
+/** @brief Set the number of bands for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param mp The number of bands
+ */
 PORT
 void SetTXAEQMP (int channel, int mp)
 {
@@ -609,6 +746,12 @@ void SetTXAEQMP (int channel, int mp)
 	return;
 }
 
+/** @brief Set the equalizer profile for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nfreqs The number of frequency points
+ * @param F The frequency values
+ * @param G The gain values
+ */
 PORT
 void SetTXAEQProfile (int channel, int nfreqs, double* F, double* G)
 {
@@ -627,6 +770,10 @@ void SetTXAEQProfile (int channel, int nfreqs, double* F, double* G)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the CTF mode for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param mode The CTF mode
+ */
 PORT
 void SetTXAEQCtfmode (int channel, int mode)
 {
@@ -643,6 +790,10 @@ void SetTXAEQCtfmode (int channel, int mode)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the window type for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param wintype The window type
+ */
 PORT
 void SetTXAEQWintype (int channel, int wintype)
 {
@@ -662,6 +813,10 @@ void SetTXAEQWintype (int channel, int wintype)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the three-band equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param txeq The equalizer settings
+ */
 PORT
 void SetTXAGrphEQ (int channel, int *txeq)
 {	// three band equalizer (legacy compatibility)
@@ -688,6 +843,10 @@ void SetTXAGrphEQ (int channel, int *txeq)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the ten-band equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param txeq The equalizer settings
+ */
 PORT
 void SetTXAGrphEQ10 (int channel, int *txeq)
 {	// ten band equalizer (legacy compatibility)
@@ -719,6 +878,12 @@ void SetTXAGrphEQ10 (int channel, int *txeq)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the equalizer curve for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param deg The degree of the spline
+ * @param r The order of the derivative
+ * @param umethod The method for computing the spline
+ */
 PORT
 void SetTXAEQCurve (int channel, int deg, int r, int umethod)
 {
@@ -740,6 +905,11 @@ void SetTXAEQCurve (int channel, int deg, int r, int umethod)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Set the equalizer weights for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param nfreq The number of frequency points
+ * @param weights The array of weights
+ */
 PORT
 void SetTXAEQWeights (int channel, int nfreq, double* weights)
 {
@@ -758,6 +928,11 @@ void SetTXAEQWeights (int channel, int nfreq, double* weights)
 	LeaveCriticalSection (&a->csEQ);
 }
 
+/** @brief Get the equalizer curve for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param X The array of X values
+ * @param Y The array of Y values
+ */
 PORT
 void GetTXAEQDraw (int channel, double* X, double* Y)
 {
@@ -775,7 +950,20 @@ void GetTXAEQDraw (int channel, double* X, double* Y)
 *																										*
 ********************************************************************************************************/
 
-
+/** @brief Calculate the equalizer multipliers for the partitioned overlap-save equalizer
+ * @param peqimp The equalizer implementation structure
+ * @param size The size of the equalizer
+ * @param nfreqs The number of frequency points
+ * @param F The frequency values
+ * @param G The gain values
+ * @param samplerate The sampling rate
+ * @param scale The scale factor
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @param deg The degree of the spline
+ * @param impulse The impulse response
+ * @return The array of multipliers
+ */
 double* eq_mults (EQIMP peqimp, int size, int nfreqs, double* F, double* G, double samplerate,
 	double scale, int ctfmode, int wintype, int deg, double* impulse)
 {
@@ -784,6 +972,9 @@ double* eq_mults (EQIMP peqimp, int size, int nfreqs, double* F, double* G, doub
 	return mults;
 }
 
+/** @brief Calculate the equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void calc_eq (EQ a)
 {
 	a->scale = 1.0 / (double)(2 * a->size);
@@ -795,6 +986,9 @@ void calc_eq (EQ a)
 		a->impulse);
 }
 
+/** @brief Deinitialize the equalizer settings for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void decalc_eq (EQ a)
 {
 	fftw_destroy_plan (a->CRev);
@@ -804,6 +998,19 @@ void decalc_eq (EQ a)
 	_aligned_free (a->infilt);
 }
 
+/** @brief Create a partitioned overlap-save equalizer
+ * @param run The run flag
+ * @param size The size of the equalizer
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param nfreqs The number of frequency points
+ * @param F The frequency values
+ * @param G The gain values
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @param samplerate The sampling rate
+ * @return The created equalizer structure
+ */
 EQ create_eq (int run, int size, double *in, double *out, int nfreqs,
 	double* F, double* G, int ctfmode, int wintype, int samplerate)
 {
@@ -827,6 +1034,9 @@ EQ create_eq (int run, int size, double *in, double *out, int nfreqs,
 	return a;
 }
 
+/** @brief Destroy the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void destroy_eq (EQ a)
 {
 	decalc_eq (a);
@@ -837,11 +1047,17 @@ void destroy_eq (EQ a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the input buffer of the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void flush_eq (EQ a)
 {
 	memset (a->infilt, 0, 2 * a->size * sizeof (complex));
 }
 
+/** @brief Execute the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ */
 void xeq (EQ a)
 {
 	int i;
@@ -864,6 +1080,11 @@ void xeq (EQ a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_eq (EQ a, double* in, double* out)
 {
 	decalc_eq (a);
@@ -872,6 +1093,10 @@ void setBuffers_eq (EQ a, double* in, double* out)
 	calc_eq (a);
 }
 
+/** @brief Set the sampling rate for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_eq (EQ a, int rate)
 {
 	decalc_eq (a);
@@ -879,6 +1104,10 @@ void setSamplerate_eq (EQ a, int rate)
 	calc_eq (a);
 }
 
+/** @brief Set the size for the partitioned overlap-save equalizer
+ * @param a The partitioned overlap-save equalizer structure
+ * @param size The size
+ */
 void setSize_eq (EQ a, int size)
 {
 	decalc_eq (a);

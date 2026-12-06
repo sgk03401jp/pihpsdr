@@ -74,10 +74,10 @@ static void tx_ant_cb(GtkToggleButton *widget, gpointer data) {
   }
 }
 
-//
-// Currently the SoapySDR antenna setting is global
-// (for all bands)
-//
+/*
+ * Currently the SoapySDR antenna setting is global
+ * (for all bands)
+ */
 static void adc_antenna_cb(GtkComboBox *widget, gpointer data) {
   int id = GPOINTER_TO_INT(data);
   int ant = gtk_combo_box_get_active(widget);
@@ -96,10 +96,10 @@ static void adc_antenna_cb(GtkComboBox *widget, gpointer data) {
 static void dac_antenna_cb(GtkComboBox *widget, gpointer data) {
   if (transmitter == NULL) { return; }
   if (radio_is_transmitting()) {
-    //
-    // Suppress TX antenna changes while transmitting
-    // or if there is no transceiver
-    //
+    /*
+     * Suppress TX antenna changes while transmitting
+     * or if there is no transceiver
+     */
     gtk_combo_box_set_active(widget, transmitter->antenna);
     return;
   }
@@ -195,7 +195,7 @@ static void show_xvtr(void) {
     const BAND *band = band_get_band(i);
     if (strlen(band->title) > 0) { num++; }
   }
-  // If there are no transverters, there is nothing to do
+  /* If there are no transverters, there is nothing to do */
   if (num == 0) {
     xvtr_container = NULL;
     return;

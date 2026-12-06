@@ -41,40 +41,39 @@
 #include "transmitter.h"
 #include "vfo.h"
 
-//
-// Some important parameters
-// Note that we keep the rx audio buffers at half-filling so
-// we can use a larger latency there.
-//
-//
+/*
+ * Some important parameters
+ * Note that we keep the rx audio buffers at half-filling so
+ * we can use a larger latency there.
+ */
 #define inp_latency  125000
 #define out_latency  200000
 
-//
-// ALSA loopback devices, when connected to digimode programs, sometimes
-// deliver audio in large chungs, so we need a large ring buffer as well
-//
+/*
+ * ALSA loopback devices, when connected to digimode programs, sometimes
+ * deliver audio in large chungs, so we need a large ring buffer as well
+ */
 #define MICRINGLEN  8192
 #define MICRINGMASK 8191
 
 #define inp_buffer_size 256
 #define out_buffer_size 256
 
-static const int out_buflen = 48 * (out_latency / 1000);   // Length of ALSA buffer (200 msec) in samples
-static const int out_midlen = 24 * (out_latency / 1000);   // .. at half-filling
-static const int out_minlen =  4 * (out_latency / 1000);   // .. minimum filling
-static const int skip_bufs = 19;                           // number of buffers to skip on "short write"
+static const int out_buflen = 48 * (out_latency / 1000);   /* Length of ALSA buffer (200 msec) in samples */
+static const int out_midlen = 24 * (out_latency / 1000);   /* .. at half-filling */
+static const int out_minlen =  4 * (out_latency / 1000);   /* .. minimum filling */
+static const int skip_bufs = 19;                           /* number of buffers to skip on "short write" */
 
-static const int cw_low_water  =  816;                     // low water mark for CW (17 msec)
-static const int cw_mid_water  =  960;                     // target water mark for CW (20 msec)
-static const int cw_high_water = 1104;                     // high water mark for CW (23 msec)
+static const int cw_low_water  =  816;                     /* low water mark for CW (17 msec) */
+static const int cw_mid_water  =  960;                     /* target water mark for CW (20 msec) */
+static const int cw_high_water = 1104;                     /* high water mark for CW (23 msec) */
 
-//
-// TODO: include SND_PCM_FORMAT_IEC958_SUBFRAME_LE, such that ALSA
-//       can directly play on HDMI monitors. Implementation is not
-//       super-easy since this case must then also be considered in
-//       audio_write.
-//
+/** 
+ * @todo: include SND_PCM_FORMAT_IEC958_SUBFRAME_LE, such that ALSA
+ *       can directly play on HDMI monitors. Implementation is not
+ *       super-easy since this case must then also be considered in
+ *       audio_write.
+ */
 #define FORMATS 3
 static snd_pcm_format_t formats[4] = {
   SND_PCM_FORMAT_S16_LE,
@@ -92,19 +91,19 @@ AUDIO_DEVICE input_devices[MAX_AUDIO_DEVICES];
 AUDIO_DEVICE output_devices[MAX_AUDIO_DEVICES];
 
 struct audio_data_ {
-  double *audio_buffer;                    // buffer for main audio
-  volatile atomic_int audio_buffer_inpt;   // TX: ring buffer pointer
-  volatile atomic_int audio_buffer_outpt;  // TX: ring buffer pointer
-  volatile atomic_int audio_buffer_offset; // RX: buffer high water mark
-  unsigned int audio_channels;             // 1 for MONO, 2 for STEREO
-  int cwaudio;                             // state flag used in RX/TX transitions for audio out
-  int cwcount;                             // counter for "silence" in side tone
+  double *audio_buffer;                    /* buffer for main audio */
+  volatile atomic_int audio_buffer_inpt;   /* TX: ring buffer pointer */
+  volatile atomic_int audio_buffer_outpt;  /* TX: ring buffer pointer */
+  volatile atomic_int audio_buffer_offset; /* RX: buffer high water mark */
+  unsigned int audio_channels;             /* 1 for MONO, 2 for STEREO */
+  int cwaudio;                             /* state flag used in RX/TX transitions for audio out */
+  int cwcount;                             /* counter for "silence" in side tone */
   int skipcnt;
   int queued;
   snd_pcm_t *alsahandle;
   snd_pcm_format_t audio_format;
-  GMutex audio_mutex;                      // Mutex for RX audio: audio_write vs. tx_audio_write
-  GThread * audio_thread_id;               // Microphone reading thread
+  GMutex audio_mutex;                      /* Mutex for RX audio: audio_write vs. tx_audio_write */
+  GThread * audio_thread_id;               /* Microphone reading thread */
 };
 
 typedef struct audio_data_ audio_data;
@@ -117,7 +116,7 @@ int audio_open_output(RECEIVER *rx) {
     return -1;
   }
   if (rx->audio_handle != NULL) {
-    // this should not happen
+    /* this should not happen */
     rx->audio_handle = NULL;
     usleep (50000);
   }
@@ -126,9 +125,9 @@ int audio_open_output(RECEIVER *rx) {
     t_print("%s: could not allocate audio data\n", __func__);
     return -1;
   }
-  //
-  // Do not try top open if name has not been recorded during startup
-  //
+  /*
+   * Do not try to open if name has not been recorded during startup
+   */
   err = 1;
   for (int i = 0; i < n_output_devices; i++) {
     if (!strcmp(rx->audio_name, output_devices[i].name)) {
@@ -150,9 +149,9 @@ int audio_open_output(RECEIVER *rx) {
     g_free(ad);
     return -1;
   }
-  //
-  // Perhaps not necessary, but specify internal period size
-  //
+  /*
+   * Perhaps not necessary, but specify internal period size
+   */
   snd_pcm_hw_params_t *hwparams;
   int dir = 0;
   snd_pcm_uframes_t psize = 256;
@@ -168,10 +167,10 @@ int audio_open_output(RECEIVER *rx) {
     snd_pcm_close(ad->alsahandle);
     return -1;
   }
-  //
-  // Specify threshold buffer filling at which playback starts
-  // (will be switched back-and-forth in CW mode
-  //
+  /*
+   * Specify threshold buffer filling at which playback starts
+   * (will be switched back-and-forth in CW mode
+   */
   snd_pcm_sw_params_t *sw_params;
   snd_pcm_sw_params_alloca(&sw_params);
   if (sw_params) {
@@ -187,18 +186,18 @@ int audio_open_output(RECEIVER *rx) {
     t_print("%s: could not allocate audio buffer\n", __func__);
     return -1;
   }
-  //
-  // cwaudio states in ALSA:
-  //
-  // 0: normal audio playback
-  // 1: CW side tone playback
-  // 2: transition to normal occured but no block yet written
-  // 5: initial state after open_output
-  //
-  // After opening, the state sequence is 5 --> 2 --> 0,
-  // when going TX in CW, it goes 0 --> 1,
-  // and after resuming RX, it goes 1 --> 2 --> 0
-  //
+  /*
+   * cwaudio states in ALSA:
+   *
+   * 0: normal audio playback
+   * 1: CW side tone playback
+   * 2: transition to normal occured but no block yet written
+   * 5: initial state after open_output
+   *
+   * After opening, the state sequence is 5 --> 2 --> 0,
+   * when going TX in CW, it goes 0 --> 1,
+   * and after resuming RX, it goes 1 --> 2 --> 0
+   */
   ad->cwaudio = 5;
   ad->cwcount = 0;
   ad->skipcnt = 0;
@@ -216,7 +215,7 @@ int audio_open_input(TRANSMITTER *tx) {
     return -1;
   }
   if (tx->audio_handle != NULL) {
-    // we should not arrive here
+    /* we should not arrive here */
     tx->audio_handle = NULL;
     usleep(50000);
   }
@@ -225,9 +224,9 @@ int audio_open_input(TRANSMITTER *tx) {
     t_print("%s: could not allocate audio data\n", __func__);
     return -1;
   }
-  //
-  // Do not try top open if name has not been recorded during startup
-  //
+  /*
+   * Do not try to open if name has not been recorded during startup
+   */
   err = 1;
   for (int i = 0; i < n_input_devices; i++) {
     if (!strcmp(tx->audio_name, input_devices[i].name)) {
@@ -279,9 +278,9 @@ int audio_open_input(TRANSMITTER *tx) {
     g_free(ad);
     return -1;
   }
-  //
-  // All done!
-  //
+  /*
+   * All done!
+   */
   tx->audio_handle = ad;
   return 0;
 }
@@ -312,13 +311,13 @@ void audio_close_input(TRANSMITTER *tx) {
   g_free(ad);
 }
 
-//
-// tx_audio_write() is called from the transmitter thread
-// when transmitting and not doing duplex.
-// Its main use is the CW side tone, so to minimize
-// sidetone latency, hold the ALSA buffer
-// at low filling, between cw_low_water and cw_high_water.
-//
+/*
+ * tx_audio_write() is called from the transmitter thread
+ * when transmitting and not doing duplex.
+ * Its main use is the CW side tone, so to minimize
+ * sidetone latency, hold the ALSA buffer
+ * at low filling, between cw_low_water and cw_high_water.
+ */
 
 void tx_audio_write(RECEIVER *rx, double sample) {
   if (rx == NULL) { return; }
@@ -328,10 +327,10 @@ void tx_audio_write(RECEIVER *rx, double sample) {
   ad = rx->audio_handle;
   if (ad != NULL) {
     if (ad->cwaudio != 1) {
-      //
-      // This happens when we come here for the first time after opening
-      // the device, or after a RX/TX transition.
-      //
+      /*
+       * This happens when we come here for the first time after opening
+       * the device, or after a RX/TX transition.
+       */
       ad->audio_buffer_offset = 0;
       ad->cwcount = 0;
       ad->cwaudio = 1;
@@ -339,9 +338,9 @@ void tx_audio_write(RECEIVER *rx, double sample) {
       ad->queued  = cw_mid_water;
       snd_pcm_rewind(ad->alsahandle, snd_pcm_rewindable(ad->alsahandle));
       snd_pcm_prepare(ad->alsahandle);
-      //
-      // Let playback start at mid-water-filling
-      //
+      /*
+       * Let playback start at mid-water-filling
+       */
       snd_pcm_sw_params_t *sw_params;
       snd_pcm_sw_params_alloca(&sw_params);
       if (sw_params) {
@@ -349,9 +348,9 @@ void tx_audio_write(RECEIVER *rx, double sample) {
         snd_pcm_sw_params_set_start_threshold(ad->alsahandle, sw_params, cw_mid_water);
         snd_pcm_sw_params(ad->alsahandle, sw_params);
       }
-      //
-      // Write silence to fill up to cw_mid_water
-      //
+      /*
+       * Write silence to fill up to cw_mid_water
+       */
       switch (ad->audio_format) {
       case SND_PCM_FORMAT_S16_LE: {
         int16_t buffer[ad->audio_channels * cw_mid_water];
@@ -377,30 +376,30 @@ void tx_audio_write(RECEIVER *rx, double sample) {
       }
     }
     int adjust = 1;
-    if (sample != 0.0) { ad->cwcount = 0; } // count upwards during silence
+    if (sample != 0.0) { ad->cwcount = 0; } /* count upwards during silence */
     if (++ad->cwcount >= 16) {
       ad->cwcount = 0;
-      //
-      // We have just seen 16 zero samples, so this is the right place
-      // to adjust the buffer filling.
-      // If buffer gets too full   ==> skip the sample
-      // If buffer gets too empty ==> insert zero sample
-      //
-      if (ad->queued > cw_high_water) { adjust = 0; }  // above high-water
-      if (ad->queued < cw_low_water)  { adjust = 2; }  // below low-water
+      /*
+       * We have just seen 16 zero samples, so this is the right place
+       * to adjust the buffer filling.
+       * If buffer gets too full   ==> skip the sample
+       * If buffer gets too empty ==> insert zero sample
+       */
+      if (ad->queued > cw_high_water) { adjust = 0; }  /* above high-water */
+      if (ad->queued < cw_low_water)  { adjust = 2; }  /* below low-water */
     }
     switch (4 * ad->audio_channels + adjust) {
     case 5:
-      //
-      // put mono sample into buffer and that's it
-      //
+      /*
+       * put mono sample into buffer and that's it
+       */
       ad->audio_buffer[ad->audio_buffer_offset] = sample;
       ad->audio_buffer_offset++;
       break;
     case 6:
-      //
-      // write mono sample twice if space permits
-      //
+      /*
+       * write mono sample twice if space permits
+       */
       ad->audio_buffer[ad->audio_buffer_offset] = sample;
       ad->audio_buffer_offset++;
       if (ad->audio_buffer_offset <  out_buffer_size) {
@@ -409,17 +408,18 @@ void tx_audio_write(RECEIVER *rx, double sample) {
       }
       break;
     case 9:
-      //
-      // put stero sample into buffer and that's it
-      //
+      /*
+       * put stereo sample into buffer and that's it
+       */
+
       ad->audio_buffer[ad->audio_buffer_offset * 2] = sample;
       ad->audio_buffer[ad->audio_buffer_offset * 2 + 1] = sample;
       ad->audio_buffer_offset++;
       break;
     case 10:
-      //
-      // write stereo sample twice if space permits
-      //
+      /*
+       * write stereo sample twice if space permits
+       */
       ad->audio_buffer[ad->audio_buffer_offset * 2] = sample;
       ad->audio_buffer[ad->audio_buffer_offset * 2 + 1] = sample;
       ad->audio_buffer_offset++;
@@ -430,19 +430,19 @@ void tx_audio_write(RECEIVER *rx, double sample) {
       }
       break;
     default:
-      //
-      // Skip (zero) sample
-      //
+      /*
+       * Skip (zero) sample
+       */
       break;
     }
     if (ad->audio_buffer_offset >= out_buffer_size) {
       ad->queued = snd_pcm_rewindable(ad->alsahandle);
-      //
-      // Convert audio data from internal (double) into sound card specific format
-      // and send via snd_pcm_writei(). The buffers needed for conversion are
-      // C variable-length-arrays, since this should be the fastest way to
-      // allocate/deallocate a temporary buffer.
-      //
+      /*
+       * Convert audio data from internal (double) into sound card specific format
+       * and send via snd_pcm_writei(). The buffers needed for conversion are
+       * C variable-length-arrays, since this should be the fastest way to
+       * allocate/deallocate a temporary buffer.
+       */
       long rc;
       switch (ad->audio_format) {
       case SND_PCM_FORMAT_S16_LE: {
@@ -474,9 +474,9 @@ void tx_audio_write(RECEIVER *rx, double sample) {
         rc = 0;
         break;
       }
-      //
-      // Handle error from snd_pcm_writei()
-      //
+      /*
+       * Handle error from snd_pcm_writei()
+       */
       if (rc != out_buffer_size) {
         if (rc < 0) {
           switch (rc) {
@@ -503,16 +503,16 @@ void tx_audio_write(RECEIVER *rx, double sample) {
   return;
 }
 
-//
-// if rx == active_receiver and while transmitting, DO NOTHING
-// since tx_audio_write may be active
-//
+/*
+ * if rx == active_receiver and while transmitting, DO NOTHING
+ * since tx_audio_write may be active
+ */
 
 void audio_write(RECEIVER *rx, double left, double right) {
   if (rx == NULL) { return; }
-  //
-  // When transmitting while not doing duplex, quickly return
-  //
+  /*
+   * When transmitting while not doing duplex, quickly return
+   */
   if (rx == active_receiver && radio_is_transmitting() && !duplex) { return; }
   volatile audio_data *ad = rx->audio_handle;
   if (ad == NULL) { return; }
@@ -529,10 +529,10 @@ void audio_write(RECEIVER *rx, double left, double right) {
       snd_pcm_sw_params_set_start_threshold(ad->alsahandle, sw_params, out_midlen);
       snd_pcm_sw_params(ad->alsahandle, sw_params);
     }
-    //
-    // Note buffer rewind and silence filling is done below, since this also
-    // is the recovery from buffer underrun situations
-    //
+    /*
+     * Note buffer rewind and silence filling is done below, since this also
+     * is the recovery from buffer underrun situations
+     */
   }
   if (ad->audio_channels == 1) {
     ad->audio_buffer[ad->audio_buffer_offset] = 0.5 * (left + right);
@@ -545,12 +545,12 @@ void audio_write(RECEIVER *rx, double left, double right) {
   if (ad->audio_buffer_offset >= out_buffer_size) {
     ad->queued = snd_pcm_rewindable(ad->alsahandle);
     if (ad->cwaudio == 2 || ad->queued < out_minlen) {
-      //
-      // This happens when we come here for the first time, after a
-      // TX/RX transision, or if the buffer is nearly empty.
-      // Rewind buffer and fill with "midlen" silence before sending
-      // the actual buffer.
-      //
+      /*
+       * This happens when we come here for the first time, after a
+       * TX/RX transision, or if the buffer is nearly empty.
+       * Rewind buffer and fill with "midlen" silence before sending
+       * the actual buffer.
+       */
       snd_pcm_rewind (ad->alsahandle, snd_pcm_rewindable(ad->alsahandle));
       snd_pcm_prepare(ad->alsahandle);
       ad->cwaudio = 0;
@@ -580,18 +580,18 @@ void audio_write(RECEIVER *rx, double left, double right) {
         break;
       }
     }
-    //
-    // Note skipping of audio buffer is only done if we hit a "short write"
-    // This we can risk since the write is non-blocking
-    //
+    /*
+     * Note skipping of audio buffer is only done if we hit a "short write"
+     * This we can risk since the write is non-blocking
+     */
     if (ad->skipcnt > 0) {
       ad->skipcnt--;
     } else {
       snd_pcm_sframes_t rc;
-      //
-      // Convert audio data from internal (double) into sound card specific format
-      // and send
-      //
+      /*
+       * Convert audio data from internal (double) into sound card specific format
+       * and send
+       */
       switch (ad->audio_format) {
       case SND_PCM_FORMAT_S16_LE: {
         int16_t buffer[ad->audio_channels * out_buffer_size];
@@ -645,7 +645,7 @@ void audio_write(RECEIVER *rx, double left, double right) {
     }
     ad->audio_buffer_offset = 0;
   }
-  // The typecast removes the "volatile" qualifier
+  /* The typecast removes the "volatile" qualifier */
   g_mutex_unlock((GMutex *)&ad->audio_mutex);
   return;
 }
@@ -653,9 +653,9 @@ void audio_write(RECEIVER *rx, double left, double right) {
 static gpointer tx_audio_thread(gpointer arg) {
   TRANSMITTER *tx = (TRANSMITTER *)arg;
   if (tx == NULL) { return NULL; }
-  //
-  // Allocate buffer such that it fits for all types of data
-  //
+  /*
+   * Allocate buffer such that it fits for all types of data
+   */
   void *buffer = g_new(float, inp_buffer_size);
   if (!buffer) { return NULL; }
   const int16_t *i16_buffer =  (int16_t *) buffer;
@@ -665,9 +665,9 @@ static gpointer tx_audio_thread(gpointer arg) {
   while ((ad = tx->audio_handle)) {
     int rc = snd_pcm_readi (ad->alsahandle, buffer, inp_buffer_size);
     if ((ad = tx->audio_handle) == NULL) { break; }
-    //
-    // The ring buffer is now guaranteed to exist for 50 msec
-    //
+    /*
+     * The ring buffer is now guaranteed to exist for 50 msec
+     */
     if (rc != inp_buffer_size) {
       if (rc < 0) {
         t_print("%s: read from audio interface failed (%s)\n", __func__, snd_strerror (rc));
@@ -675,7 +675,7 @@ static gpointer tx_audio_thread(gpointer arg) {
         t_print("%s: short read %d\n", __func__, rc);
       }
     }
-    // process the mic input
+    /* process the mic input */
     for (int i = 0; i < inp_buffer_size; i++) {
       double sample;
       switch (ad->audio_format) {
@@ -692,12 +692,12 @@ static gpointer tx_audio_thread(gpointer arg) {
         sample = 0.0;
         break;
       }
-      //
-      // put sample into ring buffer
-      //
+      /*
+       * put sample into ring buffer
+       */
       int newpt = (ad->audio_buffer_inpt + 1) & MICRINGMASK;
       if (newpt != ad->audio_buffer_outpt) {
-        // buffer space available, do the write
+        /* buffer space available, do the write */
         ad->audio_buffer[ad->audio_buffer_inpt] = sample;
         MEMORY_BARRIER;
         ad->audio_buffer_inpt = newpt;
@@ -709,10 +709,10 @@ static gpointer tx_audio_thread(gpointer arg) {
   return NULL;
 }
 
-//
-// Utility function for retrieving mic samples
-// from ring buffer
-//
+/*
+ * Utility function for retrieving mic samples
+ * from ring buffer
+ */
 double audio_get_next_mic_sample(TRANSMITTER *tx) {
   if (tx == NULL) { return 0.0; }
   audio_data *ad = tx->audio_handle;
@@ -735,10 +735,10 @@ void audio_get_cards() {
   n_output_devices = 0;
   snd_ctl_card_info_alloca(&info);
   snd_pcm_info_alloca(&pcminfo);
-  //
-  // First, loop through the cards
-  // (these include the virtual audio cables)
-  //
+  /*
+   * First, loop through the cards
+   * (these include the virtual audio cables)
+   */
   while (snd_card_next(&card) >= 0 && card >= 0) {
     snd_ctl_t *handle;
     char card_name[20];
@@ -751,23 +751,23 @@ void audio_get_cards() {
       continue;
     }
     int dev = -1;
-    //
-    // Loop through all devices of the current card
-    // for all devices, loop through all combinations of
-    // input/output, hw:x,y/plughw:x,y, resample off/on, stereo/mono, format
-    // and log the first combination that works.
-    //
+    /*
+     * Loop through all devices of the current card
+     * for all devices, loop through all combinations of
+     * input/output, hw:x,y/plughw:x,y, resample off/on, stereo/mono, format
+     * and log the first combination that works.
+     */
     while (snd_ctl_pcm_next_device(handle, &dev) >= 0 && dev >= 0) {
       snd_pcm_info_set_device(pcminfo, dev);
       snd_pcm_info_set_subdevice(pcminfo, 0);
-      for (int i = 0; i < 2; i++) {    // i loop: input and output devices
+      for (int i = 0; i < 2; i++) {    /* i loop: input and output devices */
         snd_pcm_t *audio_handle;
         snd_pcm_format_t audio_format;
         char device_name[256];
         char device_desc[256];
         int err;
         snd_pcm_stream_t direction;
-        // release slot for this (card, dev, direction) combination
+        /* release slot for this (card, dev, direction) combination */
         audio_format = SND_PCM_FORMAT_UNKNOWN;
         if (i == 0) {
           direction = SND_PCM_STREAM_CAPTURE;
@@ -778,21 +778,20 @@ void audio_get_cards() {
         if (snd_ctl_pcm_info(handle, pcminfo) < 0) {
           continue;
         }
-        //
-        // For hw:x,y devices, the device *must* be mono to be used as input
-        // and stereo when used as output, the sample rate *must* be 48000 Hz, and
-        // one *must* use the native format (in most cases, signed 16 bit) of the
-        // device.
-        // plughw:x,y devices, on the other hand, may do format conversion,
-        // resampling to the native sample rate, and have a mono/stereo fallback.
-        //
-        // Therefore, we try hw:x,y first, and then plughw:x,y
-        // For each device, we first try to use it without resampling and then with,
-        // and with 2 channels first and then with 1 channel.
-        // The first 'hit' is then recorded in the database (only input devices that
-        // support mono are allowed).
-        //
-        // j loop: hw/plughw
+        /*
+         * For hw:x,y devices, the device *must* be mono to be used as input
+         * and stereo when used as output, the sample rate *must* be 48000 Hz, and
+         * one *must* use the native format (in most cases, signed 16 bit) of the
+         * device.
+         * plughw:x,y devices, on the other hand, may do format conversion,
+         * resampling to the native sample rate, and have a mono/stereo fallback.
+         * Therefore, we try hw:x,y first, and then plughw:x,y
+         * For each device, we first try to use it without resampling and then with,
+         * and with 2 channels first and then with 1 channel.
+         * The first 'hit' is then recorded in the database (only input devices that
+         * support mono are allowed).
+         */
+        /* j loop: hw/plughw */
         for (int j = 0; j < 2; j++) {
           if (j == 0) {
             snprintf(device_name, sizeof(device_name), "hw:%d,%d", card, dev);
@@ -803,23 +802,23 @@ void audio_get_cards() {
           if (snd_pcm_open (&audio_handle, device_name, direction, SND_PCM_ASYNC) < 0) {
             continue;
           }
-          // reample off/on
+          /* reample off/on */
           for (int soft_resample = 0; soft_resample < 2; soft_resample++) {
-            // stereo/mono
+            /* stereo/mono */
             for (unsigned int channels = 2; channels > 0; channels--) {
-              // loop through formats
+              /* loop through formats */
               for (int f = 0; f < FORMATS; f++) {
                 err = snd_pcm_set_params(audio_handle, formats[f], SND_PCM_ACCESS_RW_INTERLEAVED,
                                          channels, 48000, soft_resample, inp_latency);
                 if (err == 0) {
-                  //
-                  // Found a working device. Include it in database if this is the first time
-                  // for a given (card,dev,direction) combination
-                  //
+                  /*
+                   * Found a working device. Include it in database if this is the first time
+                   * for a given (card,dev,direction) combination
+                   */
                   if (audio_format == SND_PCM_FORMAT_UNKNOWN) {
                     if (direction == SND_PCM_STREAM_CAPTURE && channels == 1 && n_input_devices < MAX_AUDIO_DEVICES) {
-                      // found a working input device
-                      audio_format = formats[f]; // lock slot
+                      /* found a working input device */
+                      audio_format = formats[f]; /* lock slot */
                       input_devices[n_input_devices].name = g_strdup(device_name);
                       input_devices[n_input_devices].description = g_strdup(device_desc);
                       input_devices[n_input_devices].format = audio_format;
@@ -828,8 +827,8 @@ void audio_get_cards() {
                       n_input_devices++;
                     }
                     if (direction == SND_PCM_STREAM_PLAYBACK && n_input_devices < MAX_AUDIO_DEVICES) {
-                      // found a working output device
-                      audio_format = formats[f]; // lock slot
+                      /* found a working output device */
+                      audio_format = formats[f]; /* lock slot */
                       output_devices[n_output_devices].name = g_strdup(device_name);
                       output_devices[n_output_devices].description = g_strdup(device_desc);
                       output_devices[n_output_devices].format = audio_format;
@@ -848,11 +847,11 @@ void audio_get_cards() {
     }
     snd_ctl_close(handle);
   }
-  //
-  // We can get a very long list of names here, so only watch out
-  // for those starting with dmix: and bluealsa
-  // Furthermore, truncate the description at the first newline
-  //
+  /*
+   * We can get a very long list of names here, so only watch out
+   * for those starting with dmix: and bluealsa
+   * Furthermore, truncate the description at the first newline
+   */
   void **hints, **n;
   if (snd_device_name_hint(-1, "pcm", &hints) < 0) {
     return;
@@ -863,11 +862,11 @@ void audio_get_cards() {
     char *descr = snd_device_name_get_hint(*n, "DESC");
     if (name == NULL || descr == NULL) { continue; }
     int dev_type = 0;
-    //
-    // There are *very* many virtual ALSA devices ("plugins") and we do not want
-    // them all in our device list. So we only select few of them, namely
-    // dmix and bluealsa devices
-    //
+    /*
+     * There are *very* many virtual ALSA devices ("plugins") and we do not want
+     * them all in our device list. So we only select few of them, namely
+     * dmix and bluealsa devices
+     */
     if (strncmp("dmix:", name, 5) == 0) {
       dev_type = 1;
     }
@@ -875,12 +874,12 @@ void audio_get_cards() {
       dev_type = 2;
     }
     if (dev_type != 0) {
-      //
-      // Determine capabilities (resample off/on, stereo/mono, formats)
-      // Note it seems that resampling never works for dmix devices,
-      // so the loop with "soft_resample" is perhaps not necessary but
-      // also does no harm.
-      //
+      /*
+       * Determine capabilities (resample off/on, stereo/mono, formats)
+       * Note it seems that resampling never works for dmix devices,
+       * so the loop with "soft_resample" is perhaps not necessary but
+       * also does no harm.
+       */
       snd_pcm_t *audio_handle;
       if (snd_pcm_open (&audio_handle, name, SND_PCM_STREAM_PLAYBACK, SND_PCM_ASYNC) == 0) {
         snd_pcm_format_t audio_format = SND_PCM_FORMAT_UNKNOWN;
@@ -890,14 +889,14 @@ void audio_get_cards() {
               int err = snd_pcm_set_params(audio_handle, formats[f], SND_PCM_ACCESS_RW_INTERLEAVED,
                                            channels, 48000, soft_resample, inp_latency);
               if (err == 0) {
-                //
-                // Found a working device. Include it in database if this is the first time
-                // for a given (card,dev,direction) combination
-                //
+                /*
+                 * Found a working device. Include it in database if this is the first time
+                 * for a given (card,dev,direction) combination
+                 */
                 if (audio_format == SND_PCM_FORMAT_UNKNOWN &&  n_output_devices < MAX_AUDIO_DEVICES) {
                   char device_desc[256];
                   char *cp;
-                  audio_format = formats[f]; // lock slot
+                  audio_format = formats[f]; /* lock slot */
                   switch (dev_type) {
                   case 1:
                     snprintf(device_desc, sizeof(device_desc), "DM:%s", descr);
@@ -906,11 +905,11 @@ void audio_get_cards() {
                     snprintf(device_desc, sizeof(device_desc), "BT:%s", descr);
                     break;
                   default:
-                    //NOTREACHED
+                    /* NOTREACHED */
                     snprintf(device_desc, sizeof(device_desc), "UK:%s", descr);
                     break;
                   }
-                  // truncate description at newline
+                  /* truncate description at newline */
                   cp = strchr(device_desc, '\n');
                   if (cp) { *cp = '\0'; }
                   output_devices[n_output_devices].name = g_strdup(name);
@@ -927,14 +926,14 @@ void audio_get_cards() {
         snd_pcm_close(audio_handle);
       }
     }
-    free(name);   // allocated inside ALSA so use free() and not g_free()
-    free(descr);  // allocated inside ALSA so use free() and not g_free()
-    n++;          // cycle to next device in 'hints'
+    free(name);   /* allocated inside ALSA so use free() and not g_free() */
+    free(descr);  /* allocated inside ALSA so use free() and not g_free() */
+    n++;          /* cycle to next device in 'hints' */
   }
   snd_device_name_free_hint(hints);
-  //
-  // Print audio devices to log file
-  //
+  /*
+   * Print audio devices to log file
+   */
   for (int i = 0; i < n_input_devices; i++) {
     t_print("Audio Input: %s(%s) R=%d Format=%s\n", input_devices[i].name, input_devices[i].description,
             input_devices[i].soft_resample, snd_pcm_format_description(input_devices[i].format));

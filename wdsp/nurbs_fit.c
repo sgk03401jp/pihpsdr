@@ -60,6 +60,10 @@ warren@pratt.one
 #  define M_PI 3.14159265358979323846
 #endif
 
+/** @brief Allocate memory and exit if allocation fails.
+ * @param n Number of bytes to allocate.
+ * @return Pointer to allocated memory.
+ */
 static void *xmalloc(size_t n)
 {
     void *p = malloc(n);
@@ -67,6 +71,11 @@ static void *xmalloc(size_t n)
     return p;
 }
 
+/** @brief Allocate zero-initialized memory and exit if allocation fails.
+ * @param n Number of elements to allocate.
+ * @param sz Size of each element.
+ * @return Pointer to allocated memory.
+ */
 static void *xcalloc(size_t n, size_t sz)
 {
     void *p = calloc(n, sz);
@@ -78,6 +87,10 @@ static double sq(double x)                  { return x * x; }
 
 #define NF_WS_SPEARMAN_CAP 512
 
+/** @brief Allocate zero-initialized memory and exit if allocation fails.
+ * @param size Number of bytes to allocate.
+ * @return Pointer to allocated memory.
+ */
 static void *nf_zmalloc(size_t size)
 {
     const size_t alignment = 16;
@@ -139,6 +152,11 @@ typedef struct _nf_ws
     double    *t_new2;
 } nf_ws;
 
+/** @brief Build a new NURBS workspace.
+ * @param n_pts_max Maximum number of points.
+ * @param n_ctrl_max Maximum number of control points.
+ * @return Pointer to the new workspace.
+ */
 NF_WS build_nf_ws(int n_pts_max, int n_ctrl_max)
 {
     int P   = n_pts_max;
@@ -207,6 +225,9 @@ NF_WS build_nf_ws(int n_pts_max, int n_ctrl_max)
     return w;
 }
 
+/** @brief Deallocate a NURBS workspace.
+ * @param w Pointer to the workspace to deallocate.
+ */
 void teardown_nf_ws(NF_WS w)
 {
     if (!w) return;
@@ -235,8 +256,16 @@ void teardown_nf_ws(NF_WS w)
     _aligned_free(w);
 }
 
+/** @brief Calculate the squared distance between two points.
+ * @param a First point.
+ * @param b Second point.
+ * @return Squared distance between the points.
+ */
 static double dist2(NF_Point2 a, NF_Point2 b) { return sq(a.x-b.x)+sq(a.y-b.y); }
 
+/** @brief Set the default configuration for a NURBS fitting instance.
+ * @param cfg Pointer to the configuration structure.
+ */
 void nf_default_config(NF_Config *cfg)
 {
     cfg->degree             = 3;
@@ -276,6 +305,11 @@ void nf_default_config(NF_Config *cfg)
     cfg->irls_epsilon       = 1e-6;
 }
 
+/** @brief Compare two points by their x-coordinates.
+ * @param a First point.
+ * @param b Second point.
+ * @return Negative if a.x < b.x, zero if a.x == b.x, positive if a.x > b.x.
+ */
 static int cmp_by_x(const void *a, const void *b)
 {
     double xa = ((const NF_Point2*)a)->x;
@@ -283,6 +317,12 @@ static int cmp_by_x(const void *a, const void *b)
     return (xa > xb) - (xa < xb);
 }
 
+/** @brief Order points using nearest neighbor search.
+ * @param ws Workspace.
+ * @param pts Array of points.
+ * @param n Number of points.
+ * @param order Output array for the ordered indices.
+ */
 static void order_points_nn(NF_WS ws, const NF_Point2 *pts, int n, int *order)
 {
     char  *visited = ws->nn_visited;
@@ -329,6 +369,12 @@ static void order_points_nn(NF_WS ws, const NF_Point2 *pts, int n, int *order)
 
 #define NF_SPEARMAN_SAMPLE 512
 
+/** @brief Calculate the Spearman rank correlation coefficient.
+ * @param ws Workspace.
+ * @param pts Array of points.
+ * @param n Number of points.
+ * @return Spearman rank correlation coefficient.
+ */
 double nf_spearman(NF_WS ws, const NF_Point2 *pts, int n)
 {
     int m = (n <= NF_SPEARMAN_SAMPLE) ? n : NF_SPEARMAN_SAMPLE;
@@ -371,6 +417,11 @@ double nf_spearman(NF_WS ws, const NF_Point2 *pts, int n)
     return rho;
 }
 
+/** @brief Parameterise points using centripetal method.
+ * @param ordered Array of ordered points.
+ * @param n Number of points.
+ * @param t Output array for parameter values.
+ */
 static void centripetal_parameterise(const NF_Point2 *ordered, int n, double *t)
 {
     t[0] = 0.0;
@@ -402,6 +453,11 @@ static double *make_knots(const double *t, int m, int n, int p)
     return U;
 }
 
+/** @brief Make uniform knots.
+ * @param n Number of control points.
+ * @param p Degree of the NURBS curve.
+ * @return Pointer to the array of knots.
+ */
 static double *make_knots_uniform(int n, int p)
 {
     int     n_knots  = n + p + 1;
@@ -413,6 +469,12 @@ static double *make_knots_uniform(int n, int p)
     return U;
 }
 
+/** @brief Dispatch parameterisation based on configuration.
+ * @param ordered Array of ordered points.
+ * @param n Number of points.
+ * @param cfg Pointer to the configuration structure.
+ * @param t Output array for parameter values.
+ */
 static void parameterise_dispatch(const NF_Point2 *ordered, int n,
                                   const NF_Config *cfg, double *t)
 {
@@ -428,6 +490,14 @@ static void parameterise_dispatch(const NF_Point2 *ordered, int n,
     centripetal_parameterise(ordered, n, t);
 }
 
+/** @brief Dispatch knot generation based on configuration.
+ * @param t Parameter values.
+ * @param m Number of points.
+ * @param n Number of control points.
+ * @param p Degree of the NURBS curve.
+ * @param cfg Pointer to the configuration structure.
+ * @return Pointer to the array of knots.
+ */
 static double *make_knots_dispatch(const double *t, int m, int n, int p,
                                    const NF_Config *cfg)
 {
@@ -436,6 +506,13 @@ static double *make_knots_dispatch(const double *t, int m, int n, int p,
     return make_knots(t, m, n, p);
 }
 
+/** @brief Find the span for a given parameter value.
+ * @param n Number of control points.
+ * @param p Degree of the NURBS curve.
+ * @param t Parameter value.
+ * @param U Array of knots.
+ * @return Span index.
+ */
 static int find_span(int n, int p, double t, const double *U)
 {
     if (t >= U[n + 1]) return n;
@@ -449,6 +526,13 @@ static int find_span(int n, int p, double t, const double *U)
     return lo;
 }
 
+/** @brief Calculate the basis functions for a given parameter value.
+ * @param span Span index.
+ * @param t Parameter value.
+ * @param p Degree of the NURBS curve.
+ * @param U Array of knots.
+ * @param N Output array for basis function values.
+ */
 static void basis_funs(int span, double t, int p,
                        const double *U, double *N)
 {
@@ -471,14 +555,31 @@ static void basis_funs(int span, double t, int p,
 
 typedef struct { int m, n; double *data; } Mat;
 
+/** @brief Allocate a matrix.
+ * @param m Number of rows.
+ * @param n Number of columns.
+ * @return Allocated matrix.
+ */
 static Mat  mat_alloc(int m, int n) {
     Mat A; A.m=m; A.n=n;
     A.data=(double*)xcalloc((size_t)m*n,sizeof(double)); return A; }
 
+/** @brief Free a matrix.
+ * @param A Pointer to the matrix.
+ */
 static void mat_free(Mat *A) { free(A->data); A->data=NULL; }
 
 #define MAT(A,r,c) ((A).data[(size_t)(c)*(A).m+(r)])
 
+/** @brief Build the collocation matrix.
+ * @param ws Workspace.
+ * @param t_params Array of parameter values.
+ * @param m Number of points.
+ * @param U Array of knots.
+ * @param n_ctrl Number of control points.
+ * @param p Degree of the NURBS curve.
+ * @return Collocation matrix.
+ */
 static Mat build_collocation(NF_WS ws, const double *t_params, int m,
                               const double *U, int n_ctrl, int p)
 {
@@ -502,6 +603,11 @@ static Mat build_collocation(NF_WS ws, const double *t_params, int m,
     return N;
 }
 
+/** @brief Perform Cholesky decomposition.
+ * @param L Input/output matrix.
+ * @param n Number of rows/columns.
+ * @return 0 on success, -1 on failure.
+ */
 static int cholesky(double *L, int n)
 {
     for (int j = 0; j < n; j++) {
@@ -519,6 +625,11 @@ static int cholesky(double *L, int n)
     return 0;
 }
 
+/** @brief Solve a system of linear equations using Cholesky decomposition.
+ * @param L Cholesky factor.
+ * @param n Number of rows/columns.
+ * @param b Right-hand side vector.
+ */
 static void chol_solve(const double *L, int n, double *b)
 {
     for (int i = 0;   i < n;  i++) {
@@ -531,6 +642,13 @@ static void chol_solve(const double *L, int n, double *b)
     }
 }
 
+/** @brief Solve a least-squares problem with condition number estimation.
+ * @param ws Workspace.
+ * @param A Input matrix.
+ * @param b Right-hand side vector.
+ * @param x Output solution vector.
+ * @param cond_out Pointer to store the condition number.
+ */
 static void ls_solve_with_cond(NF_WS ws, const Mat *A, const double *b,
                                 double *x, double *cond_out)
 {
@@ -590,11 +708,31 @@ static void ls_solve_with_cond(NF_WS ws, const Mat *A, const double *b,
     if (!ws) { free(L); free(AtA); free(Atb); }
 }
 
+/** @brief Solve a least-squares problem.
+ * @param ws Workspace.
+ * @param A Input matrix.
+ * @param b Right-hand side vector.
+ * @param x Output solution vector.
+ */
 static void ls_solve(NF_WS ws, const Mat *A, const double *b, double *x)
 {
     ls_solve_with_cond(ws, A, b, x, NULL);
 }
 
+/** @brief Perform a single pass of the fitting algorithm.
+ * @param ws Workspace.
+ * @param pts_ordered Ordered array of points.
+ * @param m Number of points.
+ * @param t_params Array of parameter values.
+ * @param w_data Array of data weights.
+ * @param U Array of knots.
+ * @param n_ctrl Number of control points.
+ * @param p Degree of the NURBS curve.
+ * @param cfg Pointer to the configuration structure.
+ * @param out Pointer to the output curve.
+ * @param cond_out Pointer to store the condition number.
+ * @return 0 on success, -1 on failure.
+ */
 static int fit_pass(NF_WS ws,
                     const NF_Point2 *pts_ordered, int m,
                     const double    *t_params,
@@ -706,6 +844,11 @@ static int fit_pass(NF_WS ws,
     return 0;
 }
 
+/** @brief Evaluate the NURBS curve at a given parameter value.
+ * @param c Pointer to the NURBS curve.
+ * @param t Parameter value.
+ * @return Point on the curve.
+ */
 NF_Point2 nf_eval(const NF_Curve *c, double t)
 {
     int p = c->degree, n = c->n_ctrl;
@@ -727,6 +870,11 @@ NF_Point2 nf_eval(const NF_Curve *c, double t)
     return r;
 }
 
+/** @brief Compute the derivative of the NURBS curve at a given parameter value.
+ * @param c Pointer to the NURBS curve.
+ * @param t Parameter value.
+ * @return Derivative of the curve.
+ */
 static NF_Point2 nf_deriv(const NF_Curve *c, double t)
 {
     double h  = 1e-6;
@@ -738,6 +886,13 @@ static NF_Point2 nf_deriv(const NF_Curve *c, double t)
     return d;
 }
 
+/** @brief Compute the root-mean-square error of the parameter values.
+ * @param c Pointer to the NURBS curve.
+ * @param pts Array of points.
+ * @param m Number of points.
+ * @param t_params Array of parameter values.
+ * @return Root-mean-square error.
+ */
 static double compute_rms_params(const NF_Curve *c,
                                   const NF_Point2 *pts, int m,
                                   const double *t_params)
@@ -750,6 +905,14 @@ static double compute_rms_params(const NF_Curve *c,
     return sqrt(sse / m);
 }
 
+/** @brief Reparameterize the NURBS curve in place.
+ * @param ws Workspace.
+ * @param c Pointer to the NURBS curve.
+ * @param ordered Ordered array of points.
+ * @param m Number of points.
+ * @param t_params Array of parameter values.
+ * @return 0 on success, -1 on failure.
+ */
 static int reparameterise_inplace(NF_WS ws, const NF_Curve *c,
                                    const NF_Point2 *ordered, int m,
                                    double *t_params)
@@ -786,6 +949,15 @@ static int reparameterise_inplace(NF_WS ws, const NF_Curve *c,
     return 1;
 }
 
+/** @brief Compute the root-mean-square error for each segment.
+ * @param ws Workspace.
+ * @param c Pointer to the NURBS curve.
+ * @param ordered Ordered array of points.
+ * @param m Number of points.
+ * @param t_params Array of parameter values.
+ * @param seg_rms Array to store the segment RMS errors.
+ * @param seg_count Array to store the number of points in each segment.
+ */
 static void compute_segment_rms(NF_WS ws, const NF_Curve *c,
                                   const NF_Point2 *ordered, int m,
                                   const double *t_params,
@@ -924,6 +1096,19 @@ static double detect_fold_x_end(const NF_Curve *c)
     return x_min;
 }
 
+/**
+ * @brief 
+ * 
+ * @param ws 
+ * @param c 
+ * @param ordered 
+ * @param m 
+ * @param t_params 
+ * @param inlier_mask 
+ * @param local_sigma 
+ * @param n_bands 
+ * @return int 
+ */
 static int local_outlier_rejection(NF_WS ws, const NF_Curve *c,
                                     const NF_Point2 *ordered, int m,
                                     const double *t_params,

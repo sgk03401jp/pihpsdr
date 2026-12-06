@@ -25,34 +25,63 @@ warren@pratt.one
 
 #include "comm.h"
 
-// function to calculate the magnitude of a complex value.
+/** @brief Calculate the magnitude of a complex value
+ * @param value The complex value
+ * @return The magnitude
+ * @details Calculates the magnitude of a complex value represented as an array of two doubles (real and imaginary parts).
+ * @note function to calculate the magnitude of a complex value.
+ */
 double mag(double* value)
 {
 	return sqrt(value[0] * value[0] + value[1] * value[1]);
 }
 
-// function to perform a Complex Add, a+b; it returns a complex value, 'sum'
+/** @brief Perform a complex addition
+ * @param a The first complex value
+ * @param b The second complex value
+ * @param sum The result of the addition
+ * @details Performs a complex addition of two complex values.
+ * @note function to perform a Complex Add, a+b; it returns a complex value, 'sum'
+ */
 void cadd(double* a, double* b, double* sum)
 {
 	sum[0] = a[0] + b[0];
 	sum[1] = a[1] + b[1];
 }
 
-// function to perform a Complex Subtract, a-b; it returns a complex value, 'diff'
+/** @brief Perform a complex subtraction
+ * @param a The first complex value
+ * @param b The second complex value
+ * @param diff The result of the subtraction
+ * @details Performs a complex subtraction of two complex values.
+ * @note function to perform a Complex Subtract, a-b; it returns a complex value, 'diff'
+ */
 void csub(double* a, double* b, double* diff)
 {
 	diff[0] = a[0] - b[0];
 	diff[1] = a[1] - b[1];
 }
 
-// function to perform a Complex Multiply, a*b; it returns a complex value, 'product'
+/** @brief Perform a complex multiplication
+ * @param a The first complex value
+ * @param b The second complex value
+ * @param product The result of the multiplication
+ * @details Performs a complex multiplication of two complex values.
+ * @note function to perform a Complex Multiply, a*b; it returns a complex value, 'product'
+ */
 void cmult(double* a, double* b, double* product)
 {
 	product[0] = a[0] * b[0] - a[1] * b[1];
 	product[1] = a[0] * b[1] + a[1] * b[0];
 }
 
-// function to perform a Complex Divide, a/b; it returns a complex value, 'quotient'
+/** @brief Perform a complex division
+ * @param a The first complex value
+ * @param b The second complex value
+ * @param quotient The result of the division
+ * @details Performs a complex division of two complex values.
+ * @note function to perform a Complex Divide, a/b; it returns a complex value, 'quotient'
+ */
 void cdiv(double* a, double* b, double* quotient)
 {
 	double den = b[0] * b[0] + b[1] * b[1];
@@ -60,7 +89,13 @@ void cdiv(double* a, double* b, double* quotient)
 	quotient[1] = (a[1] * b[0] - a[0] * b[1]) / den;
 }
 
-// function to calculate complex Z (series equivalent) of two parallel elements
+/** @brief Calculate the parallel combination of two complex impedances
+ * @param Z1 The first complex impedance
+ * @param Z2 The second complex impedance
+ * @param Zpar The result of the parallel combination
+ * @details Calculates the parallel combination of two complex impedances.
+ * @note function to calculate complex Z (series equivalent) of two parallel elements
+ */
 void cpar(double* Z1, double* Z2, double* Zpar)
 {
 	double num[2], den[2];
@@ -69,7 +104,13 @@ void cpar(double* Z1, double* Z2, double* Zpar)
 	cdiv(num, den, Zpar);
 }
 
-// function to convert a complex Z to parallel R and X values
+/** @brief Convert a complex impedance to parallel R and X values
+ * @param Z1 The complex impedance
+ * @param ZR The resistive parallel element
+ * @param ZX The reactive parallel element
+ * @details Converts a complex impedance to its parallel R and X values.
+ * @note function to convert a complex Z to parallel R and X values
+ */
 void cser_to_par(double* Z1, double* ZR, double* ZX)
 	{
 	// Z1 is the sum of real and imaginary (resistive and reactive) components

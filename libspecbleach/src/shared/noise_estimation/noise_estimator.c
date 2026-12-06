@@ -61,7 +61,7 @@ void noise_estimation_free(NoiseEstimator* self) {
     return;
   }
 
-  // Don't free noise profile used as reference here
+  /* Don't free noise profile used as reference here */
 
   spectral_trailing_buffer_free(self->median_buffer);
 

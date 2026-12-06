@@ -97,9 +97,9 @@ static int        opus_pcm_idx[2] = {0, 0};
 
 static int rxaudio_buffer_index[2] = { 0, 0};
 static RXAUDIO_DATA rxaudio_data[2];  // for up to 2 receivers
-//
-// Audio
-//
+/*
+ * Audio
+ */
 #define MIC_RING_BUFFER_SIZE 8192  // 171 msec
 #define MIC_RING_BUFFER_MASK 8191
 #define MIC_RING_LOW         2400  // 50 msec
@@ -117,9 +117,9 @@ static int listen_socket = -1;
 static int server_command(gpointer data);
 
 static int send_periodic_data(gpointer arg) {
-  //
-  // Use this periodic function to update PS and display info
-  //
+  /*
+   * Use this periodic function to update PS and display info
+   */
   if (!remoteclient.running) {
     return TRUE;
   }
@@ -141,17 +141,16 @@ static int send_periodic_data(gpointer arg) {
       }
     }
   }
-  //
-  // Use this to periodically transfer data that is usually displayed
-  // as "warning" message on the panadapter. The "txzero" is included
-  // here to inform the client when the server has moved the drive slider
-  // to zero (SWR protection measure)
-  //
-  //
-  // What the diversity loop is measuring. The client's menu, antenna line
-  // and panadapter overlay all read the div_auto_* globals, so sending
-  // these keeps a remote operator looking at the same thing the radio is.
-  //
+  /*
+   * Use this to periodically transfer data that is usually displayed
+   * as "warning" message on the panadapter. The "txzero" is included
+   * here to inform the client when the server has moved the drive slider
+   * to zero (SWR protection measure)
+   *
+   * What the diversity loop is measuring. The client's menu, antenna line
+   * and panadapter overlay all read the div_auto_* globals, so sending
+   * these keeps a remote operator looking at the same thing the radio is.
+   */
   {
     DIV_STATUS div_status;
     diversity_auto_get_status(&div_status);
@@ -180,19 +179,19 @@ static int send_periodic_data(gpointer arg) {
              (struct sockaddr *)&remoteclient.address, sizeof(remoteclient.address))  < 0) {
     perror("DISPDAT:UDP:SEND");
   }
-  //
-  // if sending the data failed due to an interrupted connection,
-  // server_loop() will terminate and this source ID be removed
-  // elsewhere.
-  //
+  /*
+   * if sending the data failed due to an interrupted connection,
+   * server_loop() will terminate and this source ID be removed
+   * elsewhere.
+   */
   return TRUE;
 }
 
-//
-// Note that this is now only called when
-// - display mutex is locked
-// - displaying is set and a pixel_samples contain valid data
-//
+/*
+ * Note that this is now only called when
+ * - display mutex is locked
+ * - displaying is set and a pixel_samples contain valid data
+ */
 void send_rxspectrum(int id) {
   const float *samples;
   SPECTRUM_DATA spectrum_data;
@@ -226,9 +225,9 @@ void send_rxspectrum(int id) {
   samples = rx->pixel_samples;
   numsamples = rx->width;
   if (numsamples > SPECTRUM_DATA_SIZE) { numsamples = SPECTRUM_DATA_SIZE; }
-  //
-  // Compression: make uncompressed data and compress it
-  //
+  /*
+   * Compression: make uncompressed data and compress it
+   */
   spectrum_data.compressed = 1;
   for (int i = 0; i < numsamples; i++) {
     int s = ((int) samples[i]) + 200;  // -200dBm ... 55dBm maps to 0 ... 55
@@ -247,9 +246,9 @@ void send_rxspectrum(int id) {
     numout = 0;
   }
   if (numout == 0) {
-    //
-    // If compression fails: send un-compressed data
-    //
+    /*
+     * If compression fails: send un-compressed data
+     */
     spectrum_data.compressed = 0;
     for (int i = 0; i < numsamples; i++) {
       int s = ((int) samples[i]) + 200;  // -200dBm ... 55dBm maps to 0 ... 55
@@ -259,11 +258,11 @@ void send_rxspectrum(int id) {
     }
     numout = numsamples;
   }
-  //
-  // spectrum commands have a variable length, since this depends on the
-  // width of the screen. To this end, calculate the total number of bytes
-  // in THIS command (xferlen) and the length  of the payload.
-  //
+  /*
+   * spectrum commands have a variable length, since this depends on the
+   * width of the screen. To this end, calculate the total number of bytes
+   * in THIS command (xferlen) and the length  of the payload.
+   */
   int xferlen = sizeof(spectrum_data) - (SPECTRUM_DATA_SIZE - numout) * sizeof(uint8_t);
   int payload = xferlen - sizeof(HEADER);
   spectrum_data.header.s1 = to_16(payload);
@@ -301,13 +300,13 @@ void send_txspectrum(void) {
   samples = tx->pixel_samples;
   numsamples = tx->width;
   if (numsamples > SPECTRUM_DATA_SIZE) { numsamples = SPECTRUM_DATA_SIZE; }
-  //
-  // When running duplex, tx->pixels > tx->width, so transfer only central part
-  //
+  /*
+   * When running duplex, tx->pixels > tx->width, so transfer only central part
+   */
   int offset = (tx->pixels - tx->width) / 2;
-  //
-  // Compression: make uncompressed data and compress it
-  //
+  /*
+   * Compression: make uncompressed data and compress it
+   */
   spectrum_data.compressed = 1;
   for (int i = 0; i < numsamples; i++) {
     int s = ((int) samples[i + offset]) + 200;  // -200dBm ... 55dBm maps to 0 ... 55
@@ -326,9 +325,9 @@ void send_txspectrum(void) {
     numout = 0;
   }
   if (numout == 0) {
-    //
-    // If compression failed: send uncompressed data
-    //
+    /*
+     * If compression failed: send uncompressed data
+     */
     spectrum_data.compressed = 0;
     for (int i = 0; i < numsamples; i++) {
       int s = ((int) samples[i + offset]) + 200;  // -200dBm ... 55dBm maps to 0 ... 55
@@ -338,11 +337,11 @@ void send_txspectrum(void) {
     }
     numout = numsamples;
   }
-  //
-  // spectrum commands have a variable length, since this depends on the
-  // width of the screen. To this end, calculate the total number of bytes
-  // in THIS command (xferlen) and the length  of the payload.
-  //
+  /*
+   * spectrum commands have a variable length, since this depends on the
+   * width of the screen. To this end, calculate the total number of bytes
+   * in THIS command (xferlen) and the length  of the payload.
+   */
   int xferlen = sizeof(spectrum_data) - (SPECTRUM_DATA_SIZE - numout) * sizeof(uint8_t);
   int payload = xferlen - sizeof(HEADER);
   spectrum_data.header.s1 = to_16(payload);
@@ -358,9 +357,9 @@ void remote_rxaudio(const RECEIVER *rx, double sample) {
     return;
   }
   if (audio_compression) {
-    //
-    // Opus path: accumulate OPUS_FRAME_SIZE samples then encode and send
-    //
+    /*
+     * Opus path: accumulate OPUS_FRAME_SIZE samples then encode and send
+     */
     opus_pcm_buf[id][opus_pcm_idx[id]++] = (opus_int16)(sample * 32767.0);
     if (opus_pcm_idx[id] >= OPUS_FRAME_SIZE) {
       static OPUS_AUDIO_DATA pkt;
@@ -396,11 +395,11 @@ void remote_rxaudio(const RECEIVER *rx, double sample) {
 }
 
 double remote_get_mic_sample(void) {
-  //
-  // return one sample from the audio input ring buffer
-  // If it is empty, return a zero, and continue to return
-  // zero until it is at least filled with  MIC_RING_LOW samples
-  //
+  /*
+   * return one sample from the audio input ring buffer
+   * If it is empty, return a zero, and continue to return
+   * zero until it is at least filled with  MIC_RING_LOW samples
+   */
   double sample;
   static int is_empty = 1;
   int numsamples = (mic_ring_inpt - mic_ring_outpt) & MIC_RING_BUFFER_MASK;
@@ -416,66 +415,66 @@ double remote_get_mic_sample(void) {
   return sample;
 }
 
-//
-// server_loop is running on the "local" computer
-// (with direct cable connection to the radio hardware)
-//
+/*
+ * server_loop is running on the "local" computer
+ * (with direct cable connection to the radio hardware)
+ */
 static void server_loop(void) {
   HEADER header;
-  //
-  // Allocate ring buffer for TX mic data
-  //
+  /*
+   * Allocate ring buffer for TX mic data
+   */
   mic_ring_buffer = g_new(double, MIC_RING_BUFFER_SIZE);
   mic_ring_outpt = 0;
   mic_ring_inpt = 0;
-  //
-  // The server starts with sending  a lot of data to initialise
-  // the data on the client side.
-  //
-  //
-  // Send global variables
-  //
+  /*
+   * The server starts with sending  a lot of data to initialise
+   * the data on the client side.
+   *
+   *
+   * Send global variables
+   */
   send_radio_data(remoteclient.sock_tcp);
-  //
-  // The radio owns the diversity settings; a connecting client adopts
-  // them rather than imposing what it happened to save.
-  //
+  /*
+   * The radio owns the diversity settings; a connecting client adopts
+   * them rather than imposing what it happened to save.
+   */
   {
     DIV_SETTINGS set;
     diversity_auto_get_settings(&set);
     send_div_settings(remoteclient.sock_tcp, &set, DIV_ACTION_NONE);
   }
-  //
-  // send ADC data structure
-  //
+  /*
+   * send ADC data structure
+   */
   send_adc_data(remoteclient.sock_tcp, 0);
   send_adc_data(remoteclient.sock_tcp, 1);
-  //
-  // Send filter edges of the Var1 and Var2 filters
-  //
+  /*
+   * Send filter edges of the Var1 and Var2 filters
+   */
   for (int m = 0; m < MODES;  m++) {
     send_filter_var(remoteclient.sock_tcp, m, filterVar1);
     send_filter_var(remoteclient.sock_tcp, m, filterVar2);
   }
-  //
-  // Send receiver data. For HPSDR, this includes the PS RX feedback
-  // receiver since it has a setting (antenna used for feedpack) that
-  // can be changed through the GUI
-  //
+  /*
+   * Send receiver data. For HPSDR, this includes the PS RX feedback
+   * receiver since it has a setting (antenna used for feedpack) that
+   * can be changed through the GUI
+   */
   for (int i = 0; i < RECEIVERS; i++) {
     send_rx_data(remoteclient.sock_tcp, i);
   }
   if (protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) {
     send_rx_data(remoteclient.sock_tcp, PS_RX_FEEDBACK);
   }
-  //
-  // Send VFO data
-  //
+  /*
+   * Send VFO data
+   */
   send_vfo_data(remoteclient.sock_tcp, VFO_A);    // send INFO_VFO packet
   send_vfo_data(remoteclient.sock_tcp, VFO_B);    // send INFO_VFO packet
-  //
-  // Send Band and Bandstack data
-  //
+  /*
+   * Send Band and Bandstack data
+   */
   for (int b = 0; b < BANDS + XVTRS; b++) {
     send_band_data(remoteclient.sock_tcp, b);
     const BAND *band = band_get_band(b);
@@ -483,33 +482,33 @@ static void server_loop(void) {
       send_bandstack_data(remoteclient.sock_tcp, b, s);
     }
   }
-  //
-  // Send memory slots
-  //
+  /*
+   * Send memory slots
+   */
   for (int i = 0; i < NUM_MEMORIES; i++) {
     send_memory_data(remoteclient.sock_tcp, i);
   }
-  //
-  // Send transmitter data
-  //
+  /*
+   * Send transmitter data
+   */
   send_tx_data(remoteclient.sock_tcp);
-  //
-  // If everything has been sent, start the radio
-  //
+  /*
+   * If everything has been sent, start the radio
+   */
   send_start_radio(remoteclient.sock_tcp);
-  //
-  // Now, enter an "inifinte" loop, get and parse commands from the client.
-  // This loop is (only) left if there is an I/O error.
-  // If a complete command has been received, put a "server_command()" with that
-  // command into the GTK idle queue.
-  //
+  /*
+   * Now, enter an "inifinte" loop, get and parse commands from the client.
+   * This loop is (only) left if there is an I/O error.
+   * If a complete command has been received, put a "server_command()" with that
+   * command into the GTK idle queue.
+   */
   while (remoteclient.running) {
-    //
-    // Getting out-of-sync data is a very rare event with TCP
-    // (I am not sure whether this can happen unless there is a program error)
-    // so try first to read a complete header in one shot, and if this files,
-    // do a re-sync
-    //
+    /*
+     * Getting out-of-sync data is a very rare event with TCP
+     * (I am not sure whether this can happen unless there is a program error)
+     * so try first to read a complete header in one shot, and if this files,
+     * do a re-sync
+     */
     int bytes_read = recv_tcp(remoteclient.sock_tcp, (char *)&header, sizeof(HEADER));
     if (bytes_read <= 0) {
       t_print("%s: ReadErr for HEADER SYNC\n", __func__);
@@ -547,9 +546,9 @@ static void server_loop(void) {
       }
     }
     if (!remoteclient.running) { break; }
-    //
-    // Now we have a valid header
-    //
+    /*
+     * Now we have a valid header
+     */
     int data_type = from_16(header.data_type);
     //t_print("%s: received header: type=%d\n", __func__, data_type);
     switch (data_type) {
@@ -570,10 +569,10 @@ static void server_loop(void) {
     }
     break;
     case INFO_ADC: {
-      //
-      // Sending ADC data from the client to the server has a very limited scope:
-      // - antenna (for SoapySDR)
-      //
+      /*
+       * Sending ADC data from the client to the server has a very limited scope:
+       * - antenna (for SoapySDR)
+       */
       ADC_DATA *command = g_new(ADC_DATA, 1);
       command->header = header;
       if (recv_tcp(remoteclient.sock_tcp, (char *)command + sizeof(HEADER), sizeof(ADC_DATA) - sizeof(HEADER)) > 0) {
@@ -689,9 +688,9 @@ static void server_loop(void) {
       }
     }
     break;
-    //
-    // All commands with a single  "double" in the body
-    //
+    /*
+     * All commands with a single  "double" in the body
+     */
     case CMD_DRIVE:
     case CMD_DIGIMAX:
     case CMD_SQUELCH:
@@ -710,9 +709,9 @@ static void server_loop(void) {
       }
     }
     break;
-    //
-    // All commands with a single uint32_t in the command  body
-    //
+    /*
+     * All commands with a single uint32_t in the command  body
+     */
     case CMD_SAMPLE_RATE:
     case CMD_VFO_STEPSIZE:
     case CMD_RXFFT:
@@ -724,9 +723,9 @@ static void server_loop(void) {
       }
     }
     break;
-    //
-    // All commands with a single uint64_t in the command  body
-    //
+    /*
+     * All commands with a single uint64_t in the command  body
+     */
     case CMD_MOVETO:
     case CMD_FREQ:
     case CMD_MOVE: {
@@ -737,10 +736,10 @@ static void server_loop(void) {
       }
     }
     break;
-    //
-    // All "header-only" commands simply make a copy of the header and
-    // submit that copy  to server_command().
-    //
+    /*
+     * All "header-only" commands simply make a copy of the header and
+     * submit that copy  to server_command().
+     */
     case CMD_ADC:
     case CMD_ADC_ATTENUATION:
     case CMD_ANAN10E:
@@ -820,10 +819,10 @@ static void server_loop(void) {
   t_print("%s: Terminating\n", __func__);
 }
 
-//
-// this thread receives UDP packets. Currently, only TX audio packets
-// should arrive (INFO_TXAUDIO or INFO_TXAUDIO_OPUS)
-//
+/*
+ * this thread receives UDP packets. Currently, only TX audio packets
+ * should arrive (INFO_TXAUDIO or INFO_TXAUDIO_OPUS)
+ */
 static gpointer udp_thread(gpointer arg) {
   while (remoteclient.running) {
     char buffer[sizeof(OPUS_AUDIO_DATA)]; // must be large enough for TXAUDIO_DATA!
@@ -866,10 +865,10 @@ static gpointer udp_thread(gpointer arg) {
   return NULL;
 }
 
-//
-// listen_thread runs on the server side, waits for connections,
-// and starts the server loop
-//
+/*
+ * listen_thread runs on the server side, waits for connections,
+ * and starts the server loop
+ */
 static gpointer listen_thread(gpointer arg) {
   struct sockaddr_in addr;
   socklen_t addrlen = sizeof(addr);
@@ -940,17 +939,17 @@ static gpointer listen_thread(gpointer arg) {
     t_print("%s: accepting connections on port %d...\n", __func__, listen_port);
     if ((remoteclient.sock_tcp = accept(listen_socket, (struct sockaddr * )&remoteclient.address,
                                         &remoteclient.address_length)) < 0) {
-      //
-      // We arrive here if either the internet connection failed, or destroy_hpsdr_server()
-      // has been invoked which does shutdown/close on the listen socket
-      //
+      /*
+       * We arrive here if either the internet connection failed, or destroy_hpsdr_server()
+       * has been invoked which does shutdown/close on the listen socket
+       */
       break;
     }
-    //
-    // Set a time-out of 30 seconds. The client is supposed to send a heart-beat packet at least
-    // every 15 sec. For sending, the time-out is set to 5 seconds, to "survive" short drop-outs
-    // in the internet connection.
-    //
+    /*
+     * Set a time-out of 30 seconds. The client is supposed to send a heart-beat packet at least
+     * every 15 sec. For sending, the time-out is set to 5 seconds, to "survive" short drop-outs
+     * in the internet connection.
+     */
     timeout.tv_sec = 30;
     timeout.tv_usec = 0;
     setsockopt(remoteclient.sock_tcp, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
@@ -960,9 +959,9 @@ static gpointer listen_thread(gpointer arg) {
     unsigned char sha[SHA512_DIGEST_LENGTH];
     inet_ntop(AF_INET, &(((struct sockaddr_in *)&remoteclient.address)->sin_addr), (char *)s, 2 * SHA512_DIGEST_LENGTH);
     t_print("%s: client connected from %s\n", __func__, s);
-    //
-    // send version number to the client
-    //
+    /*
+     * send version number to the client
+     */
     s[0] = (CLIENT_SERVER_VERSION >> 24) & 0xFF;
     s[1] = (CLIENT_SERVER_VERSION >> 16) & 0xFF;
     s[2] = (CLIENT_SERVER_VERSION >>  8) & 0xFF;
@@ -977,9 +976,9 @@ static gpointer listen_thread(gpointer arg) {
       t_print("%s: could not receive Passwd Response\n", __func__);
       remoteclient.running = FALSE;
     }
-    //
-    // Handle too-short server passwords as if the passwords did not match
-    //
+    /*
+     * Handle too-short server passwords as if the passwords did not match
+     */
     if (memcmp(sha, s, SHA512_DIGEST_LENGTH)  != 0 || strlen(hpsdr_pwd) < 5) {
       t_print("%s: ATTENTION: Wrong Password from Client.\n", __func__);
       sleep(1);
@@ -990,9 +989,9 @@ static gpointer listen_thread(gpointer arg) {
       *s = 0x7F;
       send_tcp(remoteclient.sock_tcp, (char *)s, 1);
     }
-    //
-    // Audio Compression Negotiation
-    //
+    /*
+     * Audio Compression Negotiation
+     */
     if (recv_tcp(remoteclient.sock_tcp, (char *)s, 1) < 0) {
       t_print("%s: could not receive AudioCompression Request\n", __func__);
       remoteclient.running = FALSE;
@@ -1007,10 +1006,10 @@ static gpointer listen_thread(gpointer arg) {
         opus_enc[id] = NULL;
         break;
       case 1:
-        // application = VOIP
-        // bitrate     = 32000
-        // complexity  = 5
-        // signal      = voice
+        /* application = VOIP
+         * bitrate     = 32000
+         * complexity  = 5
+         * signal      = voice */
         opus_enc[id] = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_VOIP, &err);
         if (err != OPUS_OK || opus_enc[id] == NULL) {
           t_print("Opus encoder create failed: %s\n", opus_strerror(err));
@@ -1022,10 +1021,10 @@ static gpointer listen_thread(gpointer arg) {
         }
         break;
       case 2:
-        // application = AUDIO
-        // bitrate     = 64000
-        // complexity  = 5
-        // signal      = music
+        /* application = AUDIO
+         * bitrate     = 64000
+         * complexity  = 5
+         * signal      = music */
         opus_enc[id] = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_AUDIO, &err);
         if (err != OPUS_OK || opus_enc[id] == NULL) {
           t_print("Opus encoder create failed: %s\n", opus_strerror(err));
@@ -1037,10 +1036,10 @@ static gpointer listen_thread(gpointer arg) {
         }
         break;
       case 3:
-        // application = AUDIO
-        // bitrate     = 96000
-        // complexity  = 5
-        // signal      = music
+        /* application = AUDIO
+         * bitrate     = 96000
+         * complexity  = 5
+         * signal      = music */
         opus_enc[id] = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_AUDIO, &err);
         if (err != OPUS_OK || opus_enc[id] == NULL) {
           t_print("Opus encoder create failed: %s\n", opus_strerror(err));
@@ -1074,11 +1073,11 @@ static gpointer listen_thread(gpointer arg) {
       t_print("%s: 64 kbps AUDIO Compression used.\n", __func__);
       break;
     }
-    //
-    // Open UDP socket. To allow debugging with server and client running
-    // on the same machine, we bind the UDP socket to the listen_port
-    // on the client side, and to (listen_port+1) on the server side.
-    //
+    /*
+     * Open UDP socket. To allow debugging with server and client running
+     * on the same machine, we bind the UDP socket to the listen_port
+     * on the client side, and to (listen_port+1) on the server side.
+     */
     if ((remoteclient.sock_udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
       t_perror("Server: UDP socket");
       continue;
@@ -1095,9 +1094,9 @@ static gpointer listen_thread(gpointer arg) {
       continue;
     }
     remoteclient.address.sin_port = htons(listen_port);
-    //
-    // Receive test packet
-    //
+    /*
+     * Receive test packet
+     */
     rc = recvfrom(remoteclient.sock_udp, s, SHA512_DIGEST_LENGTH, 0,
                   (struct sockaddr *)&remoteclient.address, &addrlen);
     if (rc != SHA512_DIGEST_LENGTH) {
@@ -1112,27 +1111,27 @@ static gpointer listen_thread(gpointer arg) {
       t_print("Server: wrong UDP test packet\n");
       continue;
     }
-    //
-    // Start server udp receiving loop
-    //
+    /*
+     * Start server udp receiving loop
+     */
     remoteclient.running = TRUE;
     udp_thread_id = g_thread_new("server_udp", udp_thread, NULL);
-    //
-    // If the protocol is not running, start it!
-    // A non-running protocol results when a client disconnects.
-    //
+    /*
+     * If the protocol is not running, start it!
+     * A non-running protocol results when a client disconnects.
+     */
     g_idle_add(radio_server_protocol_run, NULL);
-    // Setting this has to be post-poned until HERE, since now
-    // the RX thread starts to send audio data. If we were TXing
-    // when the client successfully connects, go RX.
-    //
+    /* Setting this has to be post-poned until HERE, since now
+     * the RX thread starts to send audio data. If we were TXing
+     * when the client successfully connects, go RX.
+     */
     g_idle_add(ext_radio_set_mox, GINT_TO_POINTER(0));
-    //
-    // In order to be prepeared for varying screen dimensions,
-    // we switch the display to "custom" geometry.
-    // When the server_loop has terminated, we go back to the
-    // current dimension so we must save it.
-    //
+    /*
+     * In order to be prepeared for varying screen dimensions,
+     * we switch the display to "custom" geometry.
+     * When the server_loop has terminated, we go back to the
+     * current dimension so we must save it.
+     */
     int saved_display_width1 = display_width[1];
     int saved_display_height1 = display_height[1];
     int saved_display_size = display_size;
@@ -1149,14 +1148,14 @@ static gpointer listen_thread(gpointer arg) {
       remoteclient.send_rx_spectrum[id] = FALSE;
     }
     remoteclient.send_tx_spectrum = FALSE;
-    //
-    // Send PS and on-display data periodically
-    //
+    /*
+     * Send PS and on-display data periodically
+     */
     remoteclient.timer_id = gdk_threads_add_timeout_full(G_PRIORITY_HIGH_IDLE, 150, send_periodic_data, NULL, NULL);
-    //
-    // We disable "CW handled in Radio" since this makes no sense
-    // for remote operation.
-    //
+    /*
+     * We disable "CW handled in Radio" since this makes no sense
+     * for remote operation.
+     */
     int old_cwi = cw_keyer_internal;
     cw_keyer_internal = 1;
     keyer_update();  // shut down iambic keyer
@@ -1166,13 +1165,13 @@ static gpointer listen_thread(gpointer arg) {
     cw_keyer_internal = old_cwi;
     keyer_update();  // possibly restart iambic keyer
     schedule_transmit_specific();
-    //
-    // If the connection breaks while transmitting, go RX
-    //
+    /*
+     * If the connection breaks while transmitting, go RX
+     */
     g_idle_add(ext_radio_set_mox, GINT_TO_POINTER(0));
-    //
-    // Stop sending periodic data
-    //
+    /*
+     * Stop sending periodic data
+     */
     if (remoteclient.timer_id != 0) {
       g_source_remove(remoteclient.timer_id);
       remoteclient.timer_id = 0;
@@ -1188,10 +1187,10 @@ static gpointer listen_thread(gpointer arg) {
     g_idle_add(ext_radio_reconfigure_screen, NULL);
     while (!radio_reconfigure_screen_done) { usleep(100000); }
   }
-  //
-  // If the server stops and the protocol is halted,
-  // restart it.
-  //
+  /*
+   * If the server stops and the protocol is halted,
+   * restart it.
+   */
   t_print("Terminating %s.\n", __func__);
   g_idle_add(radio_server_protocol_run, NULL);
   return NULL;
@@ -1230,23 +1229,23 @@ int destroy_hpsdr_server(void) {
   return 0;
 }
 
-//
-// Execute a remote command through the GTK idle queue
-// and (possibly) send a response.
-// Because of the response required, we cannot just
-// delegate to actions.c
-//
-// This is executed on the server side only.
-//
-//
+/*
+ * Execute a remote command through the GTK idle queue
+ * and (possibly) send a response.
+ * Because of the response required, we cannot just
+ * delegate to actions.c
+ *
+ * This is executed on the server side only.
+ *
+ */
 static int server_command(gpointer data) {
   HEADER *header = (HEADER *)data;
   int type = from_16(header->data_type);
   switch (type) {
   case INFO_BAND: {
-    //
-    // Band data is sent from the XVTR, ANT, and PA menu on the client side
-    //
+    /*
+     * Band data is sent from the XVTR, ANT, and PA menu on the client side
+     */
     const BAND_DATA *band_data = (BAND_DATA *)data;
     if (band_data->band > BANDS + XVTRS) {
       t_print("%s: WARNING: band data received for b=%d, too large.\n", __func__, band_data->band);
@@ -1270,18 +1269,18 @@ static int server_command(gpointer data) {
     band->frequencyMax = from_64(band_data->frequencyMax);
     band->frequencyLO  = from_64(band_data->frequencyLO);
     band->errorLO  = from_64(band_data->errorLO);
-    //
-    // make some changes effective
-    //
+    /*
+     * make some changes effective
+     */
     radio_apply_band_settings(0, 0);
     radio_calc_drive_level(0);
     schedule_high_priority();
   }
   break;
   case INFO_BANDSTACK: {
-    //
-    // Bandstack data for the XVTR bands are sent back from the XVTR menu on the client side
-    //
+    /*
+     * Bandstack data for the XVTR bands are sent back from the XVTR menu on the client side
+     */
     const BANDSTACK_DATA *bandstack_data = (BANDSTACK_DATA *)data;
     if (bandstack_data->band > BANDS + XVTRS) {
       t_print("%s: WARNING: band data received for b=%d, too large.\n", __func__, bandstack_data->band);
@@ -1464,10 +1463,10 @@ static int server_command(gpointer data) {
     }
     break;
   case CMD_MOX:
-    //
-    // The client sends this to fire/remove MOX.
-    // PTT delays have been taken care of at the client side.
-    //
+    /*
+     * The client sends this to fire/remove MOX.
+     * PTT delays have been taken care of at the client side.
+     */
     radio_set_mox(header->b1);
     g_idle_add(ext_vfo_update, NULL);
     break;
@@ -1497,9 +1496,9 @@ static int server_command(gpointer data) {
     }
     break;
   case CMD_AGC: {
-    //
-    // The client sends AGC parameters
-    //
+    /*
+     * The client sends AGC parameters
+     */
     const AGC_COMMAND *agc_command = (AGC_COMMAND *)data;
     int id = agc_command->id;
     if (id < receivers) {
@@ -1539,10 +1538,10 @@ static int server_command(gpointer data) {
     suppress_popup_sliders++;
     radio_set_adc_attenuation(a, att);
     suppress_popup_sliders--;
-    //
-    // Send the ADC back, so the client's menu shows what the radio ended
-    // up with rather than what it asked for.
-    //
+    /*
+     * Send the ADC back, so the client's menu shows what the radio ended
+     * up with rather than what it asked for.
+     */
     send_adc_data(remoteclient.sock_tcp, a);
   }
   break;
@@ -1623,10 +1622,10 @@ static int server_command(gpointer data) {
     int id = active_receiver->id;
     int b = vfo[id].band;
     vfo_bandstack_changed(new);
-    //
-    // The "old" bandstack may have changed.
-    // The mode, and thus all mode settings, may have changed
-    //
+    /*
+     * The "old" bandstack may have changed.
+     * The mode, and thus all mode settings, may have changed
+     */
     send_bandstack_data(remoteclient.sock_tcp, b, old);
     send_vfo_data(remoteclient.sock_tcp, id);
     send_adc_data(remoteclient.sock_tcp, active_receiver->adc);
@@ -1639,18 +1638,18 @@ static int server_command(gpointer data) {
     int b = header->b2;
     int oldband = vfo[v].band;
     vfo_id_band_changed(v, b);
-    //
-    // Update bandstack data of "old" band
-    //
+    /*
+     * Update bandstack data of "old" band
+     */
     const BAND *band = band_get_band(oldband);
     for (int s = 0; s < band->bandstack->entries; s++) {
       send_bandstack_data(remoteclient.sock_tcp, oldband, s);
     }
-    //
-    // A band change may come with a mode change, and this
-    // then changes a lot of settings. So send all receiver,
-    // transmitter, and VFO data
-    //
+    /*
+     * A band change may come with a mode change, and this
+     * then changes a lot of settings. So send all receiver,
+     * transmitter, and VFO data
+     */
     for (int id = 0; id < RECEIVERS; id++) {
       send_rx_data(remoteclient.sock_tcp, id);
     }
@@ -1669,10 +1668,10 @@ static int server_command(gpointer data) {
       switch (what) {
       case 0:
         profiles_load_rx_profile(receiver[id], num);
-        //
-        // Restoring a profile implies that all sorts of settings
-        // have been changes. So we need to send back much data.
-        //
+        /*
+         * Restoring a profile implies that all sorts of settings
+         * have been changes. So we need to send back much data.
+         */
         send_vfo_data(remoteclient.sock_tcp, id);
         send_rx_data(remoteclient.sock_tcp, id);
         break;
@@ -1690,10 +1689,10 @@ static int server_command(gpointer data) {
       switch (what) {
       case 0:
         profiles_load_tx_profile(transmitter, num);
-        //
-        // Restoring a TX profile implies that all sorts of settings
-        // have been changes. So we need to send back much data.
-        //
+        /*
+         * Restoring a TX profile implies that all sorts of settings
+         * have been changes. So we need to send back much data.
+         */
         send_tx_data(remoteclient.sock_tcp);
         break;
       case 1:
@@ -1723,30 +1722,30 @@ static int server_command(gpointer data) {
     int id = header->b1;
     int m = header->b2;
     vfo_mode_changed(m);
-    //
-    // A change of the mode implies that all sorts of other settings
-    // those "stored with the mode" are changed as well. So we need
-    // to send back VFO, receiver, and transmitter data
-    //
+    /*
+     * A change of the mode implies that all sorts of other settings
+     * those "stored with the mode" are changed as well. So we need
+     * to send back VFO, receiver, and transmitter data
+     */
     send_vfo_data(remoteclient.sock_tcp, id);
     send_rx_data(remoteclient.sock_tcp, id);
     send_tx_data(remoteclient.sock_tcp);
   }
   break;
   case CMD_FILTER_VAR: {
-    //
-    // Update filter edges
-    //
+    /*
+     * Update filter edges
+     */
     int m = header->b1;
     int f = header->b2;
     if (f == filterVar1 || f == filterVar2) {
       filters[m][f].low =  from_16(header->s1);
       filters[m][f].high =  from_16(header->s2);
     }
-    //
-    // Perform a "filter changed" operation  on all receivers
-    // that use THIS filter
-    //
+    /*
+     * Perform a "filter changed" operation  on all receivers
+     * that use THIS filter
+     */
     for (int v = 0; v < receivers; v++) {
       if ((vfo[v].mode == m) && (vfo[v].filter == f)) {
         vfo_id_filter_changed(v, f);
@@ -1759,16 +1758,16 @@ static int server_command(gpointer data) {
   }
   break;
   case CMD_FILTER_SEL: {
-    //
-    // Set the new filter.
-    //
+    /*
+     * Set the new filter.
+     */
     int v = header->b1;
     int f = header->b2;
     vfo_id_filter_changed(v, f);
-    //
-    // AGC line positions have changed
-    // filter edges in receiver(s) may have changed
-    //
+    /*
+     * AGC line positions have changed
+     * filter edges in receiver(s) may have changed
+     */
     for (int id = 0; id < receivers; id++) {
       send_rx_filter_cut(remoteclient.sock_tcp, id);
     }
@@ -2092,10 +2091,10 @@ static int server_command(gpointer data) {
     schedule_transmit_specific();
     schedule_general();
     schedule_high_priority();
-    //
-    // For SoapySDR, the frequency calibration does not become effective
-    // until the frequency is explititly set.
-    //
+    /*
+     * For SoapySDR, the frequency calibration does not become effective
+     * until the frequency is explititly set.
+     */
     if (device == SOAPYSDR_USB_DEVICE) {
 #ifdef SOAPYSDR
       for (int id = 0; id < RECEIVERS; id++) {
@@ -2107,9 +2106,9 @@ static int server_command(gpointer data) {
   }
   break;
   case CMD_RXMENU: {
-    //
-    // Data included here is what is changed in the RX menu
-    //
+    /*
+     * Data included here is what is changed in the RX menu
+     */
     const RXMENU_DATA *command = (RXMENU_DATA *)data;
     int id = command->id;
     adc[id].dither = command->dither;
@@ -2276,10 +2275,10 @@ static int server_command(gpointer data) {
     rx->fft_size = from_32(command->u32);
     rx->nbp_window = from_16(command->header.s1);
     rx_set_fft_params(rx);
-    //
-    // Changing FFT size may change other things as well
-    // (e.g. notch widths), so send back rx data
-    //
+    /*
+     * Changing FFT size may change other things as well
+     * (e.g. notch widths), so send back rx data
+     */
     send_rx_data(remoteclient.sock_tcp, id);
   }
   break;
@@ -2310,9 +2309,9 @@ static int server_command(gpointer data) {
     }
   }
   break;
-  //
-  // This command never goes from the client to the server
-  //
+  /*
+   * This command never goes from the client to the server
+   */
   case CMD_TX_FILTER_CUT:
     if (transmitter != NULL) {
       TRANSMITTER *tx = transmitter;

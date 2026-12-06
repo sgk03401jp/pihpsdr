@@ -1,3 +1,7 @@
+/**
+ * @brief Implementation of the Spectrum Analyzer
+ * @file analyzer.c
+ */
 /*  analyzer.c
 
 This file is part of a program that implements a Spectrum Analyzer
@@ -30,6 +34,11 @@ warren@wpratt.com
 
 DP pdisp[dMAX_DISPLAYS];
 
+/**
+ * @brief Compute the zeroth-order modified Bessel function of the first kind
+ * @param x The input value
+ * @return The computed value
+ */
 double bessi0(double x)
 {
 	double ax,ans;
@@ -49,6 +58,13 @@ double bessi0(double x)
 	return ans;
 }
 
+/**
+ * @brief Create a new window for the Spectrum Analyzer
+ * @param disp The display number
+ * @param type The window type
+ * @param size The window size
+ * @param PiAlpha The PiAlpha value for the Kaiser window
+ */
 void new_window(int disp, int type, int size, double PiAlpha)
 {
 	DP a = pdisp[disp];
@@ -176,7 +192,13 @@ void new_window(int disp, int type, int size, double PiAlpha)
 	// print_window_gain ("windows.txt", type, a->inv_coherent_gain, a->inherent_power_gain);
 }
 
-// spur elimination, REAL input data
+/**
+ * @brief Eliminate spurs from the spectrum analyzer output
+ * @param disp The display number
+ * @param ss The sideband number
+ * @param LO The local oscillator number
+ * @details spur elimination, REAL input data
+ */
 void eliminate(int disp, int ss, int LO)
 {
 	DP a = pdisp[disp];
@@ -211,7 +233,13 @@ void eliminate(int disp, int ss, int LO)
 	a->ss_bins[ss] = k;
 }
 
-// spur elimination, COMPLEX input data
+/**
+ * @brief Eliminate spurs from the spectrum analyzer output (complex input)
+ * @param disp The display number
+ * @param ss The sideband number
+ * @param LO The local oscillator number
+ * @details spur elimination, COMPLEX input data
+ */
 void Celiminate(int disp, int ss, int LO)
 {
 	DP a = pdisp[disp];
@@ -280,6 +308,20 @@ void Celiminate(int disp, int ss, int LO)
 	a->ss_bins[ss] = k;
 }
 
+/**
+ * @brief Perform detection on the input data
+ * @param det_type The type of detector to use
+ * @param m The number of bins
+ * @param num_pixels The number of output pixels
+ * @param pix_per_bin The number of pixels per bin
+ * @param bin_per_pix The number of bins per pixel
+ * @param bins The input buffer containing the spectral data
+ * @param pixels The output buffer for the detected peaks
+ * @param inv_enb The inverse equivalent noise bandwidth
+ * @param fsclipL The lower frequency clip limit
+ * @param fsclipH The upper frequency clip limit
+ * @param det_offset The detection offset
+ */
 void detector (	int det_type,			// detector type
 				int m,					// number of bins
 				int num_pixels,			// number of output pixels
@@ -461,6 +503,26 @@ void detector (	int det_type,			// detector type
 	
 }
 
+
+/**
+ * @brief Perform averaging on the input data
+ * 
+ * @param av_mode averaging mode
+ * @param num_pixels number of pixels
+ * @param avail_frames number of available frames for window averaging
+ * @param num_average number of frames to average within a window
+ * @param av_in_idx in index for av_buff
+ * @param av_out_idx out index for av_buff
+ * @param av_backmult back multiplication factor
+ * @param scale scale factor
+ * @param t_pixels input pixels
+ * @param av_sum averaging sum
+ * @param av_buff averaging buffer
+ * @param cd correction factors
+ * @param norm normalization flag
+ * @param norm_oneHz normalization factor
+ * @param pixels output pixels
+ */
 void avenger (  int av_mode,				// averaging mode
 				int num_pixels,				// number of pixels
 				int* avail_frames,			// number of available frames for window averaging
@@ -553,6 +615,10 @@ void avenger (  int av_mode,				// averaging mode
 			pixels[i] += (dOUTREAL)norm_oneHz;
 }
 
+/**
+ * @brief Stitch together the results from multiple sidebands
+ * @param disp The display number
+ */
 void stitch(int disp)
 {
 	DP a = pdisp[disp];
@@ -600,6 +666,11 @@ void stitch(int disp)
 	}
 }
 
+/** 
+ * @brief Thread function for processing spectral data
+ * @param pargs Pointer to the arguments for the thread
+ * @return The result of the thread execution
+ */
 DWORD WINAPI spectra (void *pargs)
 {
 	int i, j;
@@ -674,8 +745,12 @@ DWORD WINAPI spectra (void *pargs)
 *																										*
 ********************************************************************************************************/
 
-// Call in XCreateAnalyzer(...)
-// This gets initialized for each 'disp' that is set up.
+/** 
+ * @brief Initialize the maximum bin detection functionality
+ * @param disp The display number
+ * @details Call in XCreateAnalyzer(...)
+ * This gets initialized for each 'disp' that is set up.
+ */
 void Init_DetectMaxBin(int disp)
 {
 	DP a = pdisp[disp];
@@ -694,14 +769,23 @@ void Init_DetectMaxBin(int disp)
 	a->dmb_max_dB = -400.0;
 }
 
-// Call in DestroyAnalyzer(...)
+/** 
+ * @brief Destroy the maximum bin detection functionality
+ * @param disp The display number
+ * @details Call in DestroyAnalyzer(...)
+ */
 void Destroy_DetectMaxBin(int disp)
 {
 	DP a = pdisp[disp];
 	DeleteCriticalSection(&a->cs_dmb);
 }
 
-// Called from SetupDetectMaxBin(...) AND anytime 'size' changes, e.g., in SetAnalyzer(...)
+/** 
+ * @brief Calculate the maximum bin detection parameters
+ * @param disp The display number
+ * @param size The size of the FFT
+ * @etails Called from SetupDetectMaxBin(...) AND anytime 'size' changes, e.g., in SetAnalyzer(...)
+ */
 void calc_dmb(int disp, int size)
 {
 	DP a = pdisp[disp];
@@ -762,6 +846,23 @@ void calc_dmb(int disp, int size)
 //				to which DDC is tuned.  Example, LSB:  '-300.0'.
 // tau:			Metering time constant in seconds.  E.g., '0.5'.
 // frame_rate:	Display frame_rate currently in use.  E.g., '60'.
+
+
+/** @brief Set up the maximum bin detection functionality
+ * @param run Set to '1' if this is being used; cycles can be saved by setting to
+ *            '0' if this is not currently in use.
+ * @param disp Display identifier number.
+ * @param ss Set to '0' for Thetis use.
+ * @param LO Set to '0' for Thetis use.
+ * @param rate Sample_rate of display data, e.g., '192000.0'.
+ * @param fLow Lowest frequency of frequency range to evaluate, referenced to center_frequency
+ *             to which DDC is tuned.  For example, for LSB, not using CTUN, this might be
+ *             '-3000.0'.
+ * @param fHigh Highest frequency of frequency range to evaluate, referenced to center_frequency
+ *              to which DDC is tuned.  Example, LSB:  '-300.0'.
+ * @param tau Metering time constant in seconds.  E.g., '0.5'.
+ * @param frame_rate Display frame_rate currently in use.  E.g., '60'.
+ */
 PORT
 void SetupDetectMaxBin(int run, int disp, int ss, int LO, double rate,
 	double fLow, double fHigh, double tau, int frame_rate)
@@ -782,7 +883,13 @@ void SetupDetectMaxBin(int run, int disp, int ss, int LO, double rate,
 	calc_dmb(a->dmb_disp, a->size);
 }
 
-// Call this function in 'Cspectra(...)', after the FFT.
+/** 
+ * @brief Detect the maximum bin within a frequency range
+ * @param disp Display identifier number.
+ * @param ss Set to '0' for Thetis use.
+ * @param LO Set to '0' for Thetis use.
+ * @details Call this function in 'Cspectra(...)', after the FFT.
+ */
 void DetectMaxBin(int disp, int ss, int LO)
 {
 	DP a = pdisp[disp];
@@ -815,8 +922,13 @@ void DetectMaxBin(int disp, int ss, int LO)
 	}
 }
 
-// Call from console, for each 'disp' for which this function is desired.
-// Always returns the value from the most recent display frame.
+/** 
+ * @brief Get the maximum bin detection value
+ * @param disp Display identifier number.
+ * @return The maximum bin detection value.
+ * @details Call from console, for each 'disp' for which this function is desired.
+ * Always returns the value from the most recent display frame.
+ */
 PORT
 double GetDetectMaxBin(int disp)
 {
@@ -834,6 +946,11 @@ double GetDetectMaxBin(int disp)
 *																										*
 ********************************************************************************************************/
 
+/** 
+ * @brief Main thread function for processing spectra
+ * @param pargs Pointer to thread arguments.
+ * @return Thread exit code.
+ */
 DWORD WINAPI Cspectra (void *pargs)
 {
 	int i, j;
@@ -917,6 +1034,14 @@ DWORD WINAPI Cspectra (void *pargs)
 	return 1;
 }
 
+/** 
+ * @brief Interpolate the spectrum values
+ * @param disp Display identifier number.
+ * @param set Set to '0' for Thetis use.
+ * @param fmin Minimum frequency.
+ * @param fmax Maximum frequency.
+ * @param num_pixels Number of pixels to interpolate.
+ */
 void interpolate(int disp, int set, double fmin, double fmax, int num_pixels)
 {
 	DP a = pdisp[disp];
@@ -971,6 +1096,16 @@ void interpolate(int disp, int set, double fmin, double fmax, int num_pixels)
 	return;
 }
 
+/** 
+ * @brief Build interpolant coefficients for spectrum interpolation
+ * @param disp Display identifier number.
+ * @param set Set to '0' for Thetis use.
+ * @param n Number of data points.
+ * @param m Number of spectral lines.
+ * @param x Array of frequency values.
+ * @param y Array of spectrum values.
+ * @return 0 on success, -1 on failure.
+ */
 int build_interpolants(int disp, int set, int n, int m, double *x, double (*y)[dMAX_M])
 {
 	DP a = pdisp[disp];
@@ -1055,12 +1190,17 @@ int build_interpolants(int disp, int set, int n, int m, double *x, double (*y)[d
     return 0;
 }
 
-// The work items that sendbuf() queues.  Each runs spectra() or Cspectra() with
-// flush-to-zero on, so denormal results become zero (see wdsp_platform.h).  [A work
-// item runs on a thread that belongs to the system's thread pool, not to WDSP, so it
-// turns the mode off again afterwards if it was off before, and leaves the thread as
-// it found it.  Doing it here, rather than in spectra() and Cspectra(), covers their
-// early returns.]
+/** 
+ * @brief Thread function for processing spectra
+ * @param pargs Pointer to thread arguments.
+ * @return Thread exit code.
+ * @details The work items that sendbuf() queues.  Each runs spectra() or Cspectra() with
+ * flush-to-zero on, so denormal results become zero (see wdsp_platform.h).  [A work
+ * item runs on a thread that belongs to the system's thread pool, not to WDSP, so it
+ * turns the mode off again afterwards if it was off before, and leaves the thread as
+ * it found it.  Doing it here, rather than in spectra() and Cspectra(), covers their
+ * early returns.]
+ */
 static DWORD WINAPI spectra_item (void *pargs)
 {
   int was_on = flush_to_zero_on ();
@@ -1069,6 +1209,17 @@ static DWORD WINAPI spectra_item (void *pargs)
   return rtn;
 }
 
+/** 
+ * @brief Thread function for processing Cspectra
+ * @param pargs Pointer to thread arguments.
+ * @return Thread exit code.
+ * @details The work items that sendbuf() queues.  Each runs spectra() or Cspectra() with
+ * flush-to-zero on, so denormal results become zero (see wdsp_platform.h).  [A work
+ * item runs on a thread that belongs to the system's thread pool, not to WDSP, so it
+ * turns the mode off again afterwards if it was off before, and leaves the thread as
+ * it found it.  Doing it here, rather than in spectra() and Cspectra(), covers their
+ * early returns.]
+ */
 static DWORD WINAPI Cspectra_item (void *pargs)
 {
   int was_on = flush_to_zero_on ();
@@ -1077,6 +1228,11 @@ static DWORD WINAPI Cspectra_item (void *pargs)
   return rtn;
 }
 
+/** 
+ * @brief Send buffer function for processing spectra
+ * @param arg Pointer to argument.
+ * @return None.
+ */
 void __cdecl sendbuf(void *arg)
 {
 	DP a = pdisp[(int)(uintptr_t)arg];
@@ -1112,6 +1268,11 @@ void __cdecl sendbuf(void *arg)
 	_endthread();
 }
 
+/** 
+ * @brief Calculate bandwidth normalization
+ * @param a Pointer to display parameters.
+ * @return None.
+ */
 void CalcBandwidthNormalization (DP a)
 {
 	double bin_width;
@@ -1119,6 +1280,11 @@ void CalcBandwidthNormalization (DP a)
 	a->norm_oneHz = 10.0 * mlog10 (1.0 / bin_width);
 }
 
+/** 
+ * @brief Reset pixel buffers
+ * @param disp Display identifier.
+ * @return None.
+ */
 PORT
 void ResetPixelBuffers(int disp)
 {
@@ -1191,6 +1357,12 @@ void ResetPixelBuffers(int disp)
 	LeaveCriticalSection(&a->SetAnalyzerSection);
 }
 
+/** @brief Set the analyzer parameters for a display
+ *  @param disp Display identifier
+ *  @param n_pixout Pixel output identifier
+ *  @param n_fft Number of LO frequencies = number of ffts used in elimination
+ *  @return None
+ */
 PORT
 void SetAnalyzer (	int disp,			// display identifier
 					int n_pixout,		// pixel output identifier
@@ -1447,6 +1619,10 @@ void XCreateAnalyzer(	int disp,
 	*success = 0;
 }
 
+/** @brief Destroy an analyzer instance
+ *  @param disp Display identifier
+ *  @return None
+ */
 PORT
 void DestroyAnalyzer(int disp)
 {
@@ -1538,6 +1714,13 @@ void DestroyAnalyzer(int disp)
 	_aligned_free (a);
 }
 
+/** @brief Get pixel values from the analyzer
+ *  @param disp Display identifier
+ *  @param pixout Pixel output identifier
+ *  @param pix Pointer to pixel buffer
+ *  @param flag Pointer to flag indicating availability of new pixel values
+ *  @return None
+ */
 PORT
 void GetPixels	(	int disp,
 					int pixout,
@@ -1560,6 +1743,13 @@ void GetPixels	(	int disp,
 		*flag = 0;
 }
 
+/** @brief Snap spectrum function
+ *  @param disp Display identifier
+ *  @param ss Spectrum identifier
+ *  @param LO LO identifier
+ *  @param snap_buff Pointer to snapshot buffer
+ *  @return None
+ */
 PORT
 void SnapSpectrum(	int disp,
 					int ss,
@@ -1572,6 +1762,15 @@ void SnapSpectrum(	int disp,
 	WaitForSingleObject(a->hSnapEvent[ss][LO], INFINITE);
 }
 
+/** @brief Snap spectrum function with timeout
+ *  @param disp Display identifier
+ *  @param ss Spectrum identifier
+ *  @param LO LO identifier
+ *  @param snap_buff Pointer to snapshot buffer
+ *  @param timeout Timeout value
+ *  @param flag Pointer to flag indicating success of the operation
+ *  @return None
+ */
 PORT
 void SnapSpectrumTimeout(	int disp,
 							int ss,
@@ -1593,6 +1792,11 @@ void SnapSpectrumTimeout(	int disp,
 	}
 }
 
+/** @brief Compare calibration points
+ *  @param a Pointer to first calibration point
+ *  @param b Pointer to second calibration point
+ *  @return Integer indicating comparison result
+ */
 int calcompare (const void * a, const void * b)
 {
 	if (*(double*)a < *(double*)b)
@@ -1603,6 +1807,13 @@ int calcompare (const void * a, const void * b)
 		return 1;
 }
 
+/** @brief Set calibration data
+ *  @param disp Display identifier
+ *  @param set_num Calibration set identifier
+ *  @param n_points Number of calibration points
+ *  @param cal Pointer to calibration table
+ *  @return None
+ */
 PORT
 void SetCalibration (	int disp,
 						int set_num,				//identifier for this calibration data set
@@ -1635,6 +1846,14 @@ void SetCalibration (	int disp,
 	a->cal_changed = 1;
 }
 
+/** @brief Open a buffer for sample data
+ *  @param disp Display identifier
+ *  @param ss Spectrum identifier
+ *  @param LO LO identifier
+ *  @param Ipointer Pointer to I sample buffer
+ *  @param Qpointer Pointer to Q sample buffer
+ *  @return None
+ */
 PORT
 void OpenBuffer(int disp, int ss, int LO, void **Ipointer, void **Qpointer)
 {
@@ -1645,6 +1864,12 @@ void OpenBuffer(int disp, int ss, int LO, void **Ipointer, void **Qpointer)
 	LeaveCriticalSection(&a->SetAnalyzerSection);
 }
 
+/** @brief Close a buffer for sample data
+ *  @param disp Display identifier
+ *  @param ss Spectrum identifier
+ *  @param LO LO identifier
+ *  @return None
+ */
 PORT
 void CloseBuffer(int disp, int ss, int LO)
 {
@@ -1674,6 +1899,15 @@ void CloseBuffer(int disp, int ss, int LO)
 		LeaveCriticalSection(&a->SetAnalyzerSection);
 }
 
+/** 
+ * @brief Process spectrum data
+ * @param disp Display identifier
+ * @param ss Spectrum identifier
+ * @param LO LO identifier
+ * @param pI Pointer to I sample buffer
+ * @param pQ Pointer to Q sample buffer
+ * @return None
+ */
 PORT
 void Spectrum(int disp, int ss, int LO, dINREAL* pI, dINREAL* pQ)
 {
@@ -1713,6 +1947,15 @@ void Spectrum(int disp, int ss, int LO, dINREAL* pI, dINREAL* pQ)
 		LeaveCriticalSection(&a->SetAnalyzerSection);
 }
 
+/** 
+ * @brief Process spectrum data (alternative implementation)
+ * @param run Run flag
+ * @param disp Display identifier
+ * @param ss Spectrum identifier
+ * @param LO LO identifier
+ * @param pbuff Pointer to sample buffer
+ * @return None
+ */
 PORT
 void Spectrum2(int run, int disp, int ss, int LO, dINREAL* pbuff)
 {
@@ -1759,6 +2002,15 @@ void Spectrum2(int run, int disp, int ss, int LO, dINREAL* pbuff)
 	}
 }
 
+/** 
+ * @brief Process spectrum data (alternative implementation)
+ * @param run Run flag
+ * @param disp Display identifier
+ * @param ss Spectrum identifier
+ * @param LO LO identifier
+ * @param pbuff Pointer to sample buffer
+ * @return None
+ */
 PORT
 void Spectrum0(int run, int disp, int ss, int LO, double* pbuff)
 {
@@ -1805,6 +2057,12 @@ void Spectrum0(int run, int disp, int ss, int LO, double* pbuff)
 	}
 }
 
+/** @brief Set the detector mode for a display pixel
+ *  @param disp Display identifier
+ *  @param pixout Pixel identifier
+ *  @param mode Detector mode
+ *  @return None
+ */
 PORT
 void SetDisplayDetectorMode (int disp, int pixout, int mode)
 {
@@ -1817,6 +2075,12 @@ void SetDisplayDetectorMode (int disp, int pixout, int mode)
 	}
 }
 
+/** @brief Set the average mode for a display pixel
+ *  @param disp Display identifier
+ *  @param pixout Pixel identifier
+ *  @param mode Average mode
+ *  @return None
+ */
 PORT
 void SetDisplayAverageMode (int disp, int pixout, int mode)
 {
@@ -1849,6 +2113,12 @@ void SetDisplayAverageMode (int disp, int pixout, int mode)
 	}
 }
 
+/** @brief Set the number of averages for a display pixel
+ *  @param disp Display identifier
+ *  @param pixout Pixel identifier
+ *  @param num Number of averages
+ *  @return None
+ */
 PORT
 void SetDisplayNumAverage (int disp, int pixout, int num)
 {
@@ -1864,6 +2134,12 @@ void SetDisplayNumAverage (int disp, int pixout, int num)
 	}
 }
 
+/** @brief Set the average background multiplier for a display pixel
+ *  @param disp Display identifier
+ *  @param pixout Pixel identifier
+ *  @param mult Average background multiplier
+ *  @return None
+ */
 PORT
 void SetDisplayAvBackmult (int disp, int pixout, double mult)
 {
@@ -1876,6 +2152,11 @@ void SetDisplayAvBackmult (int disp, int pixout, double mult)
 	}
 }
 
+/** @brief Set the sample rate for a display
+ *  @param disp Display identifier
+ *  @param rate Sample rate
+ *  @return None
+ */
 PORT
 void SetDisplaySampleRate (int disp, int rate)
 {
@@ -1889,6 +2170,12 @@ void SetDisplaySampleRate (int disp, int rate)
 	}
 }
 
+/** @brief Set the normalization flag for a display pixel
+ *  @param disp Display identifier
+ *  @param pixout Pixel identifier
+ *  @param norm Normalization flag
+ *  @return None
+ */
 PORT
 void SetDisplayNormOneHz (int disp, int pixout, int norm)
 {
@@ -1901,6 +2188,10 @@ void SetDisplayNormOneHz (int disp, int pixout, int norm)
 	}
 }
 
+/** @brief Get the ENB for a display
+ *  @param disp Display identifier
+ *  @return ENB value
+ */
 PORT
 double GetDisplayENB (int disp)
 {

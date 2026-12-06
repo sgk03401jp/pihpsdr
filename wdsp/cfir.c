@@ -28,6 +28,9 @@ warren@pratt.one
 
 #include "firmin.h"
 
+/** @brief Structure for storing CFIR impulse response data
+ * @details This structure holds the necessary data for calculating and storing the impulse response of the CFIR filter.
+ */
 typedef struct _cfirimp
 {
 	int nc;
@@ -38,6 +41,9 @@ typedef struct _cfirimp
 	FSAMP pfsamp;
 } cfirimp, * CFIRIMP;
 
+/** @brief Structure for storing CFIR filter data
+ * @details This structure holds the necessary data for operating the CFIR filter.
+ */
 typedef struct _cfir
 {
 	int run;
@@ -60,6 +66,21 @@ typedef struct _cfir
 	FIRCORE p;
 } cfir, * CFIR;
 
+/** @brief Calculate the impulse response for the CFIR filter
+ * @param a The CFIR impulse response structure
+ * @param N The number of samples
+ * @param DD The differential delay
+ * @param R The interpolation factor
+ * @param Pairs The number of comb-integrator pairs
+ * @param runrate The run rate
+ * @param cicrate The CIC rate
+ * @param cutoff The cutoff frequency
+ * @param xtype The transition type
+ * @param xbw The transition width
+ * @param rtype The rationality type
+ * @param scale The scale factor
+ * @param wintype The window type
+ */
 void cfir_impulse(CFIRIMP a, int N, int DD, int R, int Pairs, double runrate, double cicrate,
 	double cutoff, int xtype, double xbw, int rtype, double scale, int wintype);
 
@@ -75,6 +96,10 @@ CFIRIMP build_cfir_impulse(int nc, int wintype)
 	return s;
 }
 
+/** @brief Teardown the CFIR impulse response structure
+ * @param s The CFIR impulse response structure
+ * @details Frees the memory allocated for the CFIR impulse response structure.
+ */
 void teardown_cfir_impulse(CFIRIMP s)
 {
 	destroy_fsamp(s->pfsamp);
@@ -84,6 +109,10 @@ void teardown_cfir_impulse(CFIRIMP s)
 	_aligned_free(s);
 }
 
+/** @brief Calculate the CFIR filter coefficients
+ * @param a The CFIR filter structure
+ * @details Calculates the filter coefficients for the CFIR filter.
+ */
 void calc_cfir (CFIR a)
 {
 	a->pcfirimp = build_cfir_impulse(a->nc, a->wintype);
@@ -93,12 +122,34 @@ void calc_cfir (CFIR a)
 	a->p = create_fircore (a->size, a->in, a->out, a->nc, a->mp, 16, a->pcfirimp->impulse);
 }
 
+/** @brief Deinitialize the CFIR filter
+ * @param a The CFIR filter structure
+ * @details Deinitializes the CFIR filter and frees allocated memory.
+ */
 void decalc_cfir (CFIR a)
 {
 	destroy_fircore (a->p);
 	teardown_cfir_impulse(a->pcfirimp);
 }
 
+/** @brief Create a new CFIR filter
+ * @param run The run flag
+ * @param size The size of the filter
+ * @param nc The number of coefficients
+ * @param mp The minimum phase flag
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param runrate The run rate
+ * @param cicrate The CIC rate
+ * @param DD The differential delay
+ * @param R The interpolation factor
+ * @param Pairs The number of comb-integrator pairs
+ * @param cutoff The cutoff frequency
+ * @param xtype The transition type
+ * @param xbw The transition width
+ * @param wintype The window type
+ * @details Creates a new CFIR filter with the specified parameters.
+ */
 CFIR create_cfir (int run, int size, int nc, int mp, double* in, double* out, int runrate, int cicrate,
 	int DD, int R, int Pairs, double cutoff, int xtype, double xbw, int wintype)
 //	run:  0 - no action; 1 - operate
@@ -135,17 +186,29 @@ CFIR create_cfir (int run, int size, int nc, int mp, double* in, double* out, in
 	return a;
 }
 
+/** @brief Destroy the CFIR filter
+ * @param a The CFIR filter structure
+ * @details Destroys the CFIR filter and frees allocated memory.
+ */
 void destroy_cfir (CFIR a)
 {
 	decalc_cfir (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush the CFIR filter
+ * @param a The CFIR filter structure
+ * @details Flushes the CFIR filter and clears its internal state.
+ */
 void flush_cfir (CFIR a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Execute the CFIR filter
+ * @param a The CFIR filter structure
+ * @details Executes the CFIR filter on the input data.
+ */
 void xcfir (CFIR a)
 {
 	if (a->run)
@@ -154,6 +217,12 @@ void xcfir (CFIR a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the CFIR filter
+ * @param a The CFIR filter structure
+ * @param in The input buffer
+ * @param out The output buffer
+ * @details Sets the input and output buffers for the CFIR filter.
+ */
 void setBuffers_cfir (CFIR a, double* in, double* out)
 {
 	decalc_cfir (a);
@@ -162,6 +231,11 @@ void setBuffers_cfir (CFIR a, double* in, double* out)
 	calc_cfir (a);
 }
 
+/** @brief Set the samplerate for the CFIR filter
+ * @param a The CFIR filter structure
+ * @param rate The samplerate
+ * @details Sets the samplerate for the CFIR filter.
+ */
 void setSamplerate_cfir (CFIR a, int rate)
 {
 	decalc_cfir (a);
@@ -169,6 +243,11 @@ void setSamplerate_cfir (CFIR a, int rate)
 	calc_cfir (a);
 }
 
+/** @brief Set the size of the CFIR filter
+ * @param a The CFIR filter structure
+ * @param size The size of the filter
+ * @details Sets the size of the CFIR filter.
+ */
 void setSize_cfir (CFIR a, int size)
 {
 	decalc_cfir (a);
@@ -176,6 +255,11 @@ void setSize_cfir (CFIR a, int size)
 	calc_cfir (a);
 }
 
+/** @brief Set the output rate for the CFIR filter
+ * @param a The CFIR filter structure
+ * @param rate The output rate
+ * @details Sets the output rate for the CFIR filter.
+ */
 void setOutRate_cfir (CFIR a, int rate)
 {
 	decalc_cfir (a);
@@ -183,6 +267,22 @@ void setOutRate_cfir (CFIR a, int rate)
 	calc_cfir (a);
 }
 
+/** @brief Calculate the impulse response for the CFIR filter
+ * @param a The CFIR filter structure
+ * @param N The number of impulse response samples
+ * @param DD The differential delay used in the CIC filter
+ * @param R The interpolation / decimation factor of the CIC
+ * @param Pairs The number of comb-integrator pairs in the CIC
+ * @param runrate The sample rate at which this filter is to run
+ * @param cicrate The sample rate at interface to CIC
+ * @param cutoff The cutoff frequency
+ * @param xtype The transition type
+ * @param xbw The transition width
+ * @param rtype The result type
+ * @param scale The scale factor
+ * @param wintype The window type
+ * @details Calculates the impulse response for the CFIR filter.
+ */
 void cfir_impulse (CFIRIMP a, int N, int DD, int R, int Pairs, double runrate, double cicrate,
 	double cutoff, int xtype, double xbw, int rtype, double scale, int wintype)
 {
@@ -284,6 +384,11 @@ void cfir_impulse (CFIRIMP a, int N, int DD, int R, int Pairs, double runrate, d
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run flag for the TXA CFIR filter
+ * @param channel The channel number
+ * @param run The run flag
+ * @details Sets the run flag for the TXA CFIR filter.
+ */
 PORT
 void SetTXACFIRRun (int channel, int run)
 {
@@ -292,6 +397,11 @@ void SetTXACFIRRun (int channel, int run)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the number of coefficients for the TXA CFIR filter
+ * @param channel The channel number
+ * @param nc The number of coefficients
+ * @details Sets the number of coefficients for the TXA CFIR filter.
+ */
 PORT
 void SetTXACFIRNC(int channel, int nc)
 {
@@ -308,6 +418,18 @@ void SetTXACFIRNC(int channel, int nc)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
+/** @brief Set the curve for the TXA CFIR filter
+ * @param channel The channel number
+ * @param DD The differential delay used in the CIC filter
+ * @param R The interpolation / decimation factor of the CIC
+ * @param Pairs The number of comb-integrator pairs in the CIC
+ * @param runrate The sample rate at which this filter is to run
+ * @param cicrate The sample rate at interface to CIC
+ * @param cutoff The cutoff frequency
+ * @param xtype The transition type
+ * @param xbw The transition bandwidth
+ * @details Sets the curve for the TXA CFIR filter.
+ */
 PORT
 void SetTXACFIRCurve(int channel, int DD, int R, int Pairs, int runrate, int cicrate,
 	double cutoff, int xtype, double xbw)

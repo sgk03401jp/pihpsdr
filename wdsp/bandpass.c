@@ -1,3 +1,5 @@
+/** @brief Create an Overlap-Save Bandpass (BPS) instance
+ */
 /*  bandpass.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -32,6 +34,9 @@ warren@wpratt.com
 *																										*
 ********************************************************************************************************/
 
+/** @brief Calculate the coefficients for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void calc_bps (BPS a)
 {
 	double* impulse;
@@ -44,6 +49,9 @@ void calc_bps (BPS a)
 	_aligned_free(impulse);
 }
 
+/** @brief Deinitialize the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void decalc_bps (BPS a)
 {
 	fftw_destroy_plan(a->CRev);
@@ -53,6 +61,19 @@ void decalc_bps (BPS a)
 	_aligned_free(a->infilt);
 }
 
+/** @brief Create an Overlap-Save Bandpass (BPS) instance
+ * @param run The run state
+ * @param position The position
+ * @param size The size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ * @param samplerate The sample rate
+ * @param wintype The window type
+ * @param gain The gain
+ * @return The BPS instance
+ */
 BPS create_bps (int run, int position, int size, double* in, double* out,
 	double f_low, double f_high, int samplerate, int wintype, double gain)
 {
@@ -71,17 +92,27 @@ BPS create_bps (int run, int position, int size, double* in, double* out,
 	return a;
 }
 
+/** @brief Destroy an Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void destroy_bps (BPS a)
 {
 	decalc_bps (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void flush_bps (BPS a)
 {
 	memset (a->infilt, 0, 2 * a->size * sizeof (complex));
 }
 
+/** @brief Process the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param pos The position
+ */
 void xbps (BPS a, int pos)
 {
 	int i;
@@ -104,6 +135,11 @@ void xbps (BPS a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_bps (BPS a, double* in, double* out)
 {
 	decalc_bps (a);
@@ -112,6 +148,10 @@ void setBuffers_bps (BPS a, double* in, double* out)
 	calc_bps (a);
 }
 
+/** @brief Set the sample rate for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param rate The sample rate
+ */
 void setSamplerate_bps (BPS a, int rate)
 {
 	decalc_bps (a);
@@ -119,6 +159,10 @@ void setSamplerate_bps (BPS a, int rate)
 	calc_bps (a);
 }
 
+/** @brief Set the size for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param size The size
+ */
 void setSize_bps (BPS a, int size)
 {
 	decalc_bps (a);
@@ -126,6 +170,11 @@ void setSize_bps (BPS a, int size)
 	calc_bps (a);
 }
 
+/** @brief Set the frequencies for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ */
 void setFreqs_bps (BPS a, double f_low, double f_high)
 {
 	decalc_bps (a);
@@ -281,6 +330,21 @@ void SetTXABPSWindow (int channel, int wintype)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create an Overlap-Save Bandpass (BPS) instance
+ * @param run The run state
+ * @param position The position
+ * @param size The size
+ * @param nc The number of channels
+ * @param mp The number of taps
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ * @param samplerate The sample rate
+ * @param wintype The window type
+ * @param gain The gain
+ * @return The BPS instance
+ */
 BANDPASS create_bandpass (int run, int position, int size, int nc, int mp, double* in, double* out,
 	double f_low, double f_high, int samplerate, int wintype, double gain)
 {
@@ -305,17 +369,27 @@ BANDPASS create_bandpass (int run, int position, int size, int nc, int mp, doubl
 	return a;
 }
 
+/** @brief Destroy an Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void destroy_bandpass (BANDPASS a)
 {
 	destroy_fircore (a->p);
 	_aligned_free (a);
 }
 
+/** @brief Flush the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ */
 void flush_bandpass (BANDPASS a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Process the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param pos The position
+ */
 void xbandpass (BANDPASS a, int pos)
 {
 	if (a->run && a->position == pos)
@@ -324,6 +398,11 @@ void xbandpass (BANDPASS a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_bandpass (BANDPASS a, double* in, double* out)
 {
 	a->in = in;
@@ -331,6 +410,10 @@ void setBuffers_bandpass (BANDPASS a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Set the sample rate for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param rate The sample rate
+ */
 void setSamplerate_bandpass (BANDPASS a, int rate)
 {
 	double* impulse;
@@ -340,6 +423,10 @@ void setSamplerate_bandpass (BANDPASS a, int rate)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the size for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param size The size
+ */
 void setSize_bandpass (BANDPASS a, int size)
 {
 	// NOTE:  'size' must be <= 'nc'
@@ -352,6 +439,11 @@ void setSize_bandpass (BANDPASS a, int size)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the gain for the Overlap-Save Bandpass (BPS) instance
+ * @param a The BPS instance
+ * @param gain The gain
+ * @param update The update flag
+ */
 void setGain_bandpass (BANDPASS a, double gain, int update)
 {
 	double* impulse;
@@ -361,6 +453,12 @@ void setGain_bandpass (BANDPASS a, double gain, int update)
 	_aligned_free (impulse);
 }
 
+/** @brief Calculate the bandpass filter coefficients
+ * @param a The BPS instance
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ * @param gain The gain
+ */
 void CalcBandpassFilter (BANDPASS a, double f_low, double f_high, double gain)
 {
 	double* impulse;
@@ -381,6 +479,10 @@ void CalcBandpassFilter (BANDPASS a, double f_low, double f_high, double gain)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run state for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT
 void SetRXABandpassRun (int channel, int run)
 {
@@ -389,6 +491,11 @@ void SetRXABandpassRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the frequencies for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param f_low The low frequency
+ * @param f_high The high frequency
+ */
 PORT
 void SetRXABandpassFreqs (int channel, double f_low, double f_high)
 {
@@ -408,6 +515,10 @@ void SetRXABandpassFreqs (int channel, double f_low, double f_high)
 	}
 }
 
+/** @brief Set the window type for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param wintype The window type
+ */
 PORT
 void SetRXABandpassWindow (int channel, int wintype)
 {
@@ -426,6 +537,10 @@ void SetRXABandpassWindow (int channel, int wintype)
 	}
 }
 
+/** @brief Set the number of coefficients for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param nc The number of coefficients
+ */
 PORT
 void SetRXABandpassNC (int channel, int nc)
 {
@@ -444,6 +559,10 @@ void SetRXABandpassNC (int channel, int nc)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the multiplicity for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param mp The multiplicity
+ */
 PORT
 void SetRXABandpassMP (int channel, int mp)
 {
@@ -462,6 +581,10 @@ void SetRXABandpassMP (int channel, int mp)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run state for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT
 void SetTXABandpassRun (int channel, int run)
 {
@@ -504,6 +627,11 @@ void SetTXABandpassRun (int channel, int run)
 //	}
 //}
 
+
+/** @brief Set the window type for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param wintype The window type
+ */
 PORT
 void SetTXABandpassWindow (int channel, int wintype)
 {
@@ -535,6 +663,10 @@ void SetTXABandpassWindow (int channel, int wintype)
 	}
 }
 
+/** @brief Set the number of coefficients for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param nc The number of coefficients
+ */
 PORT
 void SetTXABandpassNC (int channel, int nc)
 {
@@ -569,6 +701,10 @@ void SetTXABandpassNC (int channel, int nc)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the multiplicity for the Overlap-Save Bandpass (BPS) instance
+ * @param channel The channel number
+ * @param mp The multiplicity
+ */
 PORT
 void SetTXABandpassMP (int channel, int mp)
 {

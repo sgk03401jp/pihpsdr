@@ -43,9 +43,9 @@ static GtkWidget *tx_att_spin;
 static GtkWidget *tt_btn;
 static GtkWidget *txnoise_btn;
 
-//
-// Todo: create buttons to change PS 2.0 values
-//
+/* 
+ * @todo: create buttons to change PS 2.0 values
+ */
 
 static int running = 0;
 static guint info_timer = 0;

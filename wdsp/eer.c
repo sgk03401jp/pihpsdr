@@ -26,6 +26,23 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Create a eer object   
+ * 
+ * @param run 
+ * @param size 
+ * @param in 
+ * @param out 
+ * @param outM 
+ * @param rate 
+ * @param mgain 
+ * @param pgain 
+ * @param rundelays 
+ * @param mdelay 
+ * @param pdelay 
+ * @param amiq 
+ * @return PORT 
+ */
 PORT
 EER create_eer (int run, int size, double* in, double* out, double* outM, int rate, double mgain, double pgain, int rundelays, double mdelay, double pdelay, int amiq)
 {
@@ -60,12 +77,16 @@ EER create_eer (int run, int size, double* in, double* out, double* outM, int ra
 		a->pdelay);									// delay
 	InitializeCriticalSectionAndSpinCount(&a->cs_update, 2500);
 
-	a->legacy  = (double *) malloc0 (2048 * sizeof (complex));														/////////////// legacy interface - remove
-	a->legacyM = (double *) malloc0 (2048 * sizeof (complex));														/////////////// legacy interface - remove
+	a->legacy  = (double *) malloc0 (2048 * sizeof (complex));														///* legacy interface - remove */
+	a->legacyM = (double *) malloc0 (2048 * sizeof (complex));														///* legacy interface - remove */
 
 	return a;
 }
 
+/** @brief Destroy an eer object
+ * @param a The eer object
+ * @details Destroys the specified eer object.
+ */
 PORT
 void destroy_eer (EER a)
 {
@@ -75,6 +96,10 @@ void destroy_eer (EER a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the eer object
+ * @param a The eer object
+ * @details Flushes the specified eer object.
+ */
 PORT
 void flush_eer (EER a)
 {
@@ -82,6 +107,10 @@ void flush_eer (EER a)
 	flush_delay (a->pdel);
 }
 
+/** @brief Execute the eer object
+ * @param a The eer object
+ * @details Executes the specified eer object.
+ */
 PORT
 void xeer (EER a)
 {
@@ -130,25 +159,50 @@ void xeer (EER a)
 #define MAX_EXT_EERS	(2)							// maximum number of EERs called from outside wdsp
 __declspec (align (16)) EER peer[MAX_EXT_EERS];		// array of pointers for EERs used EXTERNAL to wdsp
 
-
+/** @brief Create an EER object for external use
+ * @param id The ID of the EER object
+ * @param run The run status
+ * @param size The size of the EER object
+ * @param rate The sampling rate
+ * @param mgain The magnitude gain
+ * @param pgain The phase gain
+ * @param rundelays The run status for delays
+ * @param mdelay The delay for magnitude
+ * @param pdelay The delay for phase
+ * @param amiq The AM/IQ mode
+ * @details Creates an EER object for external use.
+ */
 PORT
 void create_eerEXT (int id, int run, int size, int rate, double mgain, double pgain, int rundelays, double mdelay, double pdelay, int amiq)
 {
 	peer[id] = create_eer (run, size, 0, 0, 0, rate, mgain, pgain, rundelays, mdelay, pdelay, amiq);
 }
 
+/** @brief Destroy an EER object for external use
+ * @param id The ID of the EER object
+ * @details Destroys the specified EER object for external use.
+ */
 PORT
 void destroy_eerEXT (int id)
 {
 	destroy_eer (peer[id]);
 }
 
+/** @brief Flush an EER object for external use
+ * @param id The ID of the EER object
+ * @details Flushes the specified EER object for external use.
+ */
 PORT
 void flush_eerEXT (int id)
 {
 	flush_eer (peer[id]);
 }
 
+/** @brief Set the run status for an EER object for external use
+ * @param id The ID of the EER object
+ * @param run The run status
+ * @details Sets the run status for the specified EER object for external use.
+ */
 PORT
 void SetEERRun (int id, int run)
 {
@@ -158,6 +212,11 @@ void SetEERRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the AM/IQ mode for an EER object for external use
+ * @param id The ID of the EER object
+ * @param amiq The AM/IQ mode
+ * @details Sets the AM/IQ mode for the specified EER object for external use.
+ */
 PORT
 void SetEERAMIQ (int id, int amiq)
 {
@@ -167,6 +226,11 @@ void SetEERAMIQ (int id, int amiq)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the magnitude gain for an EER object for external use
+ * @param id The ID of the EER object
+ * @param gain The magnitude gain
+ * @details Sets the magnitude gain for the specified EER object for external use.
+ */
 PORT
 void SetEERMgain (int id, double gain)
 {
@@ -176,6 +240,11 @@ void SetEERMgain (int id, double gain)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the phase gain for an EER object for external use
+ * @param id The ID of the EER object
+ * @param gain The phase gain
+ * @details Sets the phase gain for the specified EER object for external use.
+ */
 PORT
 void SetEERPgain (int id, double gain)
 {
@@ -185,6 +254,11 @@ void SetEERPgain (int id, double gain)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status for delays in an EER object for external use
+ * @param id The ID of the EER object
+ * @param run The run status
+ * @details Sets the run status for delays in the specified EER object for external use.
+ */
 PORT
 void SetEERRunDelays (int id, int run)
 {
@@ -196,6 +270,11 @@ void SetEERRunDelays (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the magnitude delay for an EER object for external use
+ * @param id The ID of the EER object
+ * @param delay The magnitude delay
+ * @details Sets the magnitude delay for the specified EER object for external use.
+ */
 PORT
 void SetEERMdelay (int id, double delay)
 {
@@ -206,6 +285,11 @@ void SetEERMdelay (int id, double delay)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the phase delay for an EER object for external use
+ * @param id The ID of the EER object
+ * @param delay The phase delay
+ * @details Sets the phase delay for the specified EER object for external use.
+ */
 PORT
 void SetEERPdelay (int id, double delay)
 {
@@ -216,6 +300,11 @@ void SetEERPdelay (int id, double delay)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the size for an EER object for external use
+ * @param id The ID of the EER object
+ * @param size The size
+ * @details Sets the size for the specified EER object for external use.
+ */
 PORT
 void SetEERSize (int id, int size)
 {
@@ -227,6 +316,11 @@ void SetEERSize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for an EER object for external use
+ * @param id The ID of the EER object
+ * @param rate The sample rate
+ * @details Sets the sample rate for the specified EER object for external use.
+ */
 PORT
 void SetEERSamplerate (int id, int rate)
 {
@@ -260,6 +354,11 @@ void SetEERSamplerate (int id, int rate)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run status for an EER object for pointer-based use
+ * @param a The EER object
+ * @param run The run status
+ * @details Sets the run status for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERRun (EER a, int run)
 {
@@ -268,6 +367,11 @@ void pSetEERRun (EER a, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the AM/IQ mode for an EER object for pointer-based use
+ * @param a The EER object
+ * @param amiq The AM/IQ mode
+ * @details Sets the AM/IQ mode for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERAMIQ (EER a, int amiq)
 {
@@ -276,6 +380,11 @@ void pSetEERAMIQ (EER a, int amiq)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the magnitude gain for an EER object for pointer-based use
+ * @param a The EER object
+ * @param gain The magnitude gain
+ * @details Sets the magnitude gain for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERMgain (EER a, double gain)
 {
@@ -284,6 +393,11 @@ void pSetEERMgain (EER a, double gain)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the phase gain for an EER object for pointer-based use
+ * @param a The EER object
+ * @param gain The phase gain
+ * @details Sets the phase gain for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERPgain (EER a, double gain)
 {
@@ -292,6 +406,11 @@ void pSetEERPgain (EER a, double gain)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the run status for delays in an EER object for pointer-based use
+ * @param a The EER object
+ * @param run The run status
+ * @details Sets the run status for delays in the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERRunDelays (EER a, int run)
 {
@@ -302,6 +421,11 @@ void pSetEERRunDelays (EER a, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the magnitude delay for an EER object for pointer-based use
+ * @param a The EER object
+ * @param delay The magnitude delay
+ * @details Sets the magnitude delay for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERMdelay (EER a, double delay)
 {
@@ -311,6 +435,11 @@ void pSetEERMdelay (EER a, double delay)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the phase delay for an EER object for pointer-based use
+ * @param a The EER object
+ * @param delay The phase delay
+ * @details Sets the phase delay for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERPdelay (EER a, double delay)
 {
@@ -320,6 +449,11 @@ void pSetEERPdelay (EER a, double delay)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the size for an EER object for pointer-based use
+ * @param a The EER object
+ * @param size The size
+ * @details Sets the size for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERSize (EER a, int size)
 {
@@ -330,6 +464,11 @@ void pSetEERSize (EER a, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for an EER object for pointer-based use
+ * @param a The EER object
+ * @param rate The sample rate
+ * @details Sets the sample rate for the specified EER object for pointer-based use.
+ */
 PORT
 void pSetEERSamplerate (EER a, int rate)
 {
@@ -363,6 +502,11 @@ void pSetEERSamplerate (EER a, int rate)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the sample rate for an EER object for external use
+ * @param id The ID of the EER object
+ * @param rate The sample rate
+ * @details Sets the sample rate for the specified EER object for external use.
+ */
 PORT
 void xeerEXTF (int id, float* inI, float* inQ, float* outI, float* outQ, float* outMI, float* outMQ, int mox, int size)
 {

@@ -240,10 +240,10 @@ static float find_median(const float* array, uint32_t array_size) {
   float median = 0.F;
 
   if (array_size % 2 == 0) {
-    // if number of elements are even
+    /* if number of elements are even */
     median = (array[(array_size - 1U) / 2U] + array[array_size / 2U]) / 2.F;
   } else {
-    // if number of elements are odd
+    /* if number of elements are odd */
     median = array[array_size / 2U];
   }
 
@@ -265,12 +265,12 @@ bool get_rolling_median_spectrum(float* median_spectrum,
       tmp_buffer[j] = current_spectrum_buffer[(j * spectrum_size) + i];
     }
 
-    // Sorting array
+    /* Sorting array */
     qsort(tmp_buffer, number_of_blocks, sizeof(float), min_max_comparator);
 
     float median_of_buffer = find_median(tmp_buffer, number_of_blocks);
 
-    // Taking the max of the median
+    /* Taking the max of the median */
     if (median_of_buffer > median_spectrum[i]) {
       median_spectrum[i] = median_of_buffer;
     }

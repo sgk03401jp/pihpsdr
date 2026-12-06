@@ -607,14 +607,14 @@ void profiles_load_tx_profile(TRANSMITTER *tx, int m) {
     tx_set_equalizer(tx);
     tx_set_phrot(tx);
   }
-  //
-  // local audio is done on both sides
-  //
+  /*
+   * local audio is done on both sides
+   */
   if (tx->local_audio != RXTXprofile[m].tx.local_audio ||
       strncmp(tx->audio_name, RXTXprofile[m].tx.audio_name, sizeof(tx->audio_name))) {
-    //
-    // TX local audio settings in RXTXprofile differ from local settings:
-    //
+    /*
+     * TX local audio settings in RXTXprofile differ from local settings:
+     */
     if (tx->local_audio) {
       tx->local_audio = 0;
       audio_close_input(tx);
@@ -645,9 +645,9 @@ void profiles_load_rxtx_profile(RECEIVER *rx) {
 }
 
 void profiles_save_rx_profile(RECEIVER *rx, int m) {
-  //
-  // Save actual settings of the receiver into slot
-  //
+  /*
+   * Save actual settings of the receiver into slot
+   */
   int id = rx->id;
   if (radio_is_remote) {
     send_rxprofile(cl_sock_tcp, id, 1, m);

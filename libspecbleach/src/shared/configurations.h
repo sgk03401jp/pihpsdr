@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdbool.h>
 #include <stdint.h>
 
-// Compile-time assertions for configuration validity
+/* Compile-time assertions for configuration validity */
 _Static_assert(HANN_WINDOW >= 0 && HANN_WINDOW <= 3,
                "HANN_WINDOW must be between 0 and 3");
 _Static_assert(HAMMING_WINDOW >= 0 && HAMMING_WINDOW <= 3,
@@ -35,7 +35,7 @@ _Static_assert(BLACKMAN_WINDOW >= 0 && BLACKMAN_WINDOW <= 3,
 _Static_assert(VORBIS_WINDOW >= 0 && VORBIS_WINDOW <= 3,
                "VORBIS_WINDOW must be between 0 and 3");
 
-// Additional C17 compile-time validations
+/* Additional C17 compile-time validations */
 _Static_assert(sizeof(uint32_t) == 4, "uint32_t must be exactly 32 bits");
 
 #ifndef M_PI
@@ -50,38 +50,39 @@ _Static_assert(sizeof(uint32_t) == 4, "uint32_t must be exactly 32 bits");
 /* ------------------- Shared Modules configurations ------------------- */
 /* --------------------------------------------------------------------- */
 
-// Absolute hearing thresholds
+/* Absolute hearing thresholds */
 #define REFERENCE_SINE_WAVE_FREQ (1000.F)
 #define REFERENCE_LEVEL (90.F)
 #define SINE_AMPLITUDE (1.F)
 
-// Spectral Whitening
+/* Spectral Whitening */
 #define WHITENING_DECAY_RATE (1000.F)
 #define WHITENING_FLOOR (0.01F)
 
-// Masking Thresholds
+/* Masking Thresholds */
 #define BIAS false
 #define HIGH_FREQ_BIAS 20.F
 #if BIAS
-// clang-format off
+/* clang-format off */
 #define relative_thresholds                                                    \
   (float[25]){-16.F, -17.F, -18.F, -19.F, -20.F, -21.F, -22.F, -23.F, -24.F,   \
               -25.F, -25.F, -25.F, -25.F, -25.F, -25.F, -24.F, -23.F, -22.F,   \
               -19.F, -18.F, -18.F, -18.F, -18.F, -18.F, -18.F}
-// clang-format on
+/* clang-format on */
 #endif
 
-// Postfilter SNR Threshold
+/* Postfilter SNR Threshold */
 #define POSTFILTER_SCALE (10.0F)
 #define PRESERVE_MINIMUN_GAIN (true)
 #define POSTFILTER_MIN_GAIN_DB (-15.0F)
 
-// Gain Estimators
+/* Gain Estimators */
 #define GSS_EXPONENT                                                           \
-  2.0F // 2 Power Subtraction / 1 Magnitude Subtraxtion / 0.5 Spectral
-       // Subtraction
+  2.0F /* 2 Power Subtraction / 1 Magnitude Subtraxtion / 0.5 Spectral
+        * Subtraction
+        */
 
-// Oversubtraction criteria
+/* Oversubtraction criteria */
 #define ALPHA_MAX (6.F)
 #define ALPHA_MIN (1.F)
 #define BETA_MAX (0.01F)
@@ -91,7 +92,7 @@ _Static_assert(sizeof(uint32_t) == 4, "uint32_t must be exactly 32 bits");
 #define LOWER_SNR (0.F)
 #define HIGHER_SNR (20.F)
 
-// Adaptive Estimator
+/* Adaptive Estimator */
 #define N_SMOOTH (0.7F)
 #define BETA_AT (0.8F)
 #define GAMMA (0.998F)
@@ -104,85 +105,85 @@ _Static_assert(sizeof(uint32_t) == 4, "uint32_t must be exactly 32 bits");
 #define BAND_2_LEVEL (2.F)
 #define BAND_3_LEVEL (5.F)
 
-// SPP-MMSE Estimator Constants
-#define SPP_PRIOR_H1 (0.5F)      // P(H1) - Speech present prior
-#define SPP_PRIOR_H0 (0.5F)      // P(H0) - Speech absent prior
-#define SPP_FIXED_XI_H1 (31.62F) // Fixed a priori SNR (15 dB in linear)
-#define SPP_ALPHA_POW (0.8F)     // Power spectrum smoothing factor
-#define SPP_SMOOTH_SPP (0.9F)    // SPP smoothing for stagnation control
-#define SPP_CURRENT_SPP (0.1F)   // Current SPP weighting for stagnation control
-#define SPP_STAGNATION_CAP (0.99F) // Maximum SPP value to prevent locking
+/* SPP-MMSE Estimator Constants */
+#define SPP_PRIOR_H1 (0.5F)      /* P(H1) - Speech present prior */
+#define SPP_PRIOR_H0 (0.5F)      /* P(H0) - Speech absent prior */
+#define SPP_FIXED_XI_H1 (31.62F) /* Fixed a priori SNR (15 dB in linear) */
+#define SPP_ALPHA_POW (0.8F)     /* Power spectrum smoothing factor */
+#define SPP_SMOOTH_SPP (0.9F)    /* SPP smoothing for stagnation control */
+#define SPP_CURRENT_SPP (0.1F)   /* Current SPP weighting for stagnation control */
+#define SPP_STAGNATION_CAP (0.99F) /* Maximum SPP value to prevent locking */
 
 /* --------------------------------------------------------------- */
 /* ------------------- Denoiser configurations ------------------- */
 /* --------------------------------------------------------------- */
 
-// STFT configurations - Frame size in milliseconds
+/* STFT configurations - Frame size in milliseconds */
 #define OVERLAP_FACTOR_GENERAL 4
 #define INPUT_WINDOW_TYPE_GENERAL HANN_WINDOW
 #define OUTPUT_WINDOW_TYPE_GENERAL HANN_WINDOW
 
-// Fft configuration
+/* Fft configuration */
 #define PADDING_CONFIGURATION_GENERAL NO_PADDING
-#define ZEROPADDING_AMOUNT_GENERAL 50 // Even Number
+#define ZEROPADDING_AMOUNT_GENERAL 50 /* Even Number */
 
-// Spectral Type
+/* Spectral Type */
 #define SPECTRAL_TYPE_GENERAL POWER_SPECTRUM
 
-// Transient protection
+/* Transient protection */
 #define UPPER_LIMIT (5.F)
 #define DEFAULT_TRANSIENT_THRESHOLD (2.F)
 
-// Masking
+/* Masking */
 #define CRITICAL_BANDS_TYPE OPUS_SCALE
 
-// Noise Estimator
+/* Noise Estimator */
 #define MIN_NUMBER_OF_WINDOWS_NOISE_AVERAGED 5
 #define NUMBER_OF_MEDIAN_SPECTRUM 5
 
-// Noise Scaling strategy
+/* Noise Scaling strategy */
 #define NOISE_SCALING_TYPE_GENERAL MASKING_THRESHOLDS
 #define GAIN_ESTIMATION_TYPE WIENER
 
-// Time Smoothing
+/* Time Smoothing */
 #define TIME_SMOOTHING_TYPE FIXED
 
-// Postfilter
+/* Postfilter */
 #define POSTFILTER_ENABLED_GENERAL true
 
-// Whitening
+/* Whitening */
 #define WHITENING_ENABLED_GENERAL true
 
 /* ------------------------------------------------------------------------ */
 /* ------------------- Adaptive Denoiser configurations ------------------- */
 /* ------------------------------------------------------------------------ */
 
-// STFT configurations - Frame size in milliseconds
+/* STFT configurations - Frame size in milliseconds */
 #define OVERLAP_FACTOR_SPEECH 2
 #define INPUT_WINDOW_TYPE_SPEECH VORBIS_WINDOW
 #define OUTPUT_WINDOW_TYPE_SPEECH VORBIS_WINDOW
 
-// Fft configurations
+/* Fft configurations */
 #define PADDING_CONFIGURATION_SPEECH NO_PADDING
-#define ZEROPADDING_AMOUNT_SPEECH 50 // Even Number
+#define ZEROPADDING_AMOUNT_SPEECH 50 /* Even Number */
 
-// Spectral Type
+/* Spectral Type */
 #define SPECTRAL_TYPE_SPEECH POWER_SPECTRUM
 
-// Masking
+/* Masking */
 #define CRITICAL_BANDS_TYPE_SPEECH OPUS_SCALE
 
-// Noise Scaling strategy
+/* Noise Scaling strategy */
 #define NOISE_SCALING_TYPE_SPEECH MASKING_THRESHOLDS
 #define GAIN_ESTIMATION_TYPE_SPEECH WIENER
 
-// Time Smoothing
+/* Time Smoothing */
 #define TIME_SMOOTHING_TYPE_SPEECH FIXED
 
-// Postfilter
+/* Postfilter */
 #define POSTFILTER_ENABLED_SPEECH true
 
-// Whitening
+/* Whitening */
 #define WHITENING_ENABLED_SPEECH true
 
-#endif // ifndef
+#endif /* ifndef */

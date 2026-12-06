@@ -33,484 +33,484 @@
 #include "vfo.h"
 
 #ifdef DIVERSITY_CAPTURE
-  //
-  // DEVELOPMENT TOOL - remove with the rest of the capture instrument.
-  // See src/diversity_capture.h and test/diversity/devtools/README.md.
-  //
+  /*
+   * DEVELOPMENT TOOL - remove with the rest of the capture instrument.
+   * See src/diversity_capture.h and test/diversity/devtools/README.md.
+   */
   #include "diversity_capture.h"
-  //
-  // Blocks the sample path lost immediately ahead of the one about to be
-  // processed. The worker knows it; the capture hook, further down, needs
-  // it to mark the discontinuity in the file.
-  //
+  /*
+   * Blocks the sample path lost immediately ahead of the one about to be
+   * processed. The worker knows it; the capture hook, further down, needs
+   * it to mark the discontinuity in the file.
+   */
   static int divcap_dropped = 0;
 #endif
 
-//
-// ----------------------------------------------------------------------
-// Theory of operation
-// ----------------------------------------------------------------------
-//
-// rx_add_div_iq_samples() forms  z = z0 + w*z1  with a single complex
-// weight w that is flat across the whole DDC passband. This module works
-// out a value for w.
-//
-// Three of the four reference modes do that from the cross spectrum of
-// the two raw streams, as described below. The fourth, DIV_REF_RADE_V1,
-// uses no transform at all: it hands the block to rade_correlator.c,
-// which correlates against the known FreeDV RADE pilot and solves for an
-// MVDR weight. See that file.
-//
-// Every block of nfft sample pairs is windowed and transformed. Writing
-// X0 and X1 for the two spectra, we accumulate, over the bins k that fall
-// inside the analysis window,
-//
-//     Sxy = sum X0(k) * conj(X1(k))     Sxx = sum |X0(k)|^2
-//                                       Syy = sum |X1(k)|^2
-//
-// with an exponential forgetting factor across blocks, and then take
-//
-//   DIV_AUTO_NULL:  w = -Sxy/Syy    minimises E|z0 + w*z1|^2, i.e. it
-//                                   subtracts whatever is common to both
-//                                   antennas. This is the noise-cancelling
-//                                   case and the default.
-//
-//   DIV_AUTO_SUM:   w = +Sxy/Sxx    equals conj(h) for z1 = h*z0, which is
-//                                   maximum ratio combining when the two
-//                                   channels carry equal noise power: the
-//                                   antennas are co-phased and each is
-//                                   weighted by its own signal strength.
-//
-// Note the two cases use *different* denominators. -Sxy/Syy and +Sxy/Sxx
-// are not simply sign-flipped versions of one another.
-//
-// The quality of the fit is the magnitude squared coherence
-//
-//     gamma^2 = |Sxy|^2 / (Sxx*Syy)
-//
-// which is 1 when a single complex weight describes the relationship
-// perfectly and 0 when the two antennas are unrelated. The loop holds
-// (stops updating) below div_auto_coherence_min, which keeps it from
-// wandering off when there is nothing worth combining.
-//
-// ----------------------------------------------------------------------
-// Frequency bookkeeping
-// ----------------------------------------------------------------------
-//
-// We tap the *raw* DDC streams, ahead of WDSP. The operator's passband
-// (filter_low/filter_high) and the window controls are expressed in
-// WDSP's shifted frame, where the tuned signal sits at zero. Converting
-// between the two takes an offset and a sign, and both have been wrong
-// here at different times.
-//
-// The offset. WDSP's frame is displaced from the dial by
-//
-//     frame_off = vfo[0].offset, less the CW sidetone frequency in CWU
-//                 and plus it in CWL
-//
-// because rx_set_filter() folds the sidetone into filter_low/filter_high
-// and rx_set_offset() takes it back out before handing the shift to WDSP.
-// The panadapter draws the filter edges at cAp*filter_low + cAp*offset
-// with the same sidetone terms, and WDSP's notch database compares
-// absolute RF notch frequencies against flow + tunefreq + shift
-// (wdsp/nbp.c). It is also the only arrangement that puts the CW passband
-// on the dial frequency. So in *RF* terms, a shifted-frame frequency s is
-// at dial + frame_off + s.
-//
-// The sign. The tapped buffer is spectrally inverted with respect to RF:
-// a signal above the dial appears at a *negative* complex frequency in
-// it, and one below the dial at a positive one. So
-//
-//     bin frequency = -(s + frame_off)
-//
-// which is what div_shift_to_bin() computes.
-//
-// That inversion is not derived, it is measured, and it has now been
-// measured three times on air:
-//
-//   - the wideband RADE mode compares the energy in the modem band on
-//     each side of the carrier. On an LSB RADE signal it found the energy
-//     at positive bin frequencies;
-//   - the V1 pilot correlator searches a normal and a mirrored pilot
-//     bank. On an LSB signal it locks the *normal* bank - carriers at
-//     +750..+2200 - twice, on separate occasions, by a wide margin
-//     (7.97 against 4.75 on a weak signal);
-//   - which is also what an operator expects: LSB inverts the audio on
-//     transmit, and if the path to this tap inverts it again the two
-//     cancel and the modem arrives the right way up.
-//
-// Reading the code does not give this answer, and three attempts to
-// derive it produced two different wrong ones. The chain that ought to
-// settle it - wdsp/shift.c, wdsp/analyzer.c and the panadapter's pixel
-// mapping - cannot all three be read consistently with each other, and
-// the measurement does not care. If this is ever revisited, revisit it
-// with a signal, not with a text editor: put a known carrier a few kHz
-// off the dial, run the Carrier reference, and see which way
-// div_auto_carrier moves.
-//
-// ----------------------------------------------------------------------
-//
+/*
+** ----------------------------------------------------------------------
+** Theory of operation
+** ----------------------------------------------------------------------
+**
+** rx_add_div_iq_samples() forms  z = z0 + w*z1  with a single complex
+** weight w that is flat across the whole DDC passband. This module works
+** out a value for w.
+**
+** Three of the four reference modes do that from the cross spectrum of
+** the two raw streams, as described below. The fourth, DIV_REF_RADE_V1,
+** uses no transform at all: it hands the block to rade_correlator.c,
+** which correlates against the known FreeDV RADE pilot and solves for an
+** MVDR weight. See that file.
+**
+** Every block of nfft sample pairs is windowed and transformed. Writing
+** X0 and X1 for the two spectra, we accumulate, over the bins k that fall
+** inside the analysis window,
+**
+**     Sxy = sum X0(k) * conj(X1(k))     Sxx = sum |X0(k)|^2
+**                                       Syy = sum |X1(k)|^2
+**
+** with an exponential forgetting factor across blocks, and then take
+**
+**   DIV_AUTO_NULL:  w = -Sxy/Syy    minimises E|z0 + w*z1|^2, i.e. it
+**                                   subtracts whatever is common to both
+**                                   antennas. This is the noise-cancelling
+**                                   case and the default.
+**
+**   DIV_AUTO_SUM:   w = +Sxy/Sxx    equals conj(h) for z1 = h*z0, which is
+**                                   maximum ratio combining when the two
+**                                   channels carry equal noise power: the
+**                                   antennas are co-phased and each is
+**                                   weighted by its own signal strength.
+**
+** Note the two cases use *different* denominators. -Sxy/Syy and +Sxy/Sxx
+** are not simply sign-flipped versions of one another.
+**
+** The quality of the fit is the magnitude squared coherence
+**
+**     gamma^2 = |Sxy|^2 / (Sxx*Syy)
+**
+** which is 1 when a single complex weight describes the relationship
+** perfectly and 0 when the two antennas are unrelated. The loop holds
+** (stops updating) below div_auto_coherence_min, which keeps it from
+** wandering off when there is nothing worth combining.
+**
+** ----------------------------------------------------------------------
+** Frequency bookkeeping
+** ----------------------------------------------------------------------
+**
+** We tap the *raw* DDC streams, ahead of WDSP. The operator's passband
+** (filter_low/filter_high) and the window controls are expressed in
+** WDSP's shifted frame, where the tuned signal sits at zero. Converting
+** between the two takes an offset and a sign, and both have been wrong
+** here at different times.
+**
+** The offset. WDSP's frame is displaced from the dial by
+**
+**     frame_off = vfo[0].offset, less the CW sidetone frequency in CWU
+**                 and plus it in CWL
+**
+** because rx_set_filter() folds the sidetone into filter_low/filter_high
+** and rx_set_offset() takes it back out before handing the shift to WDSP.
+** The panadapter draws the filter edges at cAp*filter_low + cAp*offset
+** with the same sidetone terms, and WDSP's notch database compares
+** absolute RF notch frequencies against flow + tunefreq + shift
+** (wdsp/nbp.c). It is also the only arrangement that puts the CW passband
+** on the dial frequency. So in *RF* terms, a shifted-frame frequency s is
+** at dial + frame_off + s.
+**
+** The sign. The tapped buffer is spectrally inverted with respect to RF:
+** a signal above the dial appears at a *negative* complex frequency in
+** it, and one below the dial at a positive one. So
+**
+**     bin frequency = -(s + frame_off)
+**
+** which is what div_shift_to_bin() computes.
+**
+** That inversion is not derived, it is measured, and it has now been
+** measured three times on air:
+**
+**   - the wideband RADE mode compares the energy in the modem band on
+**     each side of the carrier. On an LSB RADE signal it found the energy
+**     at positive bin frequencies;
+**   - the V1 pilot correlator searches a normal and a mirrored pilot
+**     bank. On an LSB signal it locks the *normal* bank - carriers at
+**     +750..+2200 - twice, on separate occasions, by a wide margin
+**     (7.97 against 4.75 on a weak signal);
+**   - which is also what an operator expects: LSB inverts the audio on
+**     transmit, and if the path to this tap inverts it again the two
+**     cancel and the modem arrives the right way up.
+**
+** Reading the code does not give this answer, and three attempts to
+** derive it produced two different wrong ones. The chain that ought to
+** settle it - wdsp/shift.c, wdsp/analyzer.c and the panadapter's pixel
+** mapping - cannot all three be read consistently with each other, and
+** the measurement does not care. If this is ever revisited, revisit it
+** with a signal, not with a text editor: put a known carrier a few kHz
+** off the dial, run the Carrier reference, and see which way
+** div_auto_carrier moves.
+**
+** ----------------------------------------------------------------------
+ */
 
-//
-// Tunables. The FFT length is chosen per sample rate to land near the
-// target bin width, so the frequency resolution and the block duration
-// are the same whatever the radio is running at. The target is the
-// engine's own choice, diversity_auto_bin_policy(); see div_auto_resolution.
-//
-// The floor of 2048 lets every rate from 48 kHz up reach 24 Hz (23.44 Hz,
-// a 42.7 ms block); at 4096 a 24 Hz request at 48 kHz was silently granted
-// as 11.72 Hz (Finding 43).
-//
+/*
+** Tunables. The FFT length is chosen per sample rate to land near the
+** target bin width, so the frequency resolution and the block duration
+** are the same whatever the radio is running at. The target is the
+** engine's own choice, diversity_auto_bin_policy(); see div_auto_resolution.
+**
+** The floor of 2048 lets every rate from 48 kHz up reach 24 Hz (23.44 Hz,
+** a 42.7 ms block); at 4096 a 24 Hz request at 48 kHz was silently granted
+** as 11.72 Hz (Finding 43).
+ */
 #define DIV_MIN_NFFT        2048
 #define DIV_MAX_NFFT        65536
 
-//
-// Never let the automatic loop ask for more than this. The manual sliders
-// go to +/-27 dB, but a large |w| means the aux antenna's own noise
-// dominates the sum, and it costs headroom in everything downstream.
-//
+/*
+** Never let the automatic loop ask for more than this. The manual sliders
+** go to +/-27 dB, but a large |w| means the aux antenna's own noise
+** dominates the sum, and it costs headroom in everything downstream.
+ */
 #define DIV_MAX_WEIGHT      10.0    // +20 dB
 
-//
-// How far div_mvdr2()'s denominator may cancel before the solve is called
-// degenerate. A relative test, not an absolute one - see the note there.
-// 1e-9 is seven orders of magnitude clear of double precision and still
-// rejects a genuinely singular pair.
-//
+/*
+** How far div_mvdr2()'s denominator may cancel before the solve is called
+** degenerate. A relative test, not an absolute one - see the note there.
+** 1e-9 is seven orders of magnitude clear of double precision and still
+** rejects a genuinely singular pair.
+ */
 #define DIV_MVDR_EPS        1e-9
 
-//
-// DIV_AUTO_BEST: how much better one antenna must measure before the
-// selection moves to it, and how fast the per-arm noise floor is allowed
-// to creep up when the reference has no noise bins of its own and has to
-// track a minimum over time instead.
-//
-// The hysteresis matters most where it matters least: two antennas within
-// a decibel or two of each other are the case where the choice does not
-// matter and the case where an ungated comparison would chatter between
-// them. 2 dB, with DIV_BEST_DWELL behind it: where a per-arm SNR exists on
-// every block - as the outside-filter floor gives it (LC-029) - two
-// near-equal antennas at 1 dB changed places every few blocks; on 154822
-// arm 1 on 56 % of them, for -17.97 dB against the better antenna.
-//
-// The floor rise is slow deliberately. It only has to outrun a change of
-// band conditions, and anything faster starts following the signal it is
-// supposed to be measuring underneath.
-//
+/*
+** DIV_AUTO_BEST: how much better one antenna must measure before the
+** selection moves to it, and how fast the per-arm noise floor is allowed
+** to creep up when the reference has no noise bins of its own and has to
+** track a minimum over time instead.
+**
+** The hysteresis matters most where it matters least: two antennas within
+** a decibel or two of each other are the case where the choice does not
+** matter and the case where an ungated comparison would chatter between
+** them. 2 dB, with DIV_BEST_DWELL behind it: where a per-arm SNR exists on
+** every block - as the outside-filter floor gives it (LC-029) - two
+** near-equal antennas at 1 dB changed places every few blocks; on 154822
+** arm 1 on 56 % of them, for -17.97 dB against the better antenna.
+**
+** The floor rise is slow deliberately. It only has to outrun a change of
+** band conditions, and anything faster starts following the signal it is
+** supposed to be measuring underneath.
+ */
 #define DIV_BEST_HYST_DB    2.0
 #define DIV_FLOOR_RISE_DB   0.2     // dB per second
 
-//
-// How long the other antenna has to lead by more than DIV_BEST_HYST_DB,
-// continuously, before Best changes to it, in seconds. See
-// div_apply_best().
-//
+/*
+** How long the other antenna has to lead by more than DIV_BEST_HYST_DB,
+** continuously, before Best changes to it, in seconds. See
+** div_apply_best().
+ */
 #define DIV_BEST_DWELL      1.0
 
-//
-// The floor is tracked on power smoothed over this, not over the
-// operator's averaging time.
-//
-// That distinction is the whole mechanism. Averaging is seconds to tens
-// of seconds, longer than the gap between two overs and far longer than
-// the gap between two syllables, so a minimum taken over the averaged
-// power never sees a gap at all - it lands on a moment that still holds
-// signal, on both arms, in the same ratio as the signal itself, and the
-// estimate cancels to exactly 0.0 dB. Measured doing precisely that on
-// the voice captures before this was separated out.
-//
+/*
+** The floor is tracked on power smoothed over this, not over the
+** operator's averaging time.
+**
+** That distinction is the whole mechanism. Averaging is seconds to tens
+** of seconds, longer than the gap between two overs and far longer than
+** the gap between two syllables, so a minimum taken over the averaged
+** power never sees a gap at all - it lands on a moment that still holds
+** signal, on both arms, in the same ratio as the signal itself, and the
+** estimate cancels to exactly 0.0 dB. Measured doing precisely that on
+** the voice captures before this was separated out.
+ */
 #define DIV_FLOOR_TAU       0.5     // seconds
-//
-// The window the branch noise ratio's own minimum is taken over, in
-// seconds. Long enough to contain a gap between overs or between CW
-// characters, short enough that a signal which never stops cannot hide
-// behind a stale minimum from a minute ago. The effective window is
-// between this and twice it - see div_arm_nratio_update().
-//
+/*
+** The window the branch noise ratio's own minimum is taken over, in
+** seconds. Long enough to contain a gap between overs or between CW
+** characters, short enough that a signal which never stops cannot hide
+** behind a stale minimum from a minute ago. The effective window is
+** between this and twice it - see div_arm_nratio_update().
+ */
 #define DIV_NRATIO_WIN      5.0
 
-//
-// How far the window power must stand above its noise floor, on both
-// arms, before a per-arm SNR is published - with the outside-filter floor
-// that is simply "there is a signal to compare". With the temporal floor,
-// the fallback, it is also what tells a noise floor from a minimum that
-// was signal:
-//
-// Without this the tracker answers confidently and wrongly. Its minimum
-// is only a noise floor if the capture contained a moment with no signal
-// in it; where the signal never stops, the minimum is signal too, and
-// since both arms carry the same signal scaled by the same path the two
-// minima are in the same ratio as the two powers. Everything then
-// cancels and the estimate comes out at exactly 0.0 dB - not "the arms
-// are equal" but "this method has told you nothing". Simulated and then
-// confirmed on the 60 m RADE captures, which have no gaps in them at all
-// and where it read +0.0 dB against a truth of +2.5.
-//
-// Six decibels is enough to say the floor was set under conditions
-// genuinely different from now.
-//
+/*
+** How far the window power must stand above its noise floor, on both
+** arms, before a per-arm SNR is published - with the outside-filter floor
+** that is simply "there is a signal to compare". With the temporal floor,
+** the fallback, it is also what tells a noise floor from a minimum that
+** was signal:
+**
+** Without this the tracker answers confidently and wrongly. Its minimum
+** is only a noise floor if the capture contained a moment with no signal
+** in it; where the signal never stops, the minimum is signal too, and
+** since both arms carry the same signal scaled by the same path the two
+** minima are in the same ratio as the two powers. Everything then
+** cancels and the estimate comes out at exactly 0.0 dB - not "the arms
+** are equal" but "this method has told you nothing". Simulated and then
+** confirmed on the 60 m RADE captures, which have no gaps in them at all
+** and where it read +0.0 dB against a truth of +2.5.
+**
+** Six decibels is enough to say the floor was set under conditions
+** genuinely different from now.
+ */
 #define DIV_ARM_MIN_DB      6.0
 
-//
-// Fraction of the remaining distance to the target that w moves in one
-// block. With ~85 ms blocks this settles in a little over a second from
-// any starting point, which is fast enough to be useful and slow enough
-// that the change in the mix is not heard as a step. A fixed absolute
-// step was tried first and is wrong: the time to converge then depends on
-// how far away the answer is, and a large |w| took the best part of a
-// minute to reach.
-//
+/*
+** Fraction of the remaining distance to the target that w moves in one
+** block. With ~85 ms blocks this settles in a little over a second from
+** any starting point, which is fast enough to be useful and slow enough
+** that the change in the mix is not heard as a step. A fixed absolute
+** step was tried first and is wrong: the time to converge then depends on
+** how far away the answer is, and a large |w| took the best part of a
+** minute to reach.
+ */
 #define DIV_SLEW_FRAC       0.15
 
-//
-// Number of bins either side of the carrier bin used in DIV_REF_CARRIER.
-// The window spreads a pure tone over a few bins.
-//
+/*
+** Number of bins either side of the carrier bin used in DIV_REF_CARRIER.
+** The window spreads a pure tone over a few bins.
+ */
 #define DIV_CARRIER_BINS    2
 
-//
-// FSK/Digital occupancy detection.
-//
-// How far a bin has to stand above the noise floor of the search region
-// to count as occupied. 6 dB is deliberately low: the split only has to
-// be good enough to keep the signal out of the noise covariance, and a
-// bin wrongly called noise costs far more than one wrongly called
-// signal - it puts the wanted signal into R and steers the null onto it.
-//
+/*
+** FSK/Digital occupancy detection.
+**
+** How far a bin has to stand above the noise floor of the search region
+** to count as occupied. 6 dB is deliberately low: the split only has to
+** be good enough to keep the signal out of the noise covariance, and a
+** bin wrongly called noise costs far more than one wrongly called
+** signal - it puts the wanted signal into R and steers the null onto it.
+ */
 #define DIV_OCC_DB          6.0
 
-//
-// The floor is the median of the bin powers over the region, which is
-// robust to a signal filling a good part of it. Sorting is O(n log n) per
-// block, so the number of bins that go into the estimate is capped and a
-// wider region is sampled by striding rather than by sorting more. 4096
-// bins is far more than the estimate needs and costs well under a
-// millisecond.
-//
+/*
+** The floor is the median of the bin powers over the region, which is
+** robust to a signal filling a good part of it. Sorting is O(n log n) per
+** block, so the number of bins that go into the estimate is capped and a
+** wider region is sampled by striding rather than by sorting more. 4096
+** bins is far more than the estimate needs and costs well under a
+** millisecond.
+ */
 #define DIV_OCC_MAX_SAMPLES 4096
 
-//
-// ------------------------------------------------------------------
-// The per-arm noise floor, taken across frequency rather than time
-// ------------------------------------------------------------------
-//
-// What a maximum-ratio weight is missing is N0/N1, the ratio of the two
-// branch noises, and what the per-arm SNR readout needs is the same pair.
-// Both used to come from a minimum over *time*: the quietest the window
-// has recently been on each arm - see div_arm_floor_update() and
-// div_arm_nratio_update(), which are still here as the fallback where
-// this cannot be measured.
-//
-// A temporal minimum has one premise: that the band goes quiet often
-// enough for the quietest recent moment to be noise. DIV_ARM_MIN_DB is
-// the guard on it, and it refuses to answer for a signal that never
-// stops - which is the case the comment beside it describes.
-//
-// **A fading carrier defeats that guard**, and Finding 47 in
-// docs/diversity-measurements.md is the measurement. On a 41 m broadcast
-// whose carrier fades 17 dB peak to peak the fades supply the clearance
-// the guard asks for: the minima land in them, the smoothed power stands
-// well clear the rest of the time, and what gets published on 78 % of
-// blocks is a ratio of two independent fades. It read +10.5 dB where the
-// truth was -0.35, put 19 dB of surplus arm 1 into the Sum weight, and
-// cost 2.05 of the 2.60 dB that capture had to give. The same corruption
-// reaches the per-arm SNR through div_arm_from_floor(): 8.7 dB out with
-// its sign inverted, so Best chose the wrong antenna on 95.6 % of blocks.
-//
-// The estimate here has no such premise, because it never waits for a
-// gap. The noise floor is what the *quietest bins of this block* sit at,
-// and there are thousands of them within DIV_NF_HALF_SPAN_HZ of the dial
-// every block, outside the operator's filter where no wanted signal can
-// be. A fade takes the signal down and leaves those bins exactly where
-// they were, so a fade cannot be mistaken for silence; a carrier that
-// never stops is not a difficulty either, because nothing is being waited
-// for.
-//
-// Measured on feature/auto-diversity against the whole capture set - 26
-// files, 48 and 192 kHz, four transform sizes, signals from FT8 to DRM to
-// bare band noise - the median error is inside 0.3 dB on twenty of them
-// and 1.3 dB on all but two, against 1.4 to 10.6 dB for the temporal
-// minimum, which also produces no answer at all on six. Rechecked on
-// test/noise-floor against the guard band beside the passband on seven captures,
-// including the worst-scoring ones: within 0.5 dB on all of them. The
-// two apparent outliers are the estimate being right: on `122632` it follows the operator's ADC2
-// attenuator one for one from 0 to 16 dB while arm 0's floor holds to
-// 0.7 dB, and on `002710` it finds the two undocumented attenuator steps
-// that capture's format-version-1 header could not record.
-//
-// A low percentile rather than a minimum or a mean: a minimum over
-// thousands of bins is the low tail of the noise distribution and moves
-// with the bin count, a mean is dragged up by anything transmitting in
-// the sampled span, and a tenth percentile tolerates the span being up to
-// ninety per cent occupied before it starts to read the occupants.
-//
+/*
+** ------------------------------------------------------------------
+** The per-arm noise floor, taken across frequency rather than time
+** ------------------------------------------------------------------
+**
+** What a maximum-ratio weight is missing is N0/N1, the ratio of the two
+** branch noises, and what the per-arm SNR readout needs is the same pair.
+** Both used to come from a minimum over *time*: the quietest the window
+** has recently been on each arm - see div_arm_floor_update() and
+** div_arm_nratio_update(), which are still here as the fallback where
+** this cannot be measured.
+**
+** A temporal minimum has one premise: that the band goes quiet often
+** enough for the quietest recent moment to be noise. DIV_ARM_MIN_DB is
+** the guard on it, and it refuses to answer for a signal that never
+** stops - which is the case the comment beside it describes.
+**
+** **A fading carrier defeats that guard**, and Finding 47 in
+** docs/diversity-measurements.md is the measurement. On a 41 m broadcast
+** whose carrier fades 17 dB peak to peak the fades supply the clearance
+** the guard asks for: the minima land in them, the smoothed power stands
+** well clear the rest of the time, and what gets published on 78 % of
+** blocks is a ratio of two independent fades. It read +10.5 dB where the
+** truth was -0.35, put 19 dB of surplus arm 1 into the Sum weight, and
+** cost 2.05 of the 2.60 dB that capture had to give. The same corruption
+** reaches the per-arm SNR through div_arm_from_floor(): 8.7 dB out with
+** its sign inverted, so Best chose the wrong antenna on 95.6 % of blocks.
+**
+** The estimate here has no such premise, because it never waits for a
+** gap. The noise floor is what the *quietest bins of this block* sit at,
+** and there are thousands of them within DIV_NF_HALF_SPAN_HZ of the dial
+** every block, outside the operator's filter where no wanted signal can
+** be. A fade takes the signal down and leaves those bins exactly where
+** they were, so a fade cannot be mistaken for silence; a carrier that
+** never stops is not a difficulty either, because nothing is being waited
+** for.
+**
+** Measured on feature/auto-diversity against the whole capture set - 26
+** files, 48 and 192 kHz, four transform sizes, signals from FT8 to DRM to
+** bare band noise - the median error is inside 0.3 dB on twenty of them
+** and 1.3 dB on all but two, against 1.4 to 10.6 dB for the temporal
+** minimum, which also produces no answer at all on six. Rechecked on
+** test/noise-floor against the guard band beside the passband on seven captures,
+** including the worst-scoring ones: within 0.5 dB on all of them. The
+** two apparent outliers are the estimate being right: on `122632` it follows the operator's ADC2
+** attenuator one for one from 0 to 16 dB while arm 0's floor holds to
+** 0.7 dB, and on `002710` it finds the two undocumented attenuator steps
+** that capture's format-version-1 header could not record.
+**
+** A low percentile rather than a minimum or a mean: a minimum over
+** thousands of bins is the low tail of the noise distribution and moves
+** with the bin count, a mean is dragged up by anything transmitting in
+** the sampled span, and a tenth percentile tolerates the span being up to
+** ninety per cent occupied before it starts to read the occupants.
+ */
 #define DIV_NF_PCT          10
-//
-// ...averaged over a band of order statistics either side of it, rather
-// than read off as a single one. A lone percentile is one sample of a
-// noisy distribution and its scatter goes straight into the weight; two
-// percentiles either side is about forty sorted values at
-// DIV_NF_SAMPLES, a selection fences them almost for free, and
-// the ratio's block-to-block scatter drops from about 0.7 dB to 0.3.
-// Still a percentile, so it needs no distribution assumption - which a
-// trimmed mean scaled back to the true mean would.
-//
+/*
+** ...averaged over a band of order statistics either side of it, rather
+** than read off as a single one. A lone percentile is one sample of a
+** noisy distribution and its scatter goes straight into the weight; two
+** percentiles either side is about forty sorted values at
+** DIV_NF_SAMPLES, a selection fences them almost for free, and
+** the ratio's block-to-block scatter drops from about 0.7 dB to 0.3.
+** Still a percentile, so it needs no distribution assumption - which a
+** trimmed mean scaled back to the true mean would.
+ */
 #define DIV_NF_BAND         2
-//
-// Bins sampled per arm per block. Two selections over this length are
-// the whole cost, and at 1024 the percentile's own scatter is a few tenths of a
-// decibel before DIV_NF_TAU smooths it. Same striding idea as
-// DIV_OCC_MAX_SAMPLES: a wider span is sampled, not sorted in full.
-//
+/*
+** Bins sampled per arm per block. Two selections over this length are
+** the whole cost, and at 1024 the percentile's own scatter is a few tenths of a
+** decibel before DIV_NF_TAU smooths it. Same striding idea as
+** DIV_OCC_MAX_SAMPLES: a wider span is sampled, not sorted in full.
+ */
 #define DIV_NF_SAMPLES      1024
-//
-// Below this many candidate bins there is not enough spectrum outside the
-// filter to say anything, and the temporal floor is used instead. Reached
-// by a hand-placed window far wider than the passband it sits in, or a
-// wide (FM) filter at the lowest sample rate.
-//
+/*
+** Below this many candidate bins there is not enough spectrum outside the
+** filter to say anything, and the temporal floor is used instead. Reached
+** by a hand-placed window far wider than the passband it sits in, or a
+** wide (FM) filter at the lowest sample rate.
+ */
 #define DIV_NF_MIN_BINS     128
-//
-// Keep this clear of the filter edge. The window is Blackman-Harris, so
-// leakage is not what this is for; it is the filter skirt itself, and
-// signals the operator has tuned close enough to hear the edge of.
-//
+/*
+** Keep this clear of the filter edge. The window is Blackman-Harris, so
+** leakage is not what this is for; it is the filter skirt itself, and
+** signals the operator has tuned close enough to hear the edge of.
+ */
 #define DIV_NF_SKIRT_HZ     1000.0
-//
-// Sample the central fraction of the transform only. The DDC's own
-// response is not flat at the edge of its passband, and a floor measured
-// in the roll-off is a measurement of the roll-off.
-//
+/*
+** Sample the central fraction of the transform only. The DDC's own
+** response is not flat at the edge of its passband, and a floor measured
+** in the roll-off is a measurement of the roll-off.
+ */
 #define DIV_NF_SPAN         0.80
-//
-// ...and no further than this either side of the dial, whatever the
-// sample rate. The two antennas' noise ratio is not the same across a
-// wide span - on the 40 m captures the 41 m broadcast part already read
-// 1.5-2 dB different from the amateur part inside +/-77 kHz - and at
-// 1536 kHz the span above would be +/-614 kHz, across band edges and
-// broadcast bands. Measured on nine captures, the estimate moves by
-// 0.5 dB at most between +/-10 and +/-77 kHz; only the block-to-block
-// scatter grows, which DIV_NF_TAU takes out (docs/noise-floor-refactor.md).
-// 20 kHz is the whole usable span at 48 kHz, so every rate from there up
-// measures the same neighbourhood.
-//
+/*
+** ...and no further than this either side of the dial, whatever the
+** sample rate. The two antennas' noise ratio is not the same across a
+** wide span - on the 40 m captures the 41 m broadcast part already read
+** 1.5-2 dB different from the amateur part inside +/-77 kHz - and at
+** 1536 kHz the span above would be +/-614 kHz, across band edges and
+** broadcast bands. Measured on nine captures, the estimate moves by
+** 0.5 dB at most between +/-10 and +/-77 kHz; only the block-to-block
+** scatter grows, which DIV_NF_TAU takes out (docs/noise-floor-refactor.md).
+** 20 kHz is the whole usable span at 48 kHz, so every rate from there up
+** measures the same neighbourhood.
+ */
 #define DIV_NF_HALF_SPAN_HZ 20000.0
-//
-// Smoothing, seconds. Long enough to take the scatter out of a
-// percentile, short enough that the step attenuators - which reset the
-// statistics anyway - are followed rather than averaged through.
-//
+/*
+** Smoothing, seconds. Long enough to take the scatter out of a
+** percentile, short enough that the step attenuators - which reset the
+** statistics anyway - are followed rather than averaged through.
+ */
 #define DIV_NF_TAU          2.0
 
-//
-// Fewer occupied bins than this and there is nothing worth calling a
-// signal, whatever the coherence says.
-//
+/*
+** Fewer occupied bins than this and there is nothing worth calling a
+** signal, whatever the coherence says.
+ */
 #define DIV_OCC_MIN_BINS    3
 
-//
-// How coherent a single bin has to be to count as occupied.
-//
-// This used to be div_auto_coherence_min, which put two unrelated jobs on
-// one control: moving the slider changed *which bins the estimate is made
-// from* as well as whether the estimate was acted on. They want different
-// numbers and they answer different questions - this one is a false-alarm
-// test on a single bin, where gamma^2-hat is biased upward by about 1/N
-// for N averages and a noise-only bin is not silent but merely small.
-//
-// 0.30 is what the shared control shipped at, so nothing moves until it
-// is swept. What it should be is measured against the no-signal captures:
-// `231532` has no signal anywhere and still produced a weight on 30 % of
-// blocks. See Finding 26 in docs/diversity-measurements.md.
-//
+/*
+** How coherent a single bin has to be to count as occupied.
+**
+** This used to be div_auto_coherence_min, which put two unrelated jobs on
+** one control: moving the slider changed *which bins the estimate is made
+** from* as well as whether the estimate was acted on. They want different
+** numbers and they answer different questions - this one is a false-alarm
+** test on a single bin, where gamma^2-hat is biased upward by about 1/N
+** for N averages and a noise-only bin is not silent but merely small.
+**
+** 0.30 is what the shared control shipped at, so nothing moves until it
+** is swept. What it should be is measured against the no-signal captures:
+** `231532` has no signal anywhere and still produced a weight on 30 % of
+** blocks. See Finding 26 in docs/diversity-measurements.md.
+ */
 #define DIV_OCC_COH         0.30
 
-//
-// How far this block's power in the bins being measured may fall below
-// the smoothed power accumulated over them before the statistics are
-// declared stale and the loop holds.
-//
-// This is what notices a transmission ending, and without it nothing
-// does. The accumulators forget exponentially, so Sxy, Sxx and Syy decay
-// together and the coherence gate sees gamma^2 stay near 1 the whole way
-// down; the FSK/Digital occupancy test is a ratio against the median
-// floor and is scale invariant, so it does not see the level collapse at
-// all. Left to the forgetting factor alone a 30 dB signal at tau = 2 s
-// keeps the loop "tracking" for 5.8 tau - about twelve seconds of walking
-// the weight around on noise, once per gap.
-//
-// Comparing the two answers "is the thing these statistics describe still
-// there", which is the question that actually matters, and it scales
-// itself: it fires on a signal well out of the noise, which is exactly
-// the case where stale statistics do the most harm, and stays quiet on a
-// weak one, where they contain little signal to be stale about.
-//
-// It matters most on a keyed mode. CW is the extreme case - the signal is
-// absent for most of a transmission, not just between them - and the loop
-// previously spent every key-up period adjusting the weight on noise. It
-// now measures only while there is something to measure.
-//
-// 10 dB is comfortably past ordinary fading and far short of a signal
-// stopping. Holding through a deep fade is wanted anyway.
-//
+/*
+** How far this block's power in the bins being measured may fall below
+** the smoothed power accumulated over them before the statistics are
+** declared stale and the loop holds.
+**
+** This is what notices a transmission ending, and without it nothing
+** does. The accumulators forget exponentially, so Sxy, Sxx and Syy decay
+** together and the coherence gate sees gamma^2 stay near 1 the whole way
+** down; the FSK/Digital occupancy test is a ratio against the median
+** floor and is scale invariant, so it does not see the level collapse at
+** all. Left to the forgetting factor alone a 30 dB signal at tau = 2 s
+** keeps the loop "tracking" for 5.8 tau - about twelve seconds of walking
+** the weight around on noise, once per gap.
+**
+** Comparing the two answers "is the thing these statistics describe still
+** there", which is the question that actually matters, and it scales
+** itself: it fires on a signal well out of the noise, which is exactly
+** the case where stale statistics do the most harm, and stays quiet on a
+** weak one, where they contain little signal to be stale about.
+**
+** It matters most on a keyed mode. CW is the extreme case - the signal is
+** absent for most of a transmission, not just between them - and the loop
+** previously spent every key-up period adjusting the weight on noise. It
+** now measures only while there is something to measure.
+**
+** 10 dB is comfortably past ordinary fading and far short of a signal
+** stopping. Holding through a deep fade is wanted anyway.
+ */
 #define DIV_STALE_DB        10.0
 
-//
-// Bins either side of an occupied one that are excluded from the noise
-// covariance as well as from the signal.
-//
-// Without this the mode cancels the signal it is trying to receive. A
-// strong signal spreads past its own bins - the analysis window's skirts
-// are 92 dB down but a signal 40 dB above the noise still puts more into
-// its neighbours than the noise floor holds - and those bins are
-// correlated between the arms with the signal's own channel. Feeding them
-// to R tells MVDR that the direction the signal arrives from is
-// interference, and it dutifully steers the null onto it.
-//
-// This is the standard failure of MVDR trained on data containing the
-// desired signal, and a guard band is the standard answer to it. Four
-// bins is where the Blackman-Harris skirts have gone; the cost is four
-// bins of noise estimate either side of the signal, which a mostly empty
-// passband has plenty of.
-//
+/*
+** Bins either side of an occupied one that are excluded from the noise
+** covariance as well as from the signal.
+**
+** Without this the mode cancels the signal it is trying to receive. A
+** strong signal spreads past its own bins - the analysis window's skirts
+** are 92 dB down but a signal 40 dB above the noise still puts more into
+** its neighbours than the noise floor holds - and those bins are
+** correlated between the arms with the signal's own channel. Feeding them
+** to R tells MVDR that the direction the signal arrives from is
+** interference, and it dutifully steers the null onto it.
+**
+** This is the standard failure of MVDR trained on data containing the
+** desired signal, and a guard band is the standard answer to it. Four
+** bins is where the Blackman-Harris skirts have gone; the cost is four
+** bins of noise estimate either side of the signal, which a mostly empty
+** passband has plenty of.
+ */
 #define DIV_OCC_GUARD       4
 
-//
-// CW / Morse. See div_cw_solve().
-//
-// DIV_CW_BINS: the tone is accumulated over the peak and this many bins
-// either side. One: seven bins beat three by +0.07 dB, CI [-0.02, +0.16],
-// once the crest test was measured on its own span (Finding AD-50).
-//
-// DIV_CW_CREST_THRESH: the tone's power per bin over the region's mean
-// power per bin, below which the block is a keyclick or an impulse
-// raising the whole region, not a tone standing out of it. 2.0 is
-// +3.0 dB. It fires on 0.6 % to 37 % of blocks across the CW captures,
-// and taking it out moves the score by +0.01 dB (AD-50): kept because it
-// costs nothing and a click is not a tone.
-//
-// DIV_CW_FLUSH: see div_cw_age().
-//
-// DIV_CW_MIN_BINS: below this many usable bins in the region there is no
-// off-tone noise to measure against. Reached only by a very narrow filter.
-//
-// DIV_CW_ACT_DB: key detection. A block is keyed when the region's peak
-// stands this far above the quietest that peak has recently been - see
-// div_cw_solve(). Every setting from 2 to 6 dB rejects a steady carrier
-// equally (the tracker sat on one for 38.1 % of blocks with no gate and
-// 3.4 to 3.9 % across that range), and what rises with the setting is
-// only the signal strength the loop needs: a keyed signal n dB out of the
-// noise reads about n dB. 3 dB is the lowest that gets the whole benefit
-// (Finding AD-50). A constant, not a control: nothing in the useful range
-// is better than anything else in it, and above it the gate stops the
-// mode - at 14 dB the loop updates on 14 % of blocks and two captures
-// lose 4 to 6 dB.
-//
-// DIV_CW_ACT_RISE_DB: how fast that floor climbs back, in dB per second.
-// It has to recover inside a keying gap - a word space is 240 ms at 35 WPM
-// - without recovering inside a dot, 34 to 120 ms. Flat from 3 to 12 dB/s
-// and then a cliff: +0.26 dB at 12 against -0.71 at 24 (AD-50).
-//
+/*
+** CW / Morse. See div_cw_solve().
+**
+** DIV_CW_BINS: the tone is accumulated over the peak and this many bins
+** either side. One: seven bins beat three by +0.07 dB, CI [-0.02, +0.16],
+** once the crest test was measured on its own span (Finding AD-50).
+**
+** DIV_CW_CREST_THRESH: the tone's power per bin over the region's mean
+** power per bin, below which the block is a keyclick or an impulse
+** raising the whole region, not a tone standing out of it. 2.0 is
+** +3.0 dB. It fires on 0.6 % to 37 % of blocks across the CW captures,
+** and taking it out moves the score by +0.01 dB (AD-50): kept because it
+** costs nothing and a click is not a tone.
+**
+** DIV_CW_FLUSH: see div_cw_age().
+**
+** DIV_CW_MIN_BINS: below this many usable bins in the region there is no
+** off-tone noise to measure against. Reached only by a very narrow filter.
+**
+** DIV_CW_ACT_DB: key detection. A block is keyed when the region's peak
+** stands this far above the quietest that peak has recently been - see
+** div_cw_solve(). Every setting from 2 to 6 dB rejects a steady carrier
+** equally (the tracker sat on one for 38.1 % of blocks with no gate and
+** 3.4 to 3.9 % across that range), and what rises with the setting is
+** only the signal strength the loop needs: a keyed signal n dB out of the
+** noise reads about n dB. 3 dB is the lowest that gets the whole benefit
+** (Finding AD-50). A constant, not a control: nothing in the useful range
+** is better than anything else in it, and above it the gate stops the
+** mode - at 14 dB the loop updates on 14 % of blocks and two captures
+** lose 4 to 6 dB.
+**
+** DIV_CW_ACT_RISE_DB: how fast that floor climbs back, in dB per second.
+** It has to recover inside a keying gap - a word space is 240 ms at 35 WPM
+** - without recovering inside a dot, 34 to 120 ms. Flat from 3 to 12 dB/s
+** and then a cliff: +0.26 dB at 12 against -0.71 at 24 (AD-50).
+ */
 #define DIV_CW_BINS          1
 #define DIV_CW_CREST_THRESH  2.0
 #define DIV_CW_FLUSH         1e-200
@@ -518,53 +518,53 @@
 #define DIV_CW_ACT_DB        3.0
 #define DIV_CW_ACT_RISE_DB   12.0
 
-//
-// How far the receiver may be retuned before the accumulated statistics
-// are thrown away.
-//
-// This was an exact comparison, so every click of the tuning knob - one
-// hertz on a fine step - discarded the channel estimate, the covariance
-// and the correlator's lock. Measured on a recorded capture of an
-// operator tuning around: 23 resets over 30 analysis blocks, a median of
-// one block between them, against the 31 blocks the operator's averaging
-// time asks for. The mode spends the whole of a tune permanently in the
-// first block or two of an estimate that needs thirty-one, and stays
-// there for an averaging time after the knob stops.
-//
-// The antenna-to-antenna transfer h1/h0 is a property of the two antennas
-// and the path. It does not change because the dial moved a hertz. What a
-// retune changes is *which* signal is in the window, and 20 Hz is far too
-// little to change that: it is under a tenth of the narrowest CW filter,
-// and well inside the +/-60 Hz the RADE correlator tracks, so a lock
-// survives it. Tuning across a band to a different station moves
-// kilohertz and still resets.
-//
-// Cumulative, not per block: the comparison below is against the context
-// as it was at the last reset, so twenty single-hertz steps count as
-// twenty hertz. Comparing against the previous block would never fire at
-// all, which would be worse than resetting too often.
-//
+/*
+** How far the receiver may be retuned before the accumulated statistics
+** are thrown away.
+**
+** This was an exact comparison, so every click of the tuning knob - one
+** hertz on a fine step - discarded the channel estimate, the covariance
+** and the correlator's lock. Measured on a recorded capture of an
+** operator tuning around: 23 resets over 30 analysis blocks, a median of
+** one block between them, against the 31 blocks the operator's averaging
+** time asks for. The mode spends the whole of a tune permanently in the
+** first block or two of an estimate that needs thirty-one, and stays
+** there for an averaging time after the knob stops.
+**
+** The antenna-to-antenna transfer h1/h0 is a property of the two antennas
+** and the path. It does not change because the dial moved a hertz. What a
+** retune changes is *which* signal is in the window, and 20 Hz is far too
+** little to change that: it is under a tenth of the narrowest CW filter,
+** and well inside the +/-60 Hz the RADE correlator tracks, so a lock
+** survives it. Tuning across a band to a different station moves
+** kilohertz and still resets.
+**
+** Cumulative, not per block: the comparison below is against the context
+** as it was at the last reset, so twenty single-hertz steps count as
+** twenty hertz. Comparing against the previous block would never fire at
+** all, which would be worse than resetting too often.
+ */
 #define DIV_RETUNE_HZ       20
 
 
-//
-// Bin-weighting for the wideband window.
-//
-// Flat sums the cross and auto spectra over the window and divides, which
-// makes the answer a power-weighted average of h(f): dominated by the
-// loudest bins whether or not the two antennas actually agree there, and
-// diluted by noise-only bins that add to the denominator but not the
-// numerator.
-//
-// Coherence weights each bin by how well the antennas agree in it. It is
-// retired: measured on recorded two-antenna captures it gave no better
-// an estimate than flat, and it only appeared to help by inflating the
-// coherence the gate compares - on noise-only captures as much as on
-// signal - so a given threshold became a laxer test. Compared at equal
-// false-alarm rate, flat keeps more signal blocks and gives a slightly
-// better output SNR. The weighting setting is gone (LC-062); the window
-// is always flat.
-//
+/*
+** Bin-weighting for the wideband window.
+**
+** Flat sums the cross and auto spectra over the window and divides, which
+** makes the answer a power-weighted average of h(f): dominated by the
+** loudest bins whether or not the two antennas actually agree there, and
+** diluted by noise-only bins that add to the denominator but not the
+** numerator.
+**
+** Coherence weights each bin by how well the antennas agree in it. It is
+** retired: measured on recorded two-antenna captures it gave no better
+** an estimate than flat, and it only appeared to help by inflating the
+** coherence the gate compares - on noise-only captures as much as on
+** signal - so a given threshold became a laxer test. Compared at equal
+** false-alarm rate, flat keeps more signal blocks and gives a slightly
+** better output SNR. The weighting setting is gone (LC-062); the window
+** is always flat.
+ */
 
 int    div_auto_ref            = DIV_REF_BAND;
 int    div_auto_follow_filter  = 1;
@@ -574,22 +574,22 @@ double div_auto_tau            = 2.0;
 double div_auto_coherence_min  = 0.20;
 double div_auto_resolution     = DIV_RES_AUTO;
 
-//
-// The window controls are modal: DIV_REF_BAND, DIV_REF_CARRIER and
-// DIV_REF_DIGITAL_IQ each keep their own centre and width, so moving
-// between them does not destroy the others' settings. div_auto_centre and
-// div_auto_width always hold the pair for whichever reference is
-// selected; these hold the pairs for the rest.
-//
+/*
+** The window controls are modal: DIV_REF_BAND, DIV_REF_CARRIER and
+** DIV_REF_DIGITAL_IQ each keep their own centre and width, so moving
+** between them does not destroy the others' settings. div_auto_centre and
+** div_auto_width always hold the pair for whichever reference is
+** selected; these hold the pairs for the rest.
+ */
 #define DIV_WIDTH_DEFAULT          1000.0
 #define DIV_DIGITAL_WIDTH_DEFAULT  2600.0
 #define DIV_CW_WIDTH_DEFAULT        600.0
 #define DIV_CARRIER_WIDTH_DEFAULT   400.0
 
-//
-// A reference's built-in window width, for the places that need to know
-// whether a window is still at it.
-//
+/*
+** A reference's built-in window width, for the places that need to know
+** whether a window is still at it.
+ */
 static double div_width_default(int ref) {
   switch (ref) {
   case DIV_REF_DIGITAL_IQ: return DIV_DIGITAL_WIDTH_DEFAULT;
@@ -606,67 +606,67 @@ double div_band_centre         = 0.0;
 double div_band_width          = DIV_WIDTH_DEFAULT;
 double div_carrier_centre      = 0.0;
 double div_carrier_width       = DIV_CARRIER_WIDTH_DEFAULT;
-//
-// The digital default is the whole SSB audio passband rather than a
-// narrow slice: occupancy narrows it from there, so the operator does not
-// have to know how wide the signal is. It is only reachable at all with
-// the follow tick cleared.
-//
+/*
+** The digital default is the whole SSB audio passband rather than a
+** narrow slice: occupancy narrows it from there, so the operator does not
+** have to know how wide the signal is. It is only reachable at all with
+** the follow tick cleared.
+ */
 double div_digital_centre      = 0.0;
 double div_digital_width       = DIV_DIGITAL_WIDTH_DEFAULT;
-//
-// CW's hand-placed window, when Follow is off: a CW filter's width.
-//
+/*
+** CW's hand-placed window, when Follow is off: a CW filter's width.
+ */
 double div_cw_centre           = 0.0;
 double div_cw_width            = DIV_CW_WIDTH_DEFAULT;
 
-//
-// So is the coherence threshold, and for a stronger reason than the
-// windows: the four references do not compare the same quantity, so one
-// number cannot mean one thing.
-//
-//   Window, Carrier    gamma^2 over the analysis window
-//   FSK/Digital        gamma^2 over the *occupied* bins only
-//   RADE V1            rade_corr_quality, which is acc_sig/(acc_sig+r00) -
-//                      a signal fraction, not a coherence at all. Retired:
-//                      pinned at 0, see div_settings_validate()
-//
-// For equal arms and uncorrelated noise a gamma^2 gate at g demands a
-// per-arm SNR of sqrt(g)/(1-sqrt(g)), and a quality gate at q demands
-// q/(1-q). At 30 % that is +0.8 dB per arm against -3.7 dB on the pilot:
-// the same slider position asking for four and a half decibels more
-// signal in one mode than in the other. And gamma^2-hat is biased - a
-// window of pure noise still reports about 1/N for N averages - so the
-// same threshold is a different false-alarm risk in a five-bin carrier
-// window and a two-hundred-bin passband, and moves again with Averaging
-// and the bin width.
-//
-// The parameter was already modal, but on the mode group, which is the
-// wrong axis: what fixes the meaning is the reference. See Finding 26 in
-// docs/diversity-measurements.md.
-//
-// Defaults reproduce the single 0.30 that shipped before, except on RADE
-// V1, whose slot is pinned at 0.0 - the pilot gates already do the job -
-// and on Window, which is 0.20 because it moved to flat weighting.
-// Coherence weighting inflated the statistic, so flat needs about 0.10
-// less for the same false-alarm rate; flat at 0.20 has slightly fewer
-// false alarms than coherence at 0.30 did.
-//
+/*
+** So is the coherence threshold, and for a stronger reason than the
+** windows: the four references do not compare the same quantity, so one
+** number cannot mean one thing.
+**
+**   Window, Carrier    gamma^2 over the analysis window
+**   FSK/Digital        gamma^2 over the *occupied* bins only
+**   RADE V1            rade_corr_quality, which is acc_sig/(acc_sig+r00) -
+**                      a signal fraction, not a coherence at all. Retired:
+**                      pinned at 0, see div_settings_validate()
+**
+** For equal arms and uncorrelated noise a gamma^2 gate at g demands a
+** per-arm SNR of sqrt(g)/(1-sqrt(g)), and a quality gate at q demands
+** q/(1-q). At 30 % that is +0.8 dB per arm against -3.7 dB on the pilot:
+** the same slider position asking for four and a half decibels more
+** signal in one mode than in the other. And gamma^2-hat is biased - a
+** window of pure noise still reports about 1/N for N averages - so the
+** same threshold is a different false-alarm risk in a five-bin carrier
+** window and a two-hundred-bin passband, and moves again with Averaging
+** and the bin width.
+**
+** The parameter was already modal, but on the mode group, which is the
+** wrong axis: what fixes the meaning is the reference. See Finding 26 in
+** docs/diversity-measurements.md.
+**
+** Defaults reproduce the single 0.30 that shipped before, except on RADE
+** V1, whose slot is pinned at 0.0 - the pilot gates already do the job -
+** and on Window, which is 0.20 because it moved to flat weighting.
+** Coherence weighting inflated the statistic, so flat needs about 0.10
+** less for the same false-alarm rate; flat at 0.20 has slightly fewer
+** false alarms than coherence at 0.30 did.
+ */
 double div_band_cohmin         = 0.20;
 double div_carrier_cohmin      = 0.30;
 double div_digital_cohmin      = 0.30;
 double div_cw_cohmin           = 0.10;
 
-//
-// Set when the requested window had to be pulled inside the Nyquist
-// limit, so the UI can say so rather than quietly measuring elsewhere.
-//
+/*
+** Set when the requested window had to be pulled inside the Nyquist
+** limit, so the UI can say so rather than quietly measuring elsewhere.
+ */
 int    div_auto_clamped        = 0;
 
-//
-// The bin width actually achieved, which is not always the one asked for:
-// nfft is capped at DIV_MAX_NFFT.
-//
+/*
+** The bin width actually achieved, which is not always the one asked for:
+** nfft is capped at DIV_MAX_NFFT.
+ */
 double div_auto_binhz          = 0.0;
 
 double div_auto_coherence      = 0.0;
@@ -678,18 +678,18 @@ double div_auto_arm_db         = 0.0;
 int    div_auto_arm_valid      = 0;
 int    div_auto_arm_pick       = 0;
 
-//
-// Per-arm noise floors for the references that have no noise bins to
-// measure one in. See div_arm_floor_update().
-//
+/*
+** Per-arm noise floors for the references that have no noise bins to
+** measure one in. See div_arm_floor_update().
+ */
 static double arm_floor0 = 0.0, arm_floor1 = 0.0;
 static int    arm_floor_valid = 0;
 static double arm_pw0 = 0.0, arm_pw1 = 0.0;
-//
-// The branch noise ratio N0/N1. The Sum weight needs it and the two
-// wideband references have no other source for it - see
-// div_arm_nratio_update().
-//
+/*
+** The branch noise ratio N0/N1. The Sum weight needs it and the two
+** wideband references have no other source for it - see
+** div_arm_nratio_update().
+ */
 static double nr_f0 = 0.0, nr_f1 = 0.0;        // its own smoother, seeded
 static int    nr_f_valid = 0;
 static double nr_cur0 = 0.0, nr_cur1 = 0.0;    // minimum over the slot in progress
@@ -706,9 +706,9 @@ int    div_auto_occ_valid      = 0;
 
 int    div_auto_running        = 0;
 
-//
-// FFT state, owned by the analysis thread once it is started
-//
+/*
+ * FFT state, owned by the analysis thread once it is started
+ */
 static int             nfft = 0;
 static double          binhz = 0.0;
 static double          blocktime = 0.0;
@@ -718,31 +718,31 @@ static fftwf_complex  *fftout0 = NULL, *fftout1 = NULL;
 static fftwf_plan      plan0, plan1;
 static int             have_plans = 0;
 
-//
-// Sample collection. fill[] is written by the RX sample path, work[] is
-// read by the analysis thread; the two are swapped when a block is ready.
-//
-//
-// A short queue rather than a single slot.
-//
-// The original design handed over one block at a time and dropped any
-// block that arrived while the worker was busy, on the grounds that the
-// estimate moves far more slowly than one block. That is true for the
-// three transform-based reference modes and quite wrong for RADE V1,
-// which tracks the pilot by *absolute* decimated sample index and carries
-// the NCO phase and the decimator delay line across blocks. A dropped
-// block slides the real pilot by a non-multiple of the modem frame -
-// 682 samples at 192 kHz against a 960-sample frame - which the one
-// sample of timing nudge in the tracker cannot recover, so the lock is
-// lost a few seconds later.
-//
-// It was also self-inflicted: acquisition is by far the most expensive
-// thing the worker does, so drops were most likely precisely while
-// searching, and were then repeated for up to RADE_ACQ_PASSES passes.
-//
-// The queue holds DIV_QUEUE buffers, one of which is always the one being
-// filled, so at most DIV_QUEUE-1 are ever waiting.
-//
+/*
+** Sample collection. fill[] is written by the RX sample path, work[] is
+** read by the analysis thread; the two are swapped when a block is ready.
+**
+**
+** A short queue rather than a single slot.
+**
+** The original design handed over one block at a time and dropped any
+** block that arrived while the worker was busy, on the grounds that the
+** estimate moves far more slowly than one block. That is true for the
+** three transform-based reference modes and quite wrong for RADE V1,
+** which tracks the pilot by *absolute* decimated sample index and carries
+** the NCO phase and the decimator delay line across blocks. A dropped
+** block slides the real pilot by a non-multiple of the modem frame -
+** 682 samples at 192 kHz against a 960-sample frame - which the one
+** sample of timing nudge in the tracker cannot recover, so the lock is
+** lost a few seconds later.
+**
+** It was also self-inflicted: acquisition is by far the most expensive
+** thing the worker does, so drops were most likely precisely while
+** searching, and were then repeated for up to RADE_ACQ_PASSES passes.
+**
+** The queue holds DIV_QUEUE buffers, one of which is always the one being
+** filled, so at most DIV_QUEUE-1 are ever waiting.
+ */
 #define DIV_QUEUE 4
 
 static float          *qbuf0[DIV_QUEUE], *qbuf1[DIV_QUEUE];
@@ -753,40 +753,40 @@ static float          *fill0 = NULL, *fill1 = NULL;
 static float          *work0 = NULL, *work1 = NULL;
 static int             fillptr = 0;
 
-//
-// Blocks the sample path had to throw away because the queue was full.
-// Read and cleared by the worker: a gap in the sample stream invalidates
-// RADE V1's pilot timing, so it has to re-acquire rather than carry on
-// against a pilot that has silently moved.
-//
-//
-// A gap in the sample stream is recorded against the slot that follows
-// it, not in one counter read at dequeue time.
-//
-// A drop can only happen when the queue is full, which means DIV_QUEUE-1
-// blocks from *before* the gap are still waiting. Reading a global
-// counter at dequeue therefore reset the correlator three blocks early:
-// it re-acquired on pre-gap data and then tracked straight through the
-// discontinuity with nothing to tell it, which is exactly the failure -
-// the pilot slides by a non-multiple of the modem frame and the lock dies
-// a few seconds later - that this mechanism exists to prevent.
-//
+/*
+** Blocks the sample path had to throw away because the queue was full.
+** Read and cleared by the worker: a gap in the sample stream invalidates
+** RADE V1's pilot timing, so it has to re-acquire rather than carry on
+** against a pilot that has silently moved.
+**
+**
+** A gap in the sample stream is recorded against the slot that follows
+** it, not in one counter read at dequeue time.
+**
+** A drop can only happen when the queue is full, which means DIV_QUEUE-1
+** blocks from *before* the gap are still waiting. Reading a global
+** counter at dequeue therefore reset the correlator three blocks early:
+** it re-acquired on pre-gap data and then tracked straight through the
+** discontinuity with nothing to tell it, which is exactly the failure -
+** the pilot slides by a non-multiple of the modem frame and the lock dies
+** a few seconds later - that this mechanism exists to prevent.
+ */
 static int             q_pending_drop = 0;   // dropped since the last enqueue
 static int             q_gap[DIV_QUEUE];     // gap ahead of each queued slot
 
-//
-// Requests from the GTK thread, as generation counters: the requester
-// bumps one, and the thread that acts on it compares it with a private
-// copy of its own. A test-and-clear flag loses a request raised between
-// the read and the clear; a counter cannot.
-//
-// reset_gen: diversity_auto_reset(), acted on by the worker between
-// blocks. See the note there.
-//
-// gap_gen: diversity_auto_gap(), acted on by the sample path on its next
-// sample, so that fillptr and q_pending_drop are written by that thread
-// alone. See the note there.
-//
+/*
+** Requests from the GTK thread, as generation counters: the requester
+** bumps one, and the thread that acts on it compares it with a private
+** copy of its own. A test-and-clear flag loses a request raised between
+** the read and the clear; a counter cannot.
+**
+** reset_gen: diversity_auto_reset(), acted on by the worker between
+** blocks. See the note there.
+**
+** gap_gen: diversity_auto_gap(), acted on by the sample path on its next
+** sample, so that fillptr and q_pending_drop are written by that thread
+** alone. See the note there.
+ */
 static gint            reset_gen = 0;
 static gint            gap_gen = 0;
 
@@ -795,55 +795,55 @@ static GCond           mbox_cond;
 static int             mbox_quit = 0;
 static GThread        *worker = NULL;
 
-//
-// Accumulated statistics
-//
+/*
+** Accumulated statistics
+ */
 static double          acc_xy_re, acc_xy_im, acc_xx, acc_yy;
 
-//
-// Per-bin running cross and auto spectra, allocated at DIV_MAX_NFFT with
-// the rest of the buffers. Indexed by wrapped bin, so only the bins
-// inside the current window are ever touched.
-//
+/*
+** Per-bin running cross and auto spectra, allocated at DIV_MAX_NFFT with
+** the rest of the buffers. Indexed by wrapped bin, so only the bins
+** inside the current window are ever touched.
+ */
 static double         *bin_xy_re = NULL, *bin_xy_im = NULL;
 static double         *bin_xx = NULL, *bin_yy = NULL;
 static int             acc_valid = 0;
 
-//
-// Scratch for the FSK/Digital noise-floor median. Sized at
-// DIV_OCC_MAX_SAMPLES rather than DIV_MAX_NFFT because the estimate is
-// strided down to that many bins however wide the region is.
-//
+/*
+** Scratch for the FSK/Digital noise-floor median. Sized at
+** DIV_OCC_MAX_SAMPLES rather than DIV_MAX_NFFT because the estimate is
+** strided down to that many bins however wide the region is.
+ */
 static double         *occ_scratch = NULL;
 
-//
-// Scratch for the per-arm noise floor, one buffer per arm. See
-// DIV_NF_SAMPLES.
-//
+/*
+** Scratch for the per-arm noise floor, one buffer per arm. See
+** DIV_NF_SAMPLES.
+ */
 static double         *nf_scratch0 = NULL, *nf_scratch1 = NULL;
 
-//
-// The per-arm noise floor itself, in power per bin, and whether it has
-// been established. Smoothed at DIV_NF_TAU; seeded from the first block
-// rather than started at zero, for the reason div_arm_nratio_update()
-// gives - a smoother that starts at zero reads its own startup transient
-// as the quietest the band has been.
-//
+/*
+** The per-arm noise floor itself, in power per bin, and whether it has
+** been established. Smoothed at DIV_NF_TAU; seeded from the first block
+** rather than started at zero, for the reason div_arm_nratio_update()
+** gives - a smoother that starts at zero reads its own startup transient
+** as the quietest the band has been.
+ */
 static double          div_nf0 = 0.0, div_nf1 = 0.0;
 static int             div_nf_valid = 0;
 
-//
-// Which bins were found occupied, by wrapped index, so the noise pass can
-// keep its distance from them. See DIV_OCC_GUARD.
-//
+/*
+** Which bins were found occupied, by wrapped index, so the noise pass can
+** keep its distance from them. See DIV_OCC_GUARD.
+ */
 static unsigned char  *occ_mask = NULL;
 
-//
-// Everything the bin mask depends on. When any of it changes the
-// accumulated statistics describe a different measurement and have to be
-// thrown away, so we watch it here rather than hooking every call site
-// that could move the radio.
-//
+/*
+** Everything the bin mask depends on. When any of it changes the
+** accumulated statistics describe a different measurement and have to be
+** thrown away, so we watch it here rather than hooking every call site
+** that could move the radio.
+ */
 struct div_context {
   long long frequency;
   long long ctun_frequency;
@@ -859,12 +859,12 @@ struct div_context {
   double    width;
   int       att0;
   int       att1;
-  //
-  // The operator's manual notches, mirrored here for the same reason the
-  // filter edges are: they say which part of the passband is wanted, the
-  // analysis has to honour that, and a change of one has to reset the
-  // statistics like any other context change.
-  //
+  /*
+  ** The operator's manual notches, mirrored here for the same reason the
+  ** filter edges are: they say which part of the passband is wanted, the
+  ** analysis has to honour that, and a change of one has to reset the
+  ** statistics like any other context change.
+   */
   int       notch_on[3];
   double    notch_centre[3];
   double    notch_width[3];
@@ -872,94 +872,94 @@ struct div_context {
 
 static struct div_context lastctx;
 
-//
-// +1 when the RADE modem is above the tuned carrier in this frame, -1
-// when below. Written by DIV_REF_RADE_V1 on every block, from the
-// operator's passband, and read by the menu and the panadapter overlay.
-// The other references leave it alone.
-//
+/*
+** +1 when the RADE modem is above the tuned carrier in this frame, -1
+** when below. Written by DIV_REF_RADE_V1 on every block, from the
+** operator's passband, and read by the menu and the panadapter overlay.
+** The other references leave it alone.
+ */
 static int div_rade_side = 1;
 
-//
-// Set when the next weight update should be applied without slewing.
-//
+/*
+** Set when the next weight update should be applied without slewing.
+ */
 static int div_jump = 0;
 
-//
-// Operator hold. The analysis carries on; only the application of its
-// answer is suspended, so the weight in force stays exactly where it was -
-// a valid way to keep a local noise source nulled, or a peak that favours
-// one direction. Sticky: it survives closing the menu, retuning and mode
-// changes, and is released only by the Hold button or by switching
-// diversity off and on (radio_set_diversity()).
-// Not persisted - it is an operating state, not a setting, and coming back
-// up held would be baffling.
-//
+/*
+** Operator hold. The analysis carries on; only the application of its
+** answer is suspended, so the weight in force stays exactly where it was -
+** a valid way to keep a local noise source nulled, or a peak that favours
+** one direction. Sticky: it survives closing the menu, retuning and mode
+** changes, and is released only by the Hold button or by switching
+** diversity off and on (radio_set_diversity()).
+** Not persisted - it is an operating state, not a setting, and coming back
+** up held would be baffling.
+ */
 int    div_auto_hold = 0;
 double div_track_gain = 0.0;
 double div_track_phase = 0.0;
 
-//
-// Smoothed carrier frequency, shifted frame, for DIV_REF_CARRIER.
-//
+/*
+** Smoothed carrier frequency, shifted frame, for DIV_REF_CARRIER.
+ */
 static double div_carrier_hz = 0.0;
 
-//
-// How long the antenna Best is not on has been ahead of it. See
-// DIV_BEST_DWELL.
-//
+/*
+** How long the antenna Best is not on has been ahead of it. See
+** DIV_BEST_DWELL.
+ */
 static double best_lead = 0.0;
 
-//
-// CW key detection's temporal reference: the quietest the region's peak
-// has recently been. See div_cw_solve(). Reset with the statistics, so a
-// retune or a filter change starts it again.
-//
+/*
+** CW key detection's temporal reference: the quietest the region's peak
+** has recently been. See div_cw_solve(). Reset with the statistics, so a
+** retune or a filter change starts it again.
+ */
 static double cw_act_lo = 0.0;
 static int    cw_act_valid = 0;
-//
-// The CW noise floors per arm, smoothed at the Averaging time. See
-// div_cw_solve().
-//
+/*
+** The CW noise floors per arm, smoothed at the Averaging time. See
+** div_cw_solve().
+ */
 static double cw_nf0 = 0.0, cw_nf1 = 0.0;
 static int    cw_nf_valid = 0;
 
-//
-// The output-level normaliser: the smoothed passband powers behind it.
-// Always on where it applies; see div_norm_refresh().
-//
+/*
+** The output-level normaliser: the smoothed passband powers behind it.
+** Always on where it applies; see div_norm_refresh().
+ */
 static double norm_p0 = 0.0, norm_p1 = 0.0, norm_xr = 0.0, norm_xi = 0.0;
 static int    norm_valid = 0;
 #ifdef DIVERSITY_CAPTURE
-//
-// LOCAL TEST AID, not part of the diversity feature (LT-027): the old
-// "Level output" tick, back so that the level normaliser can be switched
-// off to compare with it. Only in "make DIVCAP=1" builds, and removed with
-// them (test/diversity/devtools/remove.sh). Normal builds always level.
-//
+/*
+** LOCAL TEST AID, not part of the diversity feature (LT-027): the old
+** "Level output" tick, back so that the level normaliser can be switched
+** off to compare with it. Only in "make DIVCAP=1" builds, and removed with
+** them (test/diversity/devtools/remove.sh). Normal builds always level.
+ */
 int           div_auto_normalise = 1;
 #endif
 
 
-//
-// Swap Null for Sum, or the other way about.
-//
-// The two are the same measurement with the sign of the answer and the
-// normalising power exchanged, so they land essentially 180 degrees
-// apart. Setting div_jump alone was not enough: it only takes effect when
-// the loop next produces a weight, and it may not be producing one - the
-// coherence gate can be holding, the RADE correlator can be frozen on a
-// fade, and under operator Hold nothing is applied at all. The control
-// then changed which answer was being computed while leaving the audio
-// exactly as it was, which is not what "invert" means to anyone.
-//
-// So the weight in force is turned through 180 degrees here and now,
-// whatever the loop is doing, and div_jump is set so that when the loop
-// does have something it goes straight there rather than slewing.
-//
-// Under Hold this acts on the operator's own manual weight, which is the
-// only thing being applied then, and is exactly what is wanted.
-//
+/*
+** Swap Null for Sum, or the other way about.
+**
+** The two are the same measurement with the sign of the answer and the
+** normalising power exchanged, so they land essentially 180 degrees
+** apart. Setting div_jump alone was not enough: it only takes effect when
+** the loop next produces a weight, and it may not be producing one - the
+** coherence gate can be holding, the RADE correlator can be frozen on a
+** fade, and under operator Hold nothing is applied at all. The control
+** then changed which answer was being computed while leaving the audio
+** exactly as it was, which is not what "invert" means to anyone.
+**
+** So the weight in force is turned through 180 degrees here and now,
+** whatever the loop is doing, and div_jump is set so that when the loop
+** does have something it goes straight there rather than slewing.
+**
+** Under Hold this acts on the operator's own manual weight, which is the
+** only thing being applied then, and is exactly what is wanted.
+ */
 void diversity_auto_invert(void) {
   if (radio_is_remote) { return; }
 
@@ -971,9 +971,9 @@ void diversity_auto_invert(void) {
 
   while (auto_div_phase < -180.0) { auto_div_phase += 360.0; }
 
-  //
-  // The magnitude is unchanged, so auto_div_gain is left alone.
-  //
+  /*
+  ** The magnitude is unchanged, so auto_div_gain is left alone.
+   */
   div_jump = 1;
 }
 
@@ -985,18 +985,18 @@ void diversity_auto_set_hold(int on) {
   div_auto_hold = on;
 
   if (!on) {
-    //
-    // Apply what the loop has tracked to meanwhile, in one step. Done by
-    // the analysis thread on its next block rather than here, so the
-    // weight is only ever written from one place.
-    //
+    /*
+    ** Apply what the loop has tracked to meanwhile, in one step. Done by
+    ** the analysis thread on its next block rather than here, so the
+    ** weight is only ever written from one place.
+     */
     div_jump = 1;
   }
 
-  //
-  // Hold hands the weight back to the operator, so it changes whether the
-  // loop owns it - a remote client's sliders go live and dead with this.
-  //
+  /*
+  ** Hold hands the weight back to the operator, so it changes whether the
+  ** loop owns it - a remote client's sliders go live and dead with this.
+   */
 }
 
 int div_rade_side_get(void) {
@@ -1043,41 +1043,41 @@ static void div_reset_stats(void) {
   div_auto_occ_valid = 0;
   div_auto_occ_lo = 0.0;
   div_auto_occ_hi = 0.0;
-  //
-  // Start the tracked readout from what is actually applied, so it does
-  // not claim 0 dB / 0 degrees before the loop has produced anything.
-  //
+  /*
+   * Start the tracked readout from what is actually applied, so it does
+   * not claim 0 dB / 0 degrees before the loop has produced anything.
+   */
   div_track_gain = auto_div_gain;
   div_track_phase = auto_div_phase;
 }
 
-//
-// One of the two step attenuators moved by delta_db, and the new value is
-// not in place yet. Everything the loop has accumulated was measured with
-// the old front ends, so it is discarded by div_context_changed() on the
-// next block; what cannot wait for the next block is the weight in force,
-// because the operator would hear the step.
-//
-// auto_div_gain is the arm-1 gain in dB relative to arm 0. Attenuating arm 0
-// by delta makes arm 0 smaller, so the correct ratio falls by delta;
-// attenuating arm 1 raises it by delta. The caller names an ADC, not an
-// arm: arm 0 is the ADC RX1 is set to, so ADC2 is arm 1 only when RX1 is
-// on ADC1. Applying that here keeps the
-// combined audio continuous across the change - and, under Hold or with
-// the loop off, keeps the operator's own manual weight valid, which is
-// the thing tying the two attenuators together used to protect.
-//
+/*
+** One of the two step attenuators moved by delta_db, and the new value is
+** not in place yet. Everything the loop has accumulated was measured with
+** the old front ends, so it is discarded by div_context_changed() on the
+** next block; what cannot wait for the next block is the weight in force,
+** because the operator would hear the step.
+**
+** auto_div_gain is the arm-1 gain in dB relative to arm 0. Attenuating arm 0
+** by delta makes arm 0 smaller, so the correct ratio falls by delta;
+** attenuating arm 1 raises it by delta. The caller names an ADC, not an
+** arm: arm 0 is the ADC RX1 is set to, so ADC2 is arm 1 only when RX1 is
+** on ADC1. Applying that here keeps the
+** combined audio continuous across the change - and, under Hold or with
+** the loop off, keeps the operator's own manual weight valid, which is
+** the thing tying the two attenuators together used to protect.
+ */
 void diversity_auto_att_changed(int a, int delta_db) {
   if (radio_is_remote) { return; }
 
   const int arm = (a == receiver[0]->adc) ? 0 : 1;
   const double shift = (arm == 1) ? (double)delta_db : -(double)delta_db;
-  //
-  // Scale what is being applied, then back-compute the readout, which is
-  // the same order div_apply_weight() uses. Doing it the other way about
-  // would step the audio: auto_div_cos/auto_div_sin are the slewed values actually
-  // in force and auto_div_gain/auto_div_phase merely describe them.
-  //
+  /*
+  ** Scale what is being applied, then back-compute the readout, which is
+  ** the same order div_apply_weight() uses. Doing it the other way about
+  ** would step the audio: auto_div_cos/auto_div_sin are the slewed values actually
+  ** in force and auto_div_gain/auto_div_phase merely describe them.
+   */
   const double k = pow(10.0, 0.05 * shift);
   auto_div_cos *= k;
   auto_div_sin *= k;
@@ -1099,12 +1099,12 @@ void diversity_auto_att_changed(int a, int delta_db) {
 
   if (auto_div_gain < -27.0) { auto_div_gain = -27.0; }
 
-  //
-  // The phase is untouched - k is real and positive - so auto_div_phase needs
-  // no recomputing. The tracked readout moves with the applied one, since
-  // the loop's answer for the old front ends is now the wrong one by
-  // exactly this much.
-  //
+  /*
+  ** The phase is untouched - k is real and positive - so auto_div_phase needs
+  ** no recomputing. The tracked readout moves with the applied one, since
+  ** the loop's answer for the old front ends is now the wrong one by
+  ** exactly this much.
+   */
   div_track_gain += shift;
 
   if (div_track_gain >  27.0) { div_track_gain =  27.0; }
@@ -1115,44 +1115,44 @@ void diversity_auto_att_changed(int a, int delta_db) {
 void diversity_auto_reset(void) {
   if (radio_is_remote) { return; }
 
-  //
-  // Called from a UI thread or from rxtx(), so it only asks: the worker
-  // performs the reset between blocks (see div_worker_thread()).
-  //
-  // Doing it here raced the worker. rade_corr_reset() clears the
-  // correlator's lock state and memsets an 80 KB grid the worker may be
-  // part way through reading. And div_reset_stats() is not only the
-  // transform accumulators, which the worker merely adds to: it zeroes
-  // smoothed state the worker reads and writes in place - the noise
-  // floors, the noise ratio, the key-detection minimum - with their valid
-  // flags. Zeroed under a worker half way through an update, a floor could
-  // be rebuilt from zero and marked valid, and a wildly wrong noise ratio
-  // then smoothed into the Sum weight over seconds.
-  //
-  // With diversity stopped there is no worker to act on it, and none is
-  // needed: diversity_auto_start() resets everything itself.
-  //
+  /*
+  ** Called from a UI thread or from rxtx(), so it only asks: the worker
+  ** performs the reset between blocks (see div_worker_thread()).
+  **
+  ** Doing it here raced the worker. rade_corr_reset() clears the
+  ** correlator's lock state and memsets an 80 KB grid the worker may be
+  ** part way through reading. And div_reset_stats() is not only the
+  ** transform accumulators, which the worker merely adds to: it zeroes
+  ** smoothed state the worker reads and writes in place - the noise
+  ** floors, the noise ratio, the key-detection minimum - with their valid
+  ** flags. Zeroed under a worker half way through an update, a floor could
+  ** be rebuilt from zero and marked valid, and a wildly wrong noise ratio
+  ** then smoothed into the Sum weight over seconds.
+  **
+  ** With diversity stopped there is no worker to act on it, and none is
+  ** needed: diversity_auto_start() resets everything itself.
+   */
   g_atomic_int_inc(&reset_gen);
 }
 
-//
-// Pick an FFT length for this sample rate. Powers of two only, so that
-// fftw takes its fast path.
-//
-//
-// Pick the transform length for a requested bin width.
-//
-// Finer bins raise a weak carrier further out of the per-bin noise floor,
-// which is the real sensitivity control - averaging only reduces the
-// variance of an estimate, it does not lift the signal. The cost is
-// responsiveness: the block period is nfft/rate, so every halving of the
-// bin width doubles it.
-//
-// nfft is capped at DIV_MAX_NFFT rather than growing to meet the request,
-// because the buffers are allocated at the cap whatever rate is running.
-// The achieved bin width is published in div_auto_binhz so the UI can
-// show what was actually obtained.
-//
+/*
+** Pick an FFT length for this sample rate. Powers of two only, so that
+** fftw takes its fast path.
+**
+**
+** Pick the transform length for a requested bin width.
+**
+** Finer bins raise a weak carrier further out of the per-bin noise floor,
+** which is the real sensitivity control - averaging only reduces the
+** variance of an estimate, it does not lift the signal. The cost is
+** responsiveness: the block period is nfft/rate, so every halving of the
+** bin width doubles it.
+**
+** nfft is capped at DIV_MAX_NFFT rather than growing to meet the request,
+** because the buffers are allocated at the cap whatever rate is running.
+** The achieved bin width is published in div_auto_binhz so the UI can
+** show what was actually obtained.
+ */
 static int div_choose_nfft(int sample_rate, double target_hz) {
   int n = DIV_MIN_NFFT;
 
@@ -1165,36 +1165,36 @@ static int div_choose_nfft(int sample_rate, double target_hz) {
   return n;
 }
 
-//
-// The bin width Auto asks for, from the reference and the Averaging time.
-//
-// The block period is 1 / bin width, and an average of only a few blocks is
-// hardly an average: at 0.2 s a 6 Hz block (171 ms) is most of one
-// averaging time (alpha 0.57) and a 3 Hz block is longer than it. So the
-// short end gets the coarsest bins; beyond it 12 Hz, the default, which is
-// where nothing measured does better:
-//
-//   - up to 1 s: 24 Hz (43 ms) on Window and Carrier. Against 12 Hz it is
-//     +0.1 dB on Sum (+0.05 to +0.26 dB on seven captures taken after the
-//     policy was fixed, none worse than -0.15) and +0.2 dB on Null
-//     (T-021);
-//   - above 1 s, and FSK/Digital, CW and RADE V1 at any time: 12 Hz.
-//     FSK/Digital is out of the 24 Hz tier because its occupancy split
-//     needs the resolution: on PSK31, a multitone mode and FT8 captures
-//     24 Hz costs 1.4 to 2.3 dB on Sum (T-021). CW tracks a tone in a
-//     filter that can be 100 Hz wide, and keys at a rate a longer block
-//     smears; RADE V1 works in the time domain, so the bin width only sets
-//     the chunk the samples arrive in.
-//
-// There is no 6 Hz tier. It was one (above 5 s) and T-021 measured it:
-// Window Sum -0.16 dB, Null -0.24 dB overall and -0.39 dB on FSK/Digital,
-// with single captures losing 2 to 4.6 dB, against +0.17 dB on FSK/Digital
-// Sum. The slider stops at 6 s anyway.
-//
-// The 1 s edge was chosen after looking at the sweep it is scored on;
-// seven Window captures taken since agree with it, Carrier has six and no
-// held-out ones (docs/test-findings.md, T-021).
-//
+/*
+** The bin width Auto asks for, from the reference and the Averaging time.
+**
+** The block period is 1 / bin width, and an average of only a few blocks is
+** hardly an average: at 0.2 s a 6 Hz block (171 ms) is most of one
+** averaging time (alpha 0.57) and a 3 Hz block is longer than it. So the
+** short end gets the coarsest bins; beyond it 12 Hz, the default, which is
+** where nothing measured does better:
+**
+**   - up to 1 s: 24 Hz (43 ms) on Window and Carrier. Against 12 Hz it is
+**     +0.1 dB on Sum (+0.05 to +0.26 dB on seven captures taken after the
+**     policy was fixed, none worse than -0.15) and +0.2 dB on Null
+**     (T-021);
+**   - above 1 s, and FSK/Digital, CW and RADE V1 at any time: 12 Hz.
+**     FSK/Digital is out of the 24 Hz tier because its occupancy split
+**     needs the resolution: on PSK31, a multitone mode and FT8 captures
+**     24 Hz costs 1.4 to 2.3 dB on Sum (T-021). CW tracks a tone in a
+**     filter that can be 100 Hz wide, and keys at a rate a longer block
+**     smears; RADE V1 works in the time domain, so the bin width only sets
+**     the chunk the samples arrive in.
+**
+** There is no 6 Hz tier. It was one (above 5 s) and T-021 measured it:
+** Window Sum -0.16 dB, Null -0.24 dB overall and -0.39 dB on FSK/Digital,
+** with single captures losing 2 to 4.6 dB, against +0.17 dB on FSK/Digital
+** Sum. The slider stops at 6 s anyway.
+**
+** The 1 s edge was chosen after looking at the sweep it is scored on;
+** seven Window captures taken since agree with it, Carrier has six and no
+** held-out ones (docs/test-findings.md, T-021).
+ */
 double diversity_auto_bin_policy(int ref, double tau) {
   if (tau <= 1.0 && (ref == DIV_REF_BAND || ref == DIV_REF_CARRIER)) {
     return 24.0;
@@ -1203,9 +1203,9 @@ double diversity_auto_bin_policy(int ref, double tau) {
   return 12.0;
 }
 
-//
-// The bin width the engine runs at: the operator's, or Auto's.
-//
+/*
+** The bin width the engine runs at: the operator's, or Auto's.
+ */
 static double div_target_hz(void) {
   return (div_auto_resolution > 0.0)
          ? div_auto_resolution
@@ -1217,12 +1217,12 @@ void diversity_auto_retarget(void) {
 
 #ifdef DIVERSITY_CAPTURE
 
-  //
-  // DEVELOPMENT TOOL. A capture file has one transform size, and a restart
-  // closes it, so Averaging crossing one of Auto's edges would end the
-  // recording. Hold the transform while one is running; the next call
-  // after it ends (the menu's status tick makes one) catches up.
-  //
+  /*
+  ** DEVELOPMENT TOOL. A capture file has one transform size, and a restart
+  ** closes it, so Averaging crossing one of Auto's edges would end the
+  ** recording. Hold the transform while one is running; the next call
+  ** after it ends (the menu's status tick makes one) catches up.
+   */
   if (div_capture_active) { return; }
 
 #endif
@@ -1232,11 +1232,11 @@ void diversity_auto_retarget(void) {
   }
 }
 
-//
-// 4-term Blackman-Harris. The whole point of the analysis window is to
-// look at one narrow slice of spectrum and ignore everything else, so the
-// -92 dB sidelobes are worth having over the -31 dB of a Hann.
-//
+/*
+** 4-term Blackman-Harris. The whole point of the analysis window is to
+** look at one narrow slice of spectrum and ignore everything else, so the
+** -92 dB sidelobes are worth having over the -31 dB of a Hann.
+ */
 static void div_make_window(void) {
   const double a0 = 0.35875, a1 = 0.48829, a2 = 0.14128, a3 = 0.01168;
 
@@ -1246,10 +1246,10 @@ static void div_make_window(void) {
   }
 }
 
-//
-// Offset of WDSP's shifted frame from our raw one: raw = shifted +
-// div_frame_off(). See the frequency bookkeeping note at the top.
-//
+/*
+** Offset of WDSP's shifted frame from our raw one: raw = shifted +
+** div_frame_off(). See the frequency bookkeeping note at the top.
+ */
 static double div_frame_off(const struct div_context *ctx) {
   double off = (double)ctx->offset;
 
@@ -1262,30 +1262,30 @@ static double div_frame_off(const struct div_context *ctx) {
   return off;
 }
 
-//
-// Shifted frame -> the frequency our FFT bins are indexed by. Both the
-// displacement and the inversion; see the note at the top.
-//
+/*
+** Shifted frame -> the frequency our FFT bins are indexed by. Both the
+** displacement and the inversion; see the note at the top.
+ */
 static double div_shift_to_bin(const struct div_context *ctx, double s) {
   return -(s + div_frame_off(ctx));
 }
 
-//
-// Where zero is for a hand-placed window, in the shifted frame.
-//
-// Everywhere but CW that is the shifted frame's own zero: the operator
-// tunes the signal to the dial frequency and the window controls read as
-// an offset from it. In CW it is not. rx_set_filter() folds the sidetone
-// into filter_low/filter_high, so a CW passband sits at +pitch in CWU and
-// -pitch in CWL, and the shifted-frame zero is one pitch away from the
-// only signal there is - a window centred on 0 measured a patch of empty
-// spectrum a pitch off the tone the operator was listening to.
-//
-// Following the RX filter never had the problem, because it takes the
-// folded edges; this puts the hand-placed window on the same reference,
-// so that centre 0 is the zero-beat note in every mode and the two agree
-// when the width matches the filter.
-//
+/*
+** Where zero is for a hand-placed window, in the shifted frame.
+**
+** Everywhere but CW that is the shifted frame's own zero: the operator
+** tunes the signal to the dial frequency and the window controls read as
+** an offset from it. In CW it is not. rx_set_filter() folds the sidetone
+** into filter_low/filter_high, so a CW passband sits at +pitch in CWU and
+** -pitch in CWL, and the shifted-frame zero is one pitch away from the
+** only signal there is - a window centred on 0 measured a patch of empty
+** spectrum a pitch off the tone the operator was listening to.
+**
+** Following the RX filter never had the problem, because it takes the
+** folded edges; this puts the hand-placed window on the same reference,
+** so that centre 0 is the zero-beat note in every mode and the two agree
+** when the width matches the filter.
+ */
 double div_window_zero(int mode, int sidetone) {
   if (mode == modeCWU) { return  (double)sidetone; }
 
@@ -1294,13 +1294,13 @@ double div_window_zero(int mode, int sidetone) {
   return 0.0;
 }
 
-//
-// The Carrier reference's search region when it follows the RX filter: the
-// default width, centred in the passband - the carrier of AM and SAM sits
-// at the middle of the filter, and searching the whole passband would let
-// a sideband peak win. A passband narrower than that is used whole.
-// Edges in the shifted frame.
-//
+/*
+** The Carrier reference's search region when it follows the RX filter: the
+** default width, centred in the passband - the carrier of AM and SAM sits
+** at the middle of the filter, and searching the whole passband would let
+** a sideband peak win. A passband narrower than that is used whole.
+** Edges in the shifted frame.
+ */
 void div_carrier_follow_window(double filter_low, double filter_high, double *lo, double *hi) {
   const double mid = 0.5 * (filter_low + filter_high);
   double w = DIV_CARRIER_WIDTH_DEFAULT;
@@ -1311,26 +1311,26 @@ void div_carrier_follow_window(double filter_low, double filter_high, double *lo
   *hi = mid + 0.5 * w;
 }
 
-//
-// The edges of a hand-placed window, in the shifted frame.
-//
+/*
+** The edges of a hand-placed window, in the shifted frame.
+ */
 static void div_manual_window(const struct div_context *ctx, double *lo, double *hi) {
   const double z = div_window_zero(ctx->mode, ctx->sidetone);
   *lo = z + ctx->centre - 0.5 * ctx->width;
   *hi = z + ctx->centre + 0.5 * ctx->width;
 }
 
-//
-// Which side of the tuned frequency the RADE modem is on, from the
-// operator's own passband: the midpoint of filter_low..filter_high in the
-// shifted frame. Returns 0 when the passband straddles zero (AM, SAM, FM,
-// DSB), where it says nothing.
-//
-// The passband is used rather than vfo[].mode because it is what the
-// operator actually set and it covers the digital modes without a table:
-// an LSB-side passband is negative in this frame whatever the mode is
-// called.
-//
+/*
+** Which side of the tuned frequency the RADE modem is on, from the
+** operator's own passband: the midpoint of filter_low..filter_high in the
+** shifted frame. Returns 0 when the passband straddles zero (AM, SAM, FM,
+** DSB), where it says nothing.
+**
+** The passband is used rather than vfo[].mode because it is what the
+** operator actually set and it covers the digital modes without a table:
+** an LSB-side passband is negative in this frame whatever the mode is
+** called.
+ */
 static int div_rade_side_expected(const struct div_context *ctx) {
   const double mid = 0.5 * ((double)ctx->filter_low + (double)ctx->filter_high);
 
@@ -1341,9 +1341,9 @@ static int div_rade_side_expected(const struct div_context *ctx) {
   return 0;
 }
 
-//
-// Snapshot everything the bin mask depends on.
-//
+/*
+** Snapshot everything the bin mask depends on.
+ */
 static void div_get_context(struct div_context *ctx) {
   const RECEIVER *rx = receiver[0];
   ctx->frequency      = vfo[0].frequency;
@@ -1361,10 +1361,10 @@ static void div_get_context(struct div_context *ctx) {
   ctx->att0           = adc[0].attenuation;
   ctx->att1           = adc[1].attenuation;
 
-  //
-  // Taken from receiver 0 for the same reason everything else here is:
-  // the analysis runs on the pair of streams feeding it.
-  //
+  /*
+  ** Taken from receiver 0 for the same reason everything else here is:
+  ** the analysis runs on the pair of streams feeding it.
+   */
   for (int i = 0; i < 3; i++) {
     ctx->notch_on[i]     = rx->multi_notch_enable[i];
     ctx->notch_centre[i] = rx->multi_notch_center[i];
@@ -1372,11 +1372,11 @@ static void div_get_context(struct div_context *ctx) {
   }
 }
 
-//
-// The notches, compared exactly. A notch that is off is not compared at
-// all: its centre and width still hold whatever the operator last set,
-// and sliding a disabled notch about must not throw the estimate away.
-//
+/*
+** The notches, compared exactly. A notch that is off is not compared at
+** all: its centre and width still hold whatever the operator last set,
+** and sliding a disabled notch about must not throw the estimate away.
+ */
 static int div_notches_differ(const struct div_context *a, const struct div_context *b) {
   for (int i = 0; i < 3; i++) {
     if (a->notch_on[i] != b->notch_on[i]) { return 1; }
@@ -1392,12 +1392,12 @@ static int div_notches_differ(const struct div_context *a, const struct div_cont
   return 0;
 }
 
-//
-// b is the context as it stood at the last reset, not the previous
-// block - div_process_block() only writes lastctx when it resets - so the
-// three frequency comparisons below are against where the estimate was
-// actually made. See DIV_RETUNE_HZ.
-//
+/*
+** b is the context as it stood at the last reset, not the previous
+** block - div_process_block() only writes lastctx when it resets - so the
+** three frequency comparisons below are against where the estimate was
+** actually made. See DIV_RETUNE_HZ.
+ */
 static int div_context_changed(const struct div_context *a, const struct div_context *b) {
   return llabs(a->frequency      - b->frequency)      > DIV_RETUNE_HZ ||
          llabs(a->ctun_frequency - b->ctun_frequency) > DIV_RETUNE_HZ ||
@@ -1416,42 +1416,42 @@ static int div_context_changed(const struct div_context *a, const struct div_con
          div_notches_differ(a, b);
 }
 
-//
-// Does bin k fall inside one of the operator's manual notches?
-//
-// The analysis runs on the two raw antenna streams, upstream of WDSP, so
-// a notched interferer is still in our spectrum at full strength, and
-// without this it is picked as a peak and solved for like anything else.
-// Excluding the bins here is the only way the operator's declaration of
-// what they do not want reaches the estimate.
-//
-// Applied by every reference that works from the transform: the wideband
-// Window accumulation and the combine over it, the Carrier tracker's peak
-// search, and all four passes of the FSK/Digital occupancy split. RADE V1
-// is the exception and cannot be covered - rade_corr_process() is handed
-// the block in the time domain and does its own correlation, so there are
-// no bins here to leave out. It is also the one reference where it would
-// buy least: the pilot correlator looks for a specific waveform at a
-// specific offset, not for whatever is loudest.
-//
-// The frame. multi_notch_center is what reaches RXANBPEditNotch(), and
-// nbp.c forms its passband as "flow + offset" with
-// offset = ndb->tunefreq + ndb->shift. tunefreq is never set by piHPSDR
-// and stays at the zero create_notchdb() leaves, and shift is what
-// rx_set_offset() passes to RXANBPSetShiftFrequency() - the VFO
-// offset with the CW sidetone already folded in, which is exactly
-// div_frame_off(). So a notch centre lives in the raw frame, and
-//
-//   div_shift_to_bin(s) = -(s + frame_off),  s = centre - frame_off
-//
-// collapses to a bin frequency of simply -centre. The sidetone cancels,
-// which is why this needs no CW special case.
-//
-// "Entirely inside" rather than "overlapping": a bin straddling a notch
-// edge still carries wanted signal, and at a coarse bin width a narrow
-// notch is narrower than one bin, where excluding on overlap would throw
-// away the whole region the operator was trying to keep.
-//
+/*
+** Does bin k fall inside one of the operator's manual notches?
+**
+** The analysis runs on the two raw antenna streams, upstream of WDSP, so
+** a notched interferer is still in our spectrum at full strength, and
+** without this it is picked as a peak and solved for like anything else.
+** Excluding the bins here is the only way the operator's declaration of
+** what they do not want reaches the estimate.
+**
+** Applied by every reference that works from the transform: the wideband
+** Window accumulation and the combine over it, the Carrier tracker's peak
+** search, and all four passes of the FSK/Digital occupancy split. RADE V1
+** is the exception and cannot be covered - rade_corr_process() is handed
+** the block in the time domain and does its own correlation, so there are
+** no bins here to leave out. It is also the one reference where it would
+** buy least: the pilot correlator looks for a specific waveform at a
+** specific offset, not for whatever is loudest.
+**
+** The frame. multi_notch_center is what reaches RXANBPEditNotch(), and
+** nbp.c forms its passband as "flow + offset" with
+** offset = ndb->tunefreq + ndb->shift. tunefreq is never set by piHPSDR
+** and stays at the zero create_notchdb() leaves, and shift is what
+** rx_set_offset() passes to RXANBPSetShiftFrequency() - the VFO
+** offset with the CW sidetone already folded in, which is exactly
+** div_frame_off(). So a notch centre lives in the raw frame, and
+**
+**   div_shift_to_bin(s) = -(s + frame_off),  s = centre - frame_off
+**
+** collapses to a bin frequency of simply -centre. The sidetone cancels,
+** which is why this needs no CW special case.
+**
+** "Entirely inside" rather than "overlapping": a bin straddling a notch
+** edge still carries wanted signal, and at a coarse bin width a narrow
+** notch is narrower than one bin, where excluding on overlap would throw
+** away the whole region the operator was trying to keep.
+ */
 static int div_bin_notched(const struct div_context *ctx, int k) {
   const double lo = ((double)k - 0.5) * binhz;
   const double hi = ((double)k + 0.5) * binhz;
@@ -1470,48 +1470,48 @@ static int div_bin_notched(const struct div_context *ctx, int k) {
   return 0;
 }
 
-//
-// Work out which bins to accumulate over, as an inclusive range of
-// unwrapped indices (they may be negative; the caller wraps them).
-// Returns 0 if there is nothing usable to measure.
-//
+/*
+** Work out which bins to accumulate over, as an inclusive range of
+** unwrapped indices (they may be negative; the caller wraps them).
+** Returns 0 if there is nothing usable to measure.
+ */
 static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
   double flo, fhi;
 
   if (ctx->ref == DIV_REF_CARRIER) {
-    //
-    // The carrier bin only. The frequency comes from our own tracker,
-    // which runs on the spectrum further down, so this works in any mode
-    // with a carrier and its smoothing is under the operator's control.
-    //
-    // div_carrier_hz always holds a usable value - it starts at zero,
-    // the tuned frequency, which is where an AM carrier sits to within
-    // the tuning error. It deliberately has no "not valid yet" state:
-    // an earlier version returned failure here until the tracker had run
-    // once, and since the bin range is computed before the transform and
-    // the tracker runs after it, that could never happen. The mode sat on
-    // "searching" for ever on a strong, perfectly tuned signal.
-    //
+    /*
+    ** The carrier bin only. The frequency comes from our own tracker,
+    ** which runs on the spectrum further down, so this works in any mode
+    ** with a carrier and its smoothing is under the operator's control.
+    **
+    ** div_carrier_hz always holds a usable value - it starts at zero,
+    ** the tuned frequency, which is where an AM carrier sits to within
+    ** the tuning error. It deliberately has no "not valid yet" state:
+    ** an earlier version returned failure here until the tracker had run
+    ** once, and since the bin range is computed before the transform and
+    ** the tracker runs after it, that could never happen. The mode sat on
+    ** "searching" for ever on a strong, perfectly tuned signal.
+     */
     flo = div_carrier_hz - DIV_CARRIER_BINS * binhz;
     fhi = div_carrier_hz + DIV_CARRIER_BINS * binhz;
   } else if (ctx->ref == DIV_REF_DIGITAL_IQ || ctx->ref == DIV_REF_CW) {
-    //
-    // The *search region*, not the bins finally accumulated. Occupancy
-    // narrows it after the transform - see div_digital_solve() - and on
-    // CW the tone does - see div_cw_solve().
-    //
-    // Nothing computed from the spectrum may appear here: this runs
-    // before the transform, and making the bin range depend on something
-    // only the transform can supply is exactly what left the carrier
-    // reference sitting on "searching" for ever. The region therefore
-    // starts from the filter or from the operator's own numbers, both of
-    // which are always available.
-    //
-    // Following the filter is the default and wants no sideband table:
-    // the passband is already on the right side of the tuned frequency in
-    // every mode, DIGU/DIGL and CW included, and under CTUN too. That is
-    // why there is no +/-1500 Hz constant anywhere in this mode.
-    //
+    /*
+    ** The *search region*, not the bins finally accumulated. Occupancy
+    ** narrows it after the transform - see div_digital_solve() - and on
+    ** CW the tone does - see div_cw_solve().
+    **
+    ** Nothing computed from the spectrum may appear here: this runs
+    ** before the transform, and making the bin range depend on something
+    ** only the transform can supply is exactly what left the carrier
+    ** reference sitting on "searching" for ever. The region therefore
+    ** starts from the filter or from the operator's own numbers, both of
+    ** which are always available.
+    **
+    ** Following the filter is the default and wants no sideband table:
+    ** the passband is already on the right side of the tuned frequency in
+    ** every mode, DIGU/DIGL and CW included, and under CTUN too. That is
+    ** why there is no +/-1500 Hz constant anywhere in this mode.
+     */
     if (ctx->follow) {
       flo = ctx->filter_low;
       fhi = ctx->filter_high;
@@ -1519,25 +1519,25 @@ static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
       div_manual_window(ctx, &flo, &fhi);
     }
   } else if (ctx->follow) {
-    //
-    // Method A following the operator's filter.
-    //
+    /*
+    ** Method A following the operator's filter.
+     */
     flo = ctx->filter_low;
     fhi = ctx->filter_high;
   } else {
-    //
-    // Method A with a hand-placed window: park it on a known noise, or
-    // size it to take in just the mark and space tones of an FSK signal.
-    //
+    /*
+    ** Method A with a hand-placed window: park it on a known noise, or
+    ** size it to take in just the mark and space tones of an FSK signal.
+     */
     div_manual_window(ctx, &flo, &fhi);
   }
 
   if (fhi <= flo) { return 0; }
 
-  //
-  // Shifted frame -> bin frequency. This inverts as well as displaces, so
-  // the two edges swap. See the note at the top of this file.
-  //
+  /*
+  ** Shifted frame -> bin frequency. This inverts as well as displaces, so
+  ** the two edges swap. See the note at the top of this file.
+   */
   {
     const double a = div_shift_to_bin(ctx, flo);
     const double b = div_shift_to_bin(ctx, fhi);
@@ -1545,18 +1545,18 @@ static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
     fhi = (a < b) ? b : a;
   }
 
-  //
-  // Hold the window inside the first Nyquist zone.
-  //
-  // The accumulation loops index bins as k % nfft, so a bin outside
-  // [-nfft/2, nfft/2) is not an error - it silently becomes a *different*
-  // frequency. Before this guard a window edge at +30 kHz on a 48 kHz
-  // stream was measured at -18 kHz instead, with nothing to say so, and
-  // the spin ranges allowed exactly that.
-  //
-  // Clamping rather than rejecting keeps a partly-reachable window
-  // usable; div_auto_clamped tells the UI it happened.
-  //
+  /*
+  ** Hold the window inside the first Nyquist zone.
+  **
+  ** The accumulation loops index bins as k % nfft, so a bin outside
+  ** [-nfft/2, nfft/2) is not an error - it silently becomes a *different*
+  ** frequency. Before this guard a window edge at +30 kHz on a 48 kHz
+  ** stream was measured at -18 kHz instead, with nothing to say so, and
+  ** the spin ranges allowed exactly that.
+  **
+  ** Clamping rather than rejecting keeps a partly-reachable window
+  ** usable; div_auto_clamped tells the UI it happened.
+   */
   const double nyq = 0.5 * (double)ctx->sample_rate - binhz;
   div_auto_clamped = 0;
 
@@ -1571,19 +1571,19 @@ static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
   }
 
   if (fhi <= flo) {
-    //
-    // Entirely outside the usable spectrum.
-    //
+    /*
+    ** Entirely outside the usable spectrum.
+     */
     return 0;
   }
 
   *klo = (int)floor(flo / binhz);
   *khi = (int)ceil (fhi / binhz);
 
-  //
-  // A window wider than the DDC passband is meaningless, and one that has
-  // collapsed to nothing gives us no statistics at all.
-  //
+  /*
+  ** A window wider than the DDC passband is meaningless, and one that has
+  ** collapsed to nothing gives us no statistics at all.
+   */
   if (*khi - *klo + 1 > nfft) { return 0; }
 
   if (*khi < *klo) { return 0; }
@@ -1591,70 +1591,70 @@ static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
   return 1;
 }
 
-//
-// MVDR for a two-element array.
-//
-// For R = [[r00, r01], [conj(r01), r11]] and h = [h0, h1], the weight
-// vector g = R^-1 h is
-//
-//   g0 = (r11*h0 - r01*h1)       / det
-//   g1 = (r00*h1 - conj(r01)*h0) / det
-//
-// The combiner forms y = z0 + w*z1, which is g^H z with arm 0 normalised
-// to unity, so the weight it wants is conj(g1/g0) - and det cancels.
-//
-// With R diagonal and equal - two arms carrying the same, uncorrelated
-// noise - this reduces to conj(h1/h0), which is exactly the maximum ratio
-// combining answer the wideband "Sum" mode computes as +Sxy/Sxx. So the
-// mode degenerates to the older one whenever there is no correlated
-// interference to null, which is both the right behaviour and the easiest
-// property to test.
-//
-// Shared with the RADE V1 correlator, which arrives at the same two
-// matrices from pilot correlations rather than from spectral occupancy.
-//
+/*
+** MVDR for a two-element array.
+**
+** For R = [[r00, r01], [conj(r01), r11]] and h = [h0, h1], the weight
+** vector g = R^-1 h is
+**
+**   g0 = (r11*h0 - r01*h1)       / det
+**   g1 = (r00*h1 - conj(r01)*h0) / det
+**
+** The combiner forms y = z0 + w*z1, which is g^H z with arm 0 normalised
+** to unity, so the weight it wants is conj(g1/g0) - and det cancels.
+**
+** With R diagonal and equal - two arms carrying the same, uncorrelated
+** noise - this reduces to conj(h1/h0), which is exactly the maximum ratio
+** combining answer the wideband "Sum" mode computes as +Sxy/Sxx. So the
+** mode degenerates to the older one whenever there is no correlated
+** interference to null, which is both the right behaviour and the easiest
+** property to test.
+**
+** Shared with the RADE V1 correlator, which arrives at the same two
+** matrices from pilot correlations rather than from spectral occupancy.
+ */
 void div_mvdr2(double r00, double r11, double r01re, double r01im,
                double h0re, double h0im, double h1re, double h1im,
                double *wr, double *wi) {
-  //
-  // Diagonal loading. Without it a nearly singular covariance - two arms
-  // seeing almost identical noise - produces an enormous weight out of
-  // what is mostly estimation error.
-  //
+  /*
+  ** Diagonal loading. Without it a nearly singular covariance - two arms
+  ** seeing almost identical noise - produces an enormous weight out of
+  ** what is mostly estimation error.
+   */
   const double load = 0.01 * (r00 + r11) + 1e-20;
   r00 += load;
   r11 += load;
-  //
-  // num = r00*h1 - conj(r01)*h0,  den = r11*h0 - r01*h1
-  //
+  /*
+  ** num = r00*h1 - conj(r01)*h0,  den = r11*h0 - r01*h1
+   */
   const double numre = r00 * h1re - (r01re * h0re + r01im * h0im);
   const double numim = r00 * h1im - (r01re * h0im - r01im * h0re);
   const double denre = r11 * h0re - (r01re * h1re - r01im * h1im);
   const double denim = r11 * h0im - (r01re * h1im + r01im * h1re);
   const double d2 = denre * denre + denim * denim;
-  //
-  // Reject a degenerate solve, and only that.
-  //
-  // This used to read "d2 > 1e-30", which is an absolute magnitude test
-  // on a quantity that has no fixed magnitude. den is a difference of two
-  // products of energies, so on the RADE path it goes as the eighth power
-  // of the sample level: measured across the recorded captures it lands
-  // anywhere between 1e-28 and 1e-34 with nothing wrong with any of them.
-  // The test fired on between half and all of the frames of every capture
-  // but the loudest, returned a weight of exactly zero - which mutes the
-  // second antenna and shows in the menu as the -27 dB floor with phase 0,
-  // indistinguishable from a real answer - and cost up to 2.0 dB against
-  // simply using the better antenna. See Finding 11 in
-  // docs/diversity-measurements.md.
-  //
-  // What makes the answer meaningless is not that den is small but that
-  // it is small *compared with the two terms it is the difference of*,
-  // which is the catastrophic-cancellation condition and is scale-free.
-  // DIV_MVDR_EPS is far above the point where double precision runs out,
-  // so this now fires only on a covariance that really is singular
-  // against the channel - and the diagonal loading above has already made
-  // that very difficult to arrange.
-  //
+  /*
+  ** Reject a degenerate solve, and only that.
+  **
+  ** This used to read "d2 > 1e-30", which is an absolute magnitude test
+  ** on a quantity that has no fixed magnitude. den is a difference of two
+  ** products of energies, so on the RADE path it goes as the eighth power
+  ** of the sample level: measured across the recorded captures it lands
+  ** anywhere between 1e-28 and 1e-34 with nothing wrong with any of them.
+  ** The test fired on between half and all of the frames of every capture
+  ** but the loudest, returned a weight of exactly zero - which mutes the
+  ** second antenna and shows in the menu as the -27 dB floor with phase 0,
+  ** indistinguishable from a real answer - and cost up to 2.0 dB against
+  ** simply using the better antenna. See Finding 11 in
+  ** docs/diversity-measurements.md.
+  **
+  ** What makes the answer meaningless is not that den is small but that
+  ** it is small *compared with the two terms it is the difference of*,
+  ** which is the catastrophic-cancellation condition and is scale-free.
+  ** DIV_MVDR_EPS is far above the point where double precision runs out,
+  ** so this now fires only on a covariance that really is singular
+  ** against the channel - and the diagonal loading above has already made
+  ** that very difficult to arrange.
+   */
   const double h0m  = sqrt(h0re * h0re + h0im * h0im);
   const double h1m  = sqrt(h1re * h1re + h1im * h1im);
   const double r01m = sqrt(r01re * r01re + r01im * r01im);

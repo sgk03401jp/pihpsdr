@@ -16,61 +16,61 @@
 *
 */
 
-///////////////////////////////////////////////////////////////////////////
-//
-// HPSDR protocol-1 bootloader
-//
-// This program successfully communicates with the protocol-1 bootloader
-// insider the SDR.
-// It must be run as root since it "sniffs" on the Ethernet interface to
-// look for packets from the radio (using the pcap library),
-// so this is "spy-ware" but that's the requirement of the P1 bootloader.
-//
-// This is the reason why you cannot use this program accross a VPN or
-// a managed switch. This is based on illegal (or let's say non-routable)
-// data packets. You either have to use a "dump switch" or (better)
-// a direct-cable-connection.
-//
-// For older ANAN radios, you have to place a jumper on the HPSDR board
-// to put the board into "bootloader" mode. More recent radios are more
-// comfortable, you simply have to change a switch (at the bottom or
-// the back panel of the case) from "normal" to "bootloader" position.
-//
-// The reason to have a bootloader depending on "non-routable" packets is,
-// that the radio probably does not even need an IP address to communicate
-// with the bootloader. All packets to/from the radio are identified by
-// the (bogus) MAC address 11:22:33:44:55:66 that the radio is using. The
-// main advantage of this "archaic" protocol is that with most ANAN radios,
-// you can use it even if the firmware that you have uploaded last time is
-// corrupt. In the "community slang", this can be used to "un-brick" your
-// radio.
-//
-// The core parts of the program have been taken from John Melton's
-// "bootloader" code from the TAPR github repository, and converted
-// to a command-line program for Linux and MacOS contained in a single file.
-//
-///////////////////////////////////////////////////////////////////////////
-//
-// Arguments:
-//
-// -d            Display IPv4 ethernet adapters present in the system,
-//               together with their IP and MAC address.
-//
-// -i <adapter>  Use specific adapter. The name <adapter> must match
-//               one of the adapters displayed with -d
-//
-// -s <ip-addr>  Set IP addr of radio to <ip-addr>  (If addr=0.0.0.0, use DHCP)
-//
-// -f <file>     The name of the firmware file to be uploaded
-//
-///////////////////////////////////////////////////////////////////////////
-//
-// -d is the default, it is over-ridden if -i is given.
-//
-// Without specifying valid device using the -i option, the -s and -f options
-// cannot work.
-//
-///////////////////////////////////////////////////////////////////////////
+/**************************************************************************
+**
+** HPSDR protocol-1 bootloader
+**
+** This program successfully communicates with the protocol-1 bootloader
+** insider the SDR.
+** It must be run as root since it "sniffs" on the Ethernet interface to
+** look for packets from the radio (using the pcap library),
+** so this is "spy-ware" but that's the requirement of the P1 bootloader.
+**
+** This is the reason why you cannot use this program accross a VPN or
+** a managed switch. This is based on illegal (or let's say non-routable)
+** data packets. You either have to use a "dump switch" or (better)
+** a direct-cable-connection.
+**
+** For older ANAN radios, you have to place a jumper on the HPSDR board
+** to put the board into "bootloader" mode. More recent radios are more
+** comfortable, you simply have to change a switch (at the bottom or
+** the back panel of the case) from "normal" to "bootloader" position.
+**
+** The reason to have a bootloader depending on "non-routable" packets is,
+** that the radio probably does not even need an IP address to communicate
+** with the bootloader. All packets to/from the radio are identified by
+** the (bogus) MAC address 11:22:33:44:55:66 that the radio is using. The
+** main advantage of this "archaic" protocol is that with most ANAN radios,
+** you can use it even if the firmware that you have uploaded last time is
+** corrupt. In the "community slang", this can be used to "un-brick" your
+** radio.
+**
+** The core parts of the program have been taken from John Melton's
+** "bootloader" code from the TAPR github repository, and converted
+** to a command-line program for Linux and MacOS contained in a single file.
+**
+**************************************************************************
+**
+** Arguments:
+**
+** -d            Display IPv4 ethernet adapters present in the system,
+**               together with their IP and MAC address.
+**
+** -i <adapter>  Use specific adapter. The name <adapter> must match
+**               one of the adapters displayed with -d
+**
+** -s <ip-addr>  Set IP addr of radio to <ip-addr>  (If addr=0.0.0.0, use DHCP)
+**
+** -f <file>     The name of the firmware file to be uploaded
+**
+**************************************************************************
+**
+** -d is the default, it is over-ridden if -i is given.
+**
+** Without specifying valid device using the -i option, the -s and -f options
+** cannot work.
+**
+**************************************************************************/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -90,13 +90,13 @@
 #endif
 #include <string.h>
 
-//
-// Forward declaration for the two functions that send something to the radio
-//
+/*
+ * Forward declaration for the two functions that send something to the radio
+ */
 void sendRawCommand(pcap_t *handle, unsigned char hw[6], unsigned char command, unsigned char *data, int datalen);
 void sendRawData(pcap_t *handle, unsigned char hw[6], unsigned char *data, off_t ptr);
 
-// HPSDR P1 bootloader command codes (we don't need those related to JTAG)
+/* HPSDR P1 bootloader command codes (we don't need those related to JTAG) */
 
 #define PROGRAM_METIS_FLASH 0x01
 #define ERASE_METIS_FLASH   0x02
@@ -104,22 +104,22 @@ void sendRawData(pcap_t *handle, unsigned char hw[6], unsigned char *data, off_t
 #define READ_METIS_IP       0x04
 #define WRITE_METIS_IP      0x05
 
-// HPSDR bootloader reply codes
+/* HPSDR bootloader reply codes */
 
-#define ERASE_DONE       0x01  // Sent when the ERASE_METIS_FLASH command is completed.
-#define SEND_MORE        0x02  // Sent when the data of the PROGRAM_METIS_FLASH command has been processed.
-#define HAVE_MAC_ADDRESS 0x03  // Sent as response to READ_METIS_MAC
-#define HAVE_IP_ADDRESS  0x04  // Sent as response to READ_METIS_IP
+#define ERASE_DONE       0x01  /* Sent when the ERASE_METIS_FLASH command is completed. */
+#define SEND_MORE        0x02  /* Sent when the data of the PROGRAM_METIS_FLASH command has been processed. */
+#define HAVE_MAC_ADDRESS 0x03  /* Sent as response to READ_METIS_MAC */
+#define HAVE_IP_ADDRESS  0x04  /* Sent as response to READ_METIS_IP */
 
 // The state of our program.
 
-#define STATE_QUERYMAC  0  // Query MAC address of radio
-#define STATE_QUERYIP   1  // Query IP address of radio
-#define STATE_SETIP     2  // Set IP addr.     Skipped if -s argument not given
-#define STATE_ERASE     3  // Erase EEPROM.    Skipped if -f argument not given
-#define STATE_PROGRAM   4  // Upload rbf file. Skipped if -f argument not given
-#define STATE_WAIT      5  // Wait for response from radio
-#define STATE_DONE      6  // All done.
+#define STATE_QUERYMAC  0  /* Query MAC address of radio */
+#define STATE_QUERYIP   1  /* Query IP address of radio */
+#define STATE_SETIP     2  /* Set IP addr.     Skipped if -s argument not given */
+#define STATE_ERASE     3  /* Erase EEPROM.    Skipped if -f argument not given */
+#define STATE_PROGRAM   4  /* Upload rbf file. Skipped if -f argument not given */
+#define STATE_WAIT      5  /* Wait for response from radio */
+#define STATE_DONE      6  /* All done. */
 
 int main(int argc, char **argv) {
   int i;
@@ -128,9 +128,9 @@ int main(int argc, char **argv) {
   pcap_t* descr;
   struct pcap_pkthdr hdr;
   const u_char *packet;
-  unsigned char mymac[6];  // Mac address of host
-  unsigned char myip[4];   // IP  address of host
-  unsigned char  hisip[4]; // IP  address to burn into radio
+  unsigned char mymac[6];  /* Mac address of host */
+  unsigned char myip[4];   /* IP  address of host */
+  unsigned char  hisip[4]; /* IP  address to burn into radio */
   pcap_if_t *devlist,*ifp;
   pcap_addr_t *addr;
   struct sockaddr *sa;
@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
   int timeout;
   off_t rbflen, rbfxfr, rbfptr;
   int state;
-  unsigned char *rbfcontent;  // the whole .rbf file (+ padding)
+  unsigned char *rbfcontent;  /* the whole .rbf file (+ padding) */
   char *cp;
   do_display = 1;
   do_burnip = 0;
@@ -152,11 +152,11 @@ int main(int argc, char **argv) {
   hisip[1] = 0;
   hisip[2] = 0;
   hisip[3] = 0;
-  //
-  // Set "bogus" mac addr,
-  // if MAC addr cannot be determined neither
-  // using AF_LINK or SOICGIFHWADDR.
-  //
+  /*
+   * Set "bogus" mac addr,
+   * if MAC addr cannot be determined neither
+   * using AF_LINK or SOICGIFHWADDR.
+   */
   mymac[0] = 0x00;
   mymac[1] = 0xC0;
   mymac[2] = 0x11;
@@ -199,9 +199,9 @@ int main(int argc, char **argv) {
       continue;
     }
   }
-  //
-  // list devices
-  //
+  /*
+   * list devices
+   */
   if (pcap_findalldevs(&devlist, errbuf) == -1) {
     printf("Error in pcap_findalldevs_ex: %s\n", errbuf);
     exit(1);
@@ -232,9 +232,9 @@ int main(int argc, char **argv) {
         }
       }
 #ifdef __APPLE__
-      //
-      // BSD code (e.g. MacOS), need  to include net/if_dl.h
-      //
+      /*
+       * BSD code (e.g. MacOS), need  to include net/if_dl.h
+       */
       if (sa->sa_family == AF_LINK) {
         link = (struct sockaddr_dl *)sa->sa_data;
         unsigned char mac[link->sdl_alen];
@@ -248,9 +248,9 @@ int main(int argc, char **argv) {
           mymac[5] = mac[5];
         }
         if (link->sdl_alen > 6) {
-          //
-          // This happens on MacOS
-          //
+          /*
+           * This happens on MacOS
+           */
           mymac[0] = mac[1];
           mymac[1] = mac[2];
           mymac[2] = mac[3];
@@ -263,10 +263,10 @@ int main(int argc, char **argv) {
       addr = addr->next;
     }
 #ifdef SIOCGIFHWADDR
-    //
-    // Alternate method to query the MAC address.
-    // This works on RaspPi.
-    //
+    /*
+     * Alternate method to query the MAC address.
+     * This works on RaspPi.
+     */
     struct ifreq ifr;
     int fd = socket(PF_INET, SOCK_DGRAM, IPPROTO_IP);
     strcpy(ifr.ifr_name, ifp->name);
@@ -283,16 +283,16 @@ int main(int argc, char **argv) {
     ifp = ifp->next;
   }
   pcap_freealldevs(devlist);
-  //
-  // If no suitable interface has been specified
-  // (or if this is a "display" run), give up.
-  //
+  /*
+   * If no suitable interface has been specified
+   * (or if this is a "display" run), give up.
+   */
   if (dev == NULL) { return 0; }  // this was a "display" run
   if (!have_addr) { printf("Interface %s has no IP  address (exiting).\n", dev); }
   if (!have_addr) { return 8; }
-  //
-  //  Check some assumptions about RBF file
-  //
+  /*
+   * Check some assumptions about RBF file
+   */
   rbffd = -1;
   if (rbffile != NULL) {
     rbffd = open(rbffile, O_RDONLY);
@@ -333,9 +333,9 @@ int main(int argc, char **argv) {
     i = getchar();
     if (i != 'y' && i != 'Y') { return 0; }
   }
-  //
-  // Read rbf file into memory
-  //
+  /*
+   * Read rbf file into memory
+   */
   if (rbffd >= 0) {
     rbfcontent = malloc(rbfxfr);
     if (rbfcontent == NULL) {
@@ -355,30 +355,30 @@ int main(int argc, char **argv) {
     rbfptr = 0;
     printf("RBF file read into memory.\n");
   }
-  //
-  // From this point on we need admin privileges
-  //
+  /*
+   * From this point on we need admin privileges
+   */
   descr = pcap_open_live(dev, 1024, 1, 10, errbuf);
   if (descr == NULL) {
     printf("pcap_open_live(): %s\n", errbuf);
     exit(1);
   }
-  //
-  // On some systems, pcap_next() hangs when no packet arrives at all
-  // To cope with these cases, set "nonblocking" mode and explicitly
-  // wait 10 msec before when doing pcap_next
-  //
+  /*
+   * On some systems, pcap_next() hangs when no packet arrives at all
+   * To cope with these cases, set "nonblocking" mode and explicitly
+   * wait 10 msec before when doing pcap_next
+   */
   pcap_setnonblock(descr, 1, errbuf);
   state = STATE_QUERYMAC;
   timeout = 0;
-  //
-  // We usually use a time-out of 500 msec (that is generous)
-  // except when erasing, since this may take MUCH longer
-  //
+  /*
+   * We usually use a time-out of 500 msec (that is generous)
+   * except when erasing, since this may take MUCH longer
+   */
   for (;;) {
-    //
-    // Perform action associated with the state
-    //
+    /*
+     * Perform action associated with the state
+     */
     switch (state) {
     case STATE_QUERYMAC:
       sendRawCommand(descr, mymac, READ_METIS_MAC, NULL, 0);
@@ -393,7 +393,7 @@ int main(int argc, char **argv) {
     case STATE_SETIP:
       sendRawCommand(descr, mymac, WRITE_METIS_IP, hisip, 4);
       printf("New IP address written to board.\n");
-      // Since there will be no answer, wait 100 msecs before proceeding
+      /* Since there will be no answer, wait 100 msecs before proceeding */
       state = STATE_DONE;
       if (rbffd >= 0) {
         state = STATE_ERASE;
@@ -402,7 +402,7 @@ int main(int argc, char **argv) {
     case STATE_ERASE:
       sendRawCommand(descr, mymac, ERASE_METIS_FLASH, NULL, 0);
       printf("Erasing (THIS TAKES SOME TIME!)\n");
-      timeout = 18000; // up to 3 minutes
+      timeout = 18000; /* up to 3 minutes */
       state = STATE_WAIT;
       break;
     case STATE_PROGRAM:
@@ -416,11 +416,11 @@ int main(int argc, char **argv) {
       state = STATE_WAIT;
       break;
     case STATE_WAIT:
-      //
-      // Terminate program if timeout is reached.
-      // The "wait" state is changed if a valid response
-      // packet is captured.
-      //
+      /*
+       * Terminate program if timeout is reached.
+       * The "wait" state is changed if a valid response
+       * packet is captured.
+       */
       timeout--;
       if (timeout == 0) {
         printf("TIMEOUT reached - terminating bootloader.\n");
@@ -431,17 +431,17 @@ int main(int argc, char **argv) {
       printf("All Done.\n");
       return (0);
     }
-    //
-    // Obtain next packet. If it is already there, take it.
-    // Otherwise retry after 10 milli seconds. This is why
-    // all the above time outs are in units of 10 ms.
-    //
+    /*
+     * Obtain next packet. If it is already there, take it.
+     * Otherwise retry after 10 milli seconds. This is why
+     * all the above time outs are in units of 10 ms.
+     */
     packet = pcap_next(descr, &hdr);
     if (packet == NULL) {
       usleep(10000);
       packet = pcap_next(descr, &hdr);
     }
-    if (packet == NULL) { continue; } // Nothing arrived within 10 msec
+    if (packet == NULL) { continue; } /* Nothing arrived within 10 msec */
     /*
      A packet has arrived, but this could be anything.
      So check whether
@@ -466,15 +466,15 @@ int main(int argc, char **argv) {
       case HAVE_IP_ADDRESS:
         printf("Board has IP addr (%d,%d,%d,%d).\n", packet[16], packet[17], packet[18], packet[19]);
         state = STATE_DONE;
-        if (rbffd >= 0) { state = STATE_ERASE; }   // if there is something to upload
-        if (do_burnip) { state = STATE_SETIP; } // if we want to set an IP address
+        if (rbffd >= 0) { state = STATE_ERASE; }   /* if there is something to upload */
+        if (do_burnip) { state = STATE_SETIP; } /* if we want to set an IP address */
         break;
       case ERASE_DONE:
         if (rbffd >= 0) {
           printf("Board erased, about to upload new RBF file.\n");
           state = STATE_PROGRAM;
         } else {
-          // this cannot happen
+          /* this cannot happen */
           state = STATE_DONE;
         }
         break;
@@ -494,26 +494,26 @@ int main(int argc, char **argv) {
   }
 }
 
-//
-// Send a 62-byte buffer to the radio containing a "command"
-//
+/*
+ * Send a 62-byte buffer to the radio containing a "command"
+ */
 void sendRawCommand(pcap_t *handle, unsigned char hw[6], unsigned char command, unsigned char *data, int datalen) {
   unsigned char buffer[62];
   int i;
   /*set the frame header*/
-  buffer[0] = 0x11; // use "bogus" radio MAC address for destination
+  buffer[0] = 0x11; /* use "bogus" radio MAC address for destination */
   buffer[1] = 0x22;
   buffer[2] = 0x33;
   buffer[3] = 0x44;
   buffer[4] = 0x55;
   buffer[5] = 0x66;
-  buffer[6] = hw[0]; // use own MAC address as source
+  buffer[6] = hw[0]; /* use own MAC address as source */
   buffer[7] = hw[1];
   buffer[8] = hw[2];
   buffer[9] = hw[3];
   buffer[10] = hw[4];
   buffer[11] = hw[5];
-  buffer[12] = 0xEF; // protocol
+  buffer[12] = 0xEF; /* protocol */
   buffer[13] = 0xFE;
   buffer[14] = 0x03;
   buffer[15] = command;
@@ -530,25 +530,25 @@ void sendRawCommand(pcap_t *handle, unsigned char hw[6], unsigned char command, 
   }
 }
 
-//
-// Send a 276-byte buffer to the radio that contains data from the rbf file
-//
+/*
+ * Send a 276-byte buffer to the radio that contains data from the rbf file
+ */
 void sendRawData(pcap_t *handle, unsigned char hw[6], unsigned char *data, off_t ptr) {
   unsigned char buffer[276];
   /*set the frame header*/
-  buffer[0] = 0x11; // use "bogus" MAC address of radio for destination
+  buffer[0] = 0x11; /* use "bogus" MAC address of radio for destination */
   buffer[1] = 0x22;
   buffer[2] = 0x33;
   buffer[3] = 0x44;
   buffer[4] = 0x55;
   buffer[5] = 0x66;
-  buffer[6] = hw[0]; // use "own" MAC address as source
+  buffer[6] = hw[0]; /* use "own" MAC address as source */
   buffer[7] = hw[1];
   buffer[8] = hw[2];
   buffer[9] = hw[3];
   buffer[10] = hw[4];
   buffer[11] = hw[5];
-  buffer[12] = 0xEF; // protocol
+  buffer[12] = 0xEF; /* protocol */
   buffer[13] = 0xFE;
   buffer[14] = 0x03;
   buffer[15] = PROGRAM_METIS_FLASH;

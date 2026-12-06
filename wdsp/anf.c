@@ -1,3 +1,7 @@
+/**
+ * @brief Create an Adaptive Noise Filter (ANF) instance
+ * 
+ */
 /*  anf.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +30,9 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/** @brief Create an Adaptive Noise Filter (ANF) instance
+ * 
+ */
 ANF create_anf	(
 				int run,
 				int position,
@@ -74,11 +81,20 @@ ANF create_anf	(
 	return a;
 }
 
+/**
+ * @brief Destroy an Adaptive Noise Filter (ANF) instance
+ * @param a The ANF instance to destroy
+ */
 void destroy_anf (ANF a)
 {
 	_aligned_free (a);
 }
 
+/**
+ * @brief Process the input signal through the Adaptive Noise Filter
+ * @param a The ANF instance
+ * @param position The position of the filter
+ */
 void xanf(ANF a, int position)
 {
     int i, j, idx;
@@ -133,6 +149,10 @@ void xanf(ANF a, int position)
 		memcpy (a->out_buff, a->in_buff, a->buff_size * sizeof (complex));
 }
 
+/**
+ * @brief Flush the Adaptive Noise Filter (ANF) instance
+ * @param a The ANF instance to flush
+ */
 void flush_anf (ANF a)
 {
 	memset (a->d, 0, sizeof(double) * ANF_DLINE_SIZE);
@@ -140,17 +160,33 @@ void flush_anf (ANF a)
 	a->in_idx = 0;
 }
 
+/**
+ * @brief Set the input and output buffers for the Adaptive Noise Filter (ANF) instance
+ * @param a The ANF instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_anf (ANF a, double* in, double* out)
 {
 	a->in_buff = in;
 	a->out_buff = out;
 }
 
+/**
+ * @brief Set the sampling rate for the Adaptive Noise Filter (ANF) instance
+ * @param a The ANF instance
+ * @param rate The sampling rate
+ */
 void setSamplerate_anf (ANF a, int rate)
 {
 	flush_anf (a);
 }
 
+/**
+ * @brief Set the buffer size for the Adaptive Noise Filter (ANF) instance
+ * @param a The ANF instance
+ * @param size The buffer size
+ */
 void setSize_anf (ANF a, int size)
 {
 	a->buff_size = size;
@@ -163,6 +199,11 @@ void setSize_anf (ANF a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set the run status for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param run The run status
+ */
 PORT void
 SetRXAANFRun (int channel, int run)
 {
@@ -180,7 +221,14 @@ SetRXAANFRun (int channel, int run)
 	}
 }
 
-
+/**
+ * @brief Set the values for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param taps The number of taps
+ * @param delay The delay
+ * @param gain The gain
+ * @param leakage The leakage
+ */
 PORT void
 SetRXAANFVals (int channel, int taps, int delay, double gain, double leakage)
 {
@@ -193,6 +241,11 @@ SetRXAANFVals (int channel, int taps, int delay, double gain, double leakage)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the number of taps for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param taps The number of taps
+ */
 PORT void
 SetRXAANFTaps (int channel, int taps)
 {
@@ -202,6 +255,11 @@ SetRXAANFTaps (int channel, int taps)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the delay for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param delay The delay
+ */
 PORT void
 SetRXAANFDelay (int channel, int delay)
 {
@@ -211,6 +269,11 @@ SetRXAANFDelay (int channel, int delay)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the gain for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param gain The gain
+ */
 PORT void
 SetRXAANFGain (int channel, double gain)
 {
@@ -220,6 +283,11 @@ SetRXAANFGain (int channel, double gain)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the leakage for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param leakage The leakage
+ */
 PORT void
 SetRXAANFLeakage (int channel, double leakage)
 {
@@ -229,6 +297,11 @@ SetRXAANFLeakage (int channel, double leakage)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the position for the Adaptive Noise Filter (ANF) instance
+ * @param channel The channel number
+ * @param position The position
+ */
 PORT void
 SetRXAANFPosition (int channel, int position)
 {

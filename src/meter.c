@@ -85,12 +85,12 @@ GtkWidget* meter_init(int width, int height) {
   return meter;
 }
 
-//
-// ----------------------------------------------------------------------------
-// Additional RX meter styles: edgewise moving-coil and dual-scale bar.
-// Selected through meter_type
-// ----------------------------------------------------------------------------
-//
+/*
+ * ----------------------------------------------------------------------------
+ * Additional RX meter styles: edgewise moving-coil and dual-scale bar.
+ * Selected through meter_type
+ * ----------------------------------------------------------------------------
+ */
 static void meter_zone_rgb(double f, double *r, double *g, double *b) {
   if (f < 0.40) {
     double t = f / 0.40;
@@ -136,9 +136,9 @@ static void rxmeter_dualscale(cairo_t *cr, double smtr, int sval, int sval2,
   const double frac = smtr / 114.0;
   const double pfrac = pk / 114.0;
   cairo_set_line_width(cr, 1.0);
-  //
-  // Top readout: S-value (left) and dBm (right)
-  //
+  /*
+   * Top readout: S-value (left) and dBm (right)
+   */
   cairo_set_source_rgba(cr, COLOUR_METER);
   cairo_set_font_size(cr, 13.0 * scalfac);
   if (sval2 > 0) { snprintf(sf, sizeof(sf), "S%d+%d", sval, sval2); }
@@ -150,10 +150,10 @@ static void rxmeter_dualscale(cairo_t *cr, double smtr, int sval, int sval2,
   cairo_set_source_rgba(cr, COLOUR_ATTN);
   cairo_move_to(cr, bx + bw - extents.width, 15.0 * scalfac);
   cairo_show_text(cr, sf);
-  //
-  // dBm tick scale ABOVE the bar (positioned on the S grid so it always
-  // agrees with the bar, whatever the band / 3 dB-per-S setting)
-  //
+  /*
+   * dBm tick scale ABOVE the bar (positioned on the S grid so it always
+   * agrees with the bar, whatever the band / 3 dB-per-S setting)
+   */
   cairo_set_font_size(cr, 8.5 * scalfac);
   for (int s = 1; s <= 9; s += 4) {            // S1 / S5 / S9 only: keeps dBm labels apart
     double f  = (double)(s * 8) / 114.0;
@@ -168,15 +168,15 @@ static void rxmeter_dualscale(cairo_t *cr, double smtr, int sval, int sval2,
     cairo_move_to(cr, tx - 0.5 * extents.width, by - 10.0 * scalfac);
     cairo_show_text(cr, sf);
   }
-  //
-  // Trough
-  //
+  /*
+   * Trough
+   */
   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.06);
   meter_rounded_rect(cr, bx, by, bw, bh, 4.0 * scalfac);
   cairo_fill(cr);
-  //
-  // Graded fill up to the needle, clipped to the rounded trough
-  //
+  /*
+   * Graded fill up to the needle, clipped to the rounded trough
+   */
   cairo_save(cr);
   meter_rounded_rect(cr, bx, by, bw, bh, 4.0 * scalfac);
   cairo_clip(cr);
@@ -190,9 +190,9 @@ static void rxmeter_dualscale(cairo_t *cr, double smtr, int sval, int sval2,
     cairo_fill(cr);
   }
   cairo_restore(cr);
-  //
-  // Peak marker
-  //
+  /*
+   * Peak marker
+   */
   cairo_set_source_rgba(cr, COLOUR_METER);
   cairo_set_line_width(cr, 2.0 * scalfac);
   double px = bx + pfrac * bw;
@@ -200,9 +200,9 @@ static void rxmeter_dualscale(cairo_t *cr, double smtr, int sval, int sval2,
   cairo_line_to(cr, px, by + bh + 2.0 * scalfac);
   cairo_stroke(cr);
   cairo_set_line_width(cr, 1.0);
-  //
-  // S-unit ticks + labels BELOW the bar
-  //
+  /*
+   * S-unit ticks + labels BELOW the bar
+   */
   cairo_set_font_size(cr, 9.0 * scalfac);
   for (int s = 1; s <= 9; s += 2) {
     double f  = (double)(s * 8) / 114.0;
@@ -241,11 +241,11 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
   const double w   = (double)(METER_WIDTH - ADD_METER_WIDTH);
   const double scalfac = w * 0.00625;
   const double cx  = (w / 2.0) + (double) ADD_METER_WIDTH - 5.0;
-  //
-  // A far-below pivot gives the shallow "edgewise" curve. The half-span is
-  // chosen so the scale fills the available width but is clamped to keep the
-  // arc visually flat.
-  //
+  /*
+   * A far-below pivot gives the shallow "edgewise" curve. The half-span is
+   * chosen so the scale fills the available width but is clamped to keep the
+   * arc visually flat.
+   */
   const double pivot_y = VFO_HEIGHT * 1.95;
   const double radius  = VFO_HEIGHT * 1.58;
   double half = asin(fmin(0.9, ((w / 2.0) - 14.0 * scalfac) / radius)) * 180.0 / M_PI;
@@ -254,17 +254,17 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
   const double max_angle = 270.0 + half;
   const double bydb = (max_angle - min_angle) / 114.0;
   const double frac = smtr / 114.0;
-  //
-  // Dim full-scale track
-  //
+  /*
+   * Dim full-scale track
+   */
   cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
   cairo_set_line_width(cr, 12.0 * scalfac);
   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.05);
   cairo_arc(cr, cx, pivot_y, radius, min_angle * M_PI / 180.0, max_angle * M_PI / 180.0);
   cairo_stroke(cr);
-  //
-  // Graded fill up to the needle
-  //
+  /*
+   * Graded fill up to the needle
+   */
   {
     const int nsteps = 80;
     for (int i = 0; i < nsteps; i++) {
@@ -279,9 +279,9 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
       cairo_stroke(cr);
     }
   }
-  //
-  // Tick marks + S labels (outside the band, i.e. towards the top of screen)
-  //
+  /*
+   * Tick marks + S labels (outside the band, i.e. towards the top of screen)
+   */
   cairo_set_line_width(cr, 1.4 * scalfac);
   cairo_set_font_size(cr, 9.0 * scalfac);
   for (int s = 1; s <= 9; s++) {
@@ -304,9 +304,9 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
       cairo_show_text(cr, sf);
     }
   }
-  //
-  // Red over-S9 ticks (+20/+40/+60)
-  //
+  /*
+   * Red over-S9 ticks (+20/+40/+60)
+   */
   cairo_set_source_rgba(cr, COLOUR_ALARM);
   cairo_set_font_size(cr, 8.0 * scalfac);
   for (int k = 1; k <= 3; k++) {
@@ -324,9 +324,9 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
     cairo_move_to(cr, x - 0.5 * extents.width, y + 0.35 * extents.height);
     cairo_show_text(cr, sf);
   }
-  //
-  // White peak-hold needle: as long as live needle
-  //
+  /*
+   * White peak-hold needle: as long as live needle
+   */
   angle   = min_angle + pk * bydb;
   radians = angle * M_PI / 180.0;
   double cosr = cos(radians);  // to be re-used
@@ -338,9 +338,9 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
   cairo_line_to(cr, cx + (radius + 5.0 * scalfac) * cosr,
                 pivot_y + (radius + 5.0 * scalfac) * sinr);
   cairo_stroke(cr);
-  //
-  // Live needle (short, stubby), coloured by zone
-  //
+  /*
+   * Live needle (short, stubby), coloured by zone
+   */
   angle   = min_angle + smtr * bydb;
   radians = angle * M_PI / 180.0;
   cosr = cos(radians);  // to be re-used
@@ -361,9 +361,9 @@ static void rxmeter_edgewise(cairo_t *cr, double smtr, int sval, int sval2,
   cairo_line_to(cr, cx + (radius + 5.0 * scalfac) * cosr,
                 pivot_y + (radius + 5.0 * scalfac) * sinr);
   cairo_stroke(cr);
-  //
-  // Readouts: S-value bottom-left, dBm bottom-right
-  //
+  /*
+   * Readouts: S-value bottom-left, dBm bottom-right
+   */
   cairo_set_source_rgba(cr, COLOUR_METER);
   cairo_set_font_size(cr, 15.0 * scalfac);
   if (sval2 > 0) { snprintf(sf, sizeof(sf), "S%d+%d", sval, sval2); }
@@ -394,17 +394,17 @@ static void txmeter_edgewise(cairo_t *cr, double frac, double pk, const char *pw
   if (half > 30.0) { half = 30.0; }
   const double min_angle = 270.0 - half;
   const double max_angle = 270.0 + half;
-  //
-  // Dim track
-  //
+  /*
+   * Dim track
+   */
   cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
   cairo_set_line_width(cr, 12.0 * scalfac);
   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.05);
   cairo_arc(cr, cx, pivot_y, radius, min_angle * M_PI / 180.0, max_angle * M_PI / 180.0);
   cairo_stroke(cr);
-  //
-  // Graded fill up to the needle
-  //
+  /*
+   * Graded fill up to the needle
+   */
   {
     const int nsteps = 80;
     for (int i = 0; i < nsteps; i++) {
@@ -419,9 +419,9 @@ static void txmeter_edgewise(cairo_t *cr, double frac, double pk, const char *pw
       cairo_stroke(cr);
     }
   }
-  //
-  // Tick marks + power labels (0 .. full scale)
-  //
+  /*
+   * Tick marks + power labels (0 .. full scale)
+   */
   cairo_set_line_width(cr, 1.4 * scalfac);
   cairo_set_font_size(cr, 8.0 * scalfac);
   for (int t = 0; t <= 10; t++) {
@@ -451,9 +451,9 @@ static void txmeter_edgewise(cairo_t *cr, double frac, double pk, const char *pw
       cairo_show_text(cr, sf);
     }
   }
-  //
-  // White peak-hold needle
-  //
+  /*
+   * White peak-hold needle
+   */
   angle   = min_angle + pk * (max_angle - min_angle);
   radians = angle * M_PI / 180.0;
   double cosr = cos(radians);
@@ -463,9 +463,9 @@ static void txmeter_edgewise(cairo_t *cr, double frac, double pk, const char *pw
   cairo_move_to(cr, cx + (radius - 30.0 * scalfac) * cosr, pivot_y + (radius - 30.0 * scalfac) * sinr);
   cairo_line_to(cr, cx + (radius + 5.0 * scalfac) * cosr, pivot_y + (radius + 5.0 * scalfac) * sinr);
   cairo_stroke(cr);
-  //
-  // Live needle
-  //
+  /*
+   * Live needle
+   */
   angle   = min_angle + frac * (max_angle - min_angle);
   radians = angle * M_PI / 180.0;
   cosr = cos(radians);
@@ -482,9 +482,9 @@ static void txmeter_edgewise(cairo_t *cr, double frac, double pk, const char *pw
   cairo_move_to(cr, cx + (radius - 30.0 * scalfac) * cosr, pivot_y + (radius - 30.0 * scalfac) * sinr);
   cairo_line_to(cr, cx + (radius + 5.0 * scalfac) * cosr, pivot_y + (radius + 5.0 * scalfac) * sinr);
   cairo_stroke(cr);
-  //
-  // Centered text stack: power, SWR, (ALC)
-  //
+  /*
+   * Centered text stack: power, SWR, (ALC)
+   */
   cairo_set_source_rgba(cr, COLOUR_METER);
   cairo_set_font_size(cr, 12.0 * scalfac);
   cairo_text_extents(cr, pwrstr, &extents);
@@ -518,9 +518,9 @@ static void txmeter_powerbar(cairo_t *cr, double frac, double pk, const char *pw
   const double bw  = w - 36.0 * scalfac;
   const double bh  = 13.0 * scalfac;
   const double by  = VFO_HEIGHT * 0.50;
-  //
-  // Top readout: power (left), SWR (right)
-  //
+  /*
+   *  Top readout: power (left), SWR (right)
+   */
   cairo_set_source_rgba(cr, COLOUR_METER);
   cairo_set_font_size(cr, 13.0 * scalfac);
   cairo_move_to(cr, bx, 15.0 * scalfac);
@@ -531,9 +531,9 @@ static void txmeter_powerbar(cairo_t *cr, double frac, double pk, const char *pw
   cairo_text_extents(cr, sf, &extents);
   cairo_move_to(cr, bx + bw - extents.width, 15.0 * scalfac);
   cairo_show_text(cr, sf);
-  //
-  // Percent scale ABOVE the bar (0 / 50 / 100)
-  //
+  /*
+   * Percent scale ABOVE the bar (0 / 50 / 100)
+   */
   cairo_set_font_size(cr, 8.0 * scalfac);
   for (int t = 0; t <= 10; t += 5) {
     double f  = (double)t / 10.0;
@@ -548,9 +548,9 @@ static void txmeter_powerbar(cairo_t *cr, double frac, double pk, const char *pw
     cairo_move_to(cr, tx - 0.5 * extents.width, by - 10.0 * scalfac);
     cairo_show_text(cr, sf);
   }
-  //
-  // Trough + graded fill (clipped to the rounded trough)
-  //
+  /*
+   * Trough + graded fill (clipped to the rounded trough)
+   */
   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.06);
   meter_rounded_rect(cr, bx, by, bw, bh, 4.0 * scalfac);
   cairo_fill(cr);
@@ -567,9 +567,9 @@ static void txmeter_powerbar(cairo_t *cr, double frac, double pk, const char *pw
     cairo_fill(cr);
   }
   cairo_restore(cr);
-  //
-  // White peak marker
-  //
+  /*
+   * White peak marker
+   */
   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.9);
   cairo_set_line_width(cr, 2.0 * scalfac);
   double px = bx + pk * bw;
@@ -577,9 +577,9 @@ static void txmeter_powerbar(cairo_t *cr, double frac, double pk, const char *pw
   cairo_line_to(cr, px, by + bh + 2.0 * scalfac);
   cairo_stroke(cr);
   cairo_set_line_width(cr, 1.0);
-  //
-  // Native scale (W, or 0..1 when PA disabled) BELOW the bar
-  //
+  /*
+   * Native scale (W, or 0..1 when PA disabled) BELOW the bar
+   */
   cairo_set_font_size(cr, 8.0 * scalfac);
   for (int t = 0; t <= 10; t += 2) {
     double f  = (double)t / 10.0;
@@ -637,27 +637,27 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
     pk_count = 0;
     rxtxstate = 0;
   }
-  //
-  // calculate parameters of "fast averaging" such that
-  // it scales well with the frame rate
-  //
+  /*
+   * calculate parameters of "fast averaging" such that
+   * it scales well with the frame rate
+   */
   int CNTMAX = (fps / 2);
   double EXPAV1 = exp(-2.88 / fps);
   double EXPAV2 = 1.0  - EXPAV1;
-  //
-  // Only the time-averaged values are "on display"
-  // The algorithm to calculate these "sedated" values from the
-  // (possibly fluctuating)  input ones is as follows:
-  //
-  // - if counter > CNTMAX then move max_value towards current_value by exponential averaging
-  //                            with parameter EXPAV1, EXPAV2 (but never go below the minimum value)
-  // - if current_value >  max_value then set max_value to current_value and reset counter
-  //
-  // A new max value will therefore be immediately visible, the display stays (if not surpassed) for
-  // CNTMAX cycles and then the displayed value will gradually approach the new one(s).
-  //
-  // Map peak value to a "dB" scale. 8.68589 = 20 / log(10)
-  //
+  /*
+   * Only the time-averaged values are "on display"
+   * The algorithm to calculate these "sedated" values from the
+   * (possibly fluctuating)  input ones is as follows:
+   *
+   * - if counter > CNTMAX then move max_value towards current_value by exponential averaging
+   *                            with parameter EXPAV1, EXPAV2 (but never go below the minimum value)
+   * - if current_value >  max_value then set max_value to current_value and reset counter
+   *
+   * A new max value will therefore be immediately visible, the display stays (if not surpassed) for
+   * CNTMAX cycles and then the displayed value will gradually approach the new one(s).
+   *
+   * Map peak value to a "dB" scale. 8.68589 = 20 / log(10)
+   */
   if (peak > 0.00001) {
     peak = 8.68589 * log(peak);
   } else {
@@ -671,18 +671,18 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
   if (max_peak  < min_peak ) { max_peak  = min_peak; }
   if (max_gain  < min_gain ) { max_gain  = min_gain; }
   if (max_out   < min_out  ) { max_out   = min_out; }
-  // Fast attack
+  /* Fast attack */
   if (rxlvl > max_rxlvl) { max_rxlvl = rxlvl; max_cnt_lvl = 0; }
   if (peak  > max_peak ) { max_peak  = peak;  max_cnt_peak = 0; }
   if (gain  > max_gain ) { max_gain  = gain;  max_cnt_gain = 0; }
   if (out   > max_out  ) { max_out   = out;   max_cnt_out = 0; }
-  //
-  // Calculate S-meter reflection smtr
-  // smtr : goes from  0.0 to  72.0 for S0 ... S9
-  //        and  from 72.0 to 114.0 for S9 ... S9+60
-  // sval:  goes from 0 to 9 for S0 ... S9
-  // sval2: if > 0, adds +<sval>
-  //
+  /*
+   * Calculate S-meter reflection smtr
+   * smtr : goes from  0.0 to  72.0 for S0 ... S9
+   *        and  from 72.0 to 114.0 for S9 ... S9+60
+   * sval:  goes from 0 to 9 for S0 ... S9
+   * sval2: if > 0, adds +<sval>
+   */
   if (vfo[active_receiver->id].frequency > 30000000LL) {
     ref9 = -93.0;
     if (smeter3dB) {
@@ -710,12 +710,12 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
   sval = (smtr + 4.0) * 0.125;
   sval2 = 5 * (int)((smtr2 * 0.28571428571428571428) + 0.5);
   smtr += smtr2;
-  //
-  // peak-hold on the needle position:
-  //  - instant attack
-  //  - hold a while (1.5 sec)
-  //  - then slow release (S9 --> S0 in 6 sec)
-  //
+  /*
+   * peak-hold on the needle position:
+   *  - instant attack
+   *  - hold a while (1.5 sec)
+   *  - then slow release (S9 --> S0 in 6 sec)
+   */
   if (smtr > pk) {
     pk = smtr;
     if (pk > 114.0)  { pk = 114.0; }
@@ -728,9 +728,9 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       if (pk < 0.0) { pk = 0.0; }
     }
   }
-  //
-  // From now on, use time-averaged value (max_rxlvl)
-  //
+  /*
+   * From now on, use time-averaged value (max_rxlvl)
+   */
   cairo_set_source_rgba(cr, COLOUR_VFO_BACKGND);
   cairo_select_font_face(cr, DISPLAY_FONT_FACE, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
   cairo_paint (cr);
@@ -741,9 +741,9 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
     double Y2 =  Y1 + 20.0 * scalfac;
     cairo_set_source_rgba(cr, COLOUR_OK);
     cairo_set_font_size(cr, 16.0 * scalfac);
-    //
-    // RX info on additional meter
-    //
+    /*
+     * RX info on additional meter
+     */
     snprintf(sf, sizeof(sf), "Mic");
     cairo_move_to(cr, 5, Y0);
     cairo_show_text(cr, sf);
@@ -753,9 +753,9 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
     snprintf(sf, sizeof(sf), "Out");
     cairo_move_to(cr, 5, Y2);
     cairo_show_text(cr, sf);
-    //
-    // BTW %0.0f takes care of correct rounding
-    //
+    /*
+     * BTW %0.0f takes care of correct rounding
+     */
     snprintf(sf, sizeof(sf), "%0.0f", max_peak);
     cairo_text_extents(cr, sf, &extents);
     cairo_move_to(cr, ADD_METER_WIDTH - extents.width - 2.0, Y0);
@@ -772,9 +772,9 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
   }
   switch (meter_type) {
   case ANALOG: {
-    //
-    // Analog RX - Option 2 face (dark glass + filled arc) with Option 3 text
-    //
+    /*
+     * Analog RX - Option 2 face (dark glass + filled arc) with Option 3 text
+     */
     int i;
     double x;
     double y;
@@ -796,13 +796,13 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       max_angle = 320.0;
     }
     bydb = (max_angle - min_angle) / 114.0;
-    // Dim arc track (full scale background)
+    /* Dim arc track (full scale background) */
     //cairo_set_line_width(cr, 10.0);
     cairo_set_line_width(cr, 10.0 * scalfac);
     cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.06);
     cairo_arc(cr, cx, cy, radius, min_angle * M_PI / 180.0, max_angle * M_PI / 180.0);
     cairo_stroke(cr);
-    // Filled coloured arc up to needle position (80 micro-segments)
+    /* Filled coloured arc up to needle position (80 micro-segments) */
     {
       int   ARC_STEPS = 80;
       double needle_pcnt = smtr / 114.0;
@@ -811,7 +811,7 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
         if (pcnt > needle_pcnt) { break; }
         double a1 = (min_angle + pcnt * (max_angle - min_angle)) * M_PI / 180.0;
         double a2 = (min_angle + (pcnt + 1.0 / ARC_STEPS) * (max_angle - min_angle)) * M_PI / 180.0;
-        // Colour: green(S0) → yellow-green(S5) → amber(S9) → red(S9+60)
+        /* Colour: green(S0) → yellow-green(S5) → amber(S9) → red(S9+60) */
         double r_col, g_col, b_col;
         if (pcnt < 0.40) {
           double t = pcnt / 0.40;
@@ -835,7 +835,7 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
         cairo_stroke(cr);
       }
     }
-    // Tick marks (outside the arc band, colour-coded)
+    /* Tick marks (outside the arc band, colour-coded) */
     cairo_set_line_width(cr, 1.5 * scalfac);
     for (i = 1; i < 10; i++) {
       angle   = ((double)i * 8.0 * bydb) + min_angle;
@@ -854,7 +854,7 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       cairo_line_to(cr, x, y);
       cairo_stroke(cr);
       if (i % 2 == 1) {
-        // major tick label
+        /* major tick label */
         snprintf(sf, sizeof(sf), "%d", i);
         cairo_text_extents(cr, sf, &extents);
         cairo_arc(cr, cx, cy, r_out + 4.0 * scalfac, radians, radians);
@@ -890,7 +890,7 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       cairo_show_text(cr, sf);
       cairo_new_path(cr);
     }
-    // Slim needle with radial-gradient pivot dot
+    /* Slim needle with radial-gradient pivot dot */
     {
       double needle_pcnt = smtr / 114.0;
       double rc, gc, bc;
@@ -903,19 +903,19 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       double tip_y = cy + (radius + 10) * sin(radians);
       double base_x = cx - 8.0 * cos(radians);
       double base_y = cy - 8.0 * sin(radians);
-      // glow shadow
+      /* glow shadow */
       cairo_set_line_width(cr, 4.0 * scalfac);
       cairo_set_source_rgba(cr, rc, gc, bc, 0.20);
       cairo_move_to(cr, base_x, base_y);
       cairo_line_to(cr, tip_x, tip_y);
       cairo_stroke(cr);
-      // needle
+      /* needle */
       cairo_set_line_width(cr, 1.5 * scalfac);
       cairo_set_source_rgba(cr, rc, gc, bc, 0.95);
       cairo_move_to(cr, base_x, base_y);
       cairo_line_to(cr, tip_x, tip_y);
       cairo_stroke(cr);
-      // pivot dot — radial gradient
+      /* pivot dot — radial gradient */
       cairo_pattern_t *pivot = cairo_pattern_create_radial(cx, cy, 0, cx, cy, 6);
       cairo_pattern_add_color_stop_rgba(pivot, 0.0, 1.0, 1.0, 1.0, 0.70);
       cairo_pattern_add_color_stop_rgba(pivot, 1.0, rc, gc, bc, 0.55);
@@ -924,10 +924,10 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
       cairo_fill(cr);
       cairo_pattern_destroy(pivot);
     }
-    //
-    // dBm value as text. First, center the text "-999 dBm" and
-    // then print the actual value right-aligned to the right
-    // edge
+    /*
+     * dBm value as text. First, center the text "-999 dBm" and
+     * then print the actual value right-aligned to the right
+     */ edge
     cairo_set_source_rgba(cr, COLOUR_METER);
     cairo_set_font_size(cr, 16.0 * scalfac);
     cairo_text_extents(cr, "-999 dBm", &extents);
@@ -939,9 +939,9 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
   }
   break;
   case DIGITAL: {
-    //
-    // Digital RX meter
-    //
+    /*
+     * Digital RX meter
+     */
     double scalfac = (METER_WIDTH - ADD_METER_WIDTH) * 0.00625;
     double Y4 = VFO_HEIGHT - 10.0 * scalfac;
     double Y2 = Y4 - 24.0 * scalfac;
@@ -1013,10 +1013,10 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
     pk_count = 0;
     rxtxstate = 1;
   }
-  //
-  // calculate parameters of "fast averaging" such that
-  // it scales well with the frame rate
-  //
+  /*
+   * calculate parameters of "fast averaging" such that
+   * it scales well with the frame rate
+   */
   int CNTMAX = (fps / 2);
   double EXPAV1 = exp(-2.88 / fps);
   double EXPAV2 = 1.0  - EXPAV1;
@@ -1036,9 +1036,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
   max_outcount++;
   max_miccount++;
   max_alccount++;
-  //
-  // From now on, ONLY use time-averaged values
-  //
+  /*
+   * From now on, ONLY use time-averaged values
+   */
   cairo_set_source_rgba(cr, COLOUR_VFO_BACKGND);
   cairo_select_font_face(cr, DISPLAY_FONT_FACE, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
   cairo_paint (cr);
@@ -1049,9 +1049,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
     double Y2 =  Y1 + 20.0 * scalfac;
     cairo_set_source_rgba(cr, COLOUR_ATTN);
     cairo_set_font_size(cr, 16.0 * scalfac);
-    //
-    // TX info on additional meter
-    //
+    /*
+     * TX info on additional meter
+     */
     snprintf(sf, sizeof(sf), "Mic");
     cairo_move_to(cr, 5, Y0);
     cairo_show_text(cr, sf);
@@ -1061,7 +1061,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
     snprintf(sf, sizeof(sf), "Out");
     cairo_move_to(cr, 5, Y2);
     cairo_show_text(cr, sf);
-    //
+    /*
+     * Display meter values
+     */
     snprintf(sf, sizeof(sf), "%0.0f", max_mic);
     cairo_text_extents(cr, sf, &extents);
     cairo_move_to(cr, ADD_METER_WIDTH - extents.width - 2.0, Y0);
@@ -1076,9 +1078,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
     cairo_show_text(cr, sf);
     cairo_stroke(cr);
   }
-  //
-  // Some data common to power meters (only needed and valid for HPSDR)
-  //
+  /*
+   * Some data common to power meters (only needed and valid for HPSDR)
+   */
   int units;
   int swr_alarm;
   char pwrstr[32];
@@ -1096,12 +1098,12 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
   swr_alarm = (swr > transmitter->swr_alarm);
   if (frac < 0.0) { frac = 0.0; }
   if (frac > 1.0) { frac = 1.0; }
-  //
-  // peak-hold on the needle position:
-  //  - instant attack
-  //  - hold a while (1.5 sec)
-  //  - then slow release (full --> 0 in 8 seconds)
-  //
+  /*
+   * peak-hold on the needle position:
+   *  - instant attack
+   *  - hold a while (1.5 sec)
+   *  - then slow release (full --> 0 in 8 seconds)
+   */
   if (frac > pk) {
     pk = frac;
     pk_count = (3 * fps) / 2;
@@ -1127,13 +1129,15 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
   }
   switch (meter_type) {
   case ANALOG: {
-    //
-    // Analog TX — Option 2 face (dark glass + filled arc) with Option 3 text
-    //
+    /*
+     * Analog TX — Option 2 face (dark glass + filled arc) with Option 3 text
+     */
     double cy  = (double)(METER_WIDTH - ADD_METER_WIDTH) / 2;
     double scalfac = 0.0125 * cy;
     double radius = cy - 35.0 * scalfac;
-    //
+    /*
+     * Meter center coordinates
+     */
     double cx = cy + ADD_METER_WIDTH - 5;
     if (protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) {
       double angle, radians, min_angle, max_angle;
@@ -1148,14 +1152,18 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
         min_angle = 220.0;
         max_angle = 320.0;
       }
-      // Dim arc track
+      /*
+       * Dim arc track
+       */
       cairo_set_line_width(cr, 10.0 * scalfac);
       cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.06);
       cairo_arc(cr, cx, cy, radius, min_angle * M_PI / 180.0, max_angle * M_PI / 180.0);
       cairo_stroke(cr);
-      // Radial face gradient
-      // Filled coloured arc up to needle position
-      // TX power colour: green(low) → amber(mid) → red(high)
+      /*
+       * Radial face gradient
+       * Filled coloured arc up to needle position */
+       * TX power colour: green(low) → amber(mid) → red(high)
+       */
       {
         double needle_angle = max_pwr * (max_angle - min_angle) / (10.0 * interval) + min_angle;
         if (needle_angle > max_angle + 5) { needle_angle = max_angle + 5; }
@@ -1189,7 +1197,7 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
           cairo_stroke(cr);
         }
       }
-      // Tick marks (colour-coded, outside arc band)
+      /* Tick marks (colour-coded, outside arc band) */
       cairo_set_line_width(cr, 1.5 * scalfac);
       for (int i = 0; i <= 100; i++) {
         angle   = (double)i * 0.01 * max_angle + (double)(100 - i) * 0.01 * min_angle;
@@ -1232,7 +1240,7 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
         }
         cairo_new_path(cr);
       }
-      // Slim needle with pivot dot
+      /* Slim needle with pivot dot */
       {
         angle = max_pwr * (max_angle - min_angle) / (10.0 * interval) + min_angle;
         if (angle > max_angle + 5) { angle = max_angle + 5; }
@@ -1264,9 +1272,10 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
         cairo_fill(cr);
         cairo_pattern_destroy(pivot);
       }
-      //
-      // Power value. Center the string "999W" first, then
-      // right-align the actual value to the right margin thereof
+      /*
+       * Power value. Center the string "999W" first, then
+       * right-align the actual value to the right margin thereof
+       */
       cairo_set_source_rgba(cr, COLOUR_METER);
       cairo_set_font_size(cr, 12.0 * scalfac);
       switch (pa_power) {
@@ -1310,9 +1319,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
   }
   break;
   case DIGITAL: {
-    //
-    // Digital TX meter
-    //
+    /*
+     * Digital TX meter
+     */
     double scalfac = (METER_WIDTH - ADD_METER_WIDTH) * 0.00625;
     cairo_set_line_width(cr, PAN_LINE_THICK);
     cairo_set_source_rgba(cr, COLOUR_METER);
@@ -1326,9 +1335,9 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
     }
     if (protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) {
       double Y2 = Y4 - 24.0 * scalfac;
-      //
-      // Power/SWR not available for SOAPY.
-      //
+      /*
+       * Power/SWR not available for SOAPY.
+       */
       if (swr > transmitter->swr_alarm) {
         cairo_set_source_rgba(cr, COLOUR_ALARM);  // display SWR in red color
       } else {

@@ -35,8 +35,8 @@ typedef struct _choice {
 static GtkWidget *dialog;
 static GtkWidget *previous_button;
 static gulong previous_signal_id;
-static enum ACTION new_action;   // action currently chosen
-static enum ACTION ret_action;   // action to be returned
+static enum ACTION new_action;   /* action currently chosen */
+static enum ACTION ret_action;   /* action to be returned */
 
 static void destroy(void) {
   if (dialog) {
@@ -49,10 +49,10 @@ static gboolean cancel_cb(void) {
   return TRUE;
 }
 
-static gboolean choose_cb(void) {
-  //
-  // Here we set ret_action
-  //
+static gboolean choose_cb(void) { 
+  /*
+   * Here we set ret_action
+   */
   ret_action = new_action;
   destroy();
   return TRUE;
@@ -99,9 +99,9 @@ int action_dialog(GtkWidget *parent, int filter, enum ACTION currentAction) {
   gtk_widget_set_name(w, "close_button");
   g_signal_connect (w, "button-press-event", G_CALLBACK(cancel_cb), NULL);
   gtk_grid_attach(GTK_GRID(grid), w, 5, 0, 1, 1);
-  //
-  // The rest goes into a scrollable subgrid
-  //
+  /* 
+   * The rest goes into a scrollable subgrid
+   */
   GtkWidget *scrgrd = gtk_grid_new();
   gtk_grid_set_column_spacing (GTK_GRID(scrgrd), 2);
   gtk_grid_set_row_spacing (GTK_GRID(scrgrd), 2);
@@ -109,12 +109,11 @@ int action_dialog(GtkWidget *parent, int filter, enum ACTION currentAction) {
   gtk_grid_set_row_homogeneous(GTK_GRID(scrgrd), TRUE);
   GtkWidget *sw = gtk_scrolled_window_new(NULL, NULL);
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-  //Set scrollbar to ALWAYS be displayed and not as temporary overlay
+  /* Set scrollbar to ALWAYS be displayed and not as temporary overlay */
   g_object_set(sw, "overlay-scrolling", FALSE, NULL);
-  //
-  // For some reason, the get_preferred_size below does not work until
-  // setting propagation of natural widths to FALSE
-  //
+  /* For some reason, the get_preferred_size below does not work until
+   * setting propagation of natural widths to FALSE
+   */
   gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(sw), TRUE);
   gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), TRUE);
   int col = 0;
@@ -146,44 +145,44 @@ int action_dialog(GtkWidget *parent, int filter, enum ACTION currentAction) {
   }
   gtk_container_add(GTK_CONTAINER(sw), scrgrd);
   gtk_widget_show_all(sw);
-  //
-  // Determine the size without scrolling.
-  //
+  /* 
+   * Determine the size without scrolling.
+   */
   gtk_widget_get_preferred_size(sw, &min, &nat);
   width  = nat.width;
   height = nat.height;
-  //
-  // Limit the window to display size
-  //
+  /* 
+   * Limit the window to display size
+   */
   if (width > display_width[0] - 50) {
     width  = display_width[0] - 50;
   }
-  //
-  // This dialog can become very tall, so restrict its height
-  // even if display size permits
-  //
+  /* 
+   * This dialog can become very tall, so restrict its height
+   * even if display size permits 
+   */
   if (height > 500) {
     height = 500;
   }
   if (height > display_height[0] - 100) {
     height = display_height[0] - 100;
   }
-  //
-  // For some reason, the set_size_request below doew not work until
-  // setting propagation of natural widths to FALSE
-  //
+  /* 
+   * For some reason, the set_size_request below doew not work until
+   * setting propagation of natural widths to FALSE
+   */
   gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(sw), FALSE);
   gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(sw), FALSE);
   gtk_widget_set_size_request(sw, width, height);
   gtk_grid_attach(GTK_GRID(grid), sw, 0, 1, 6, 1);
   gtk_container_add(GTK_CONTAINER(content), grid);
-  //
-  // Block the GUI  while this dialog is running, if it has completed
-  // (Either OK or Cancel button pressed), destroy it.
-  //
+  /* 
+   * Block the GUI  while this dialog is running, if it has completed
+   * (Either OK or Cancel button pressed), destroy it.
+   */
   gtk_widget_show_all(dialog);
   gtk_dialog_run(GTK_DIALOG(dialog));
-  // free up choice structures
+  /* free up choice structures */
   while (previous != NULL) {
     choice = previous;
     previous = choice->previous;

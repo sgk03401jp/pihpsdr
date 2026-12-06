@@ -1093,8 +1093,10 @@ static void process_control_bytes(void) {
   previous_ptt = hpsdr_ptt;
   hpsdr_ptt  = (control_in[0]     ) & 0x01;
   if (previous_ptt != hpsdr_ptt) {
-    // TODO: what if hpsdr_ptt goes to zero while we
-    //       are tuning or two-toning?
+    /**
+     * @todo: what if hpsdr_ptt goes to zero while we
+     *        are tuning or two-toning?
+     */
     if (hpsdr_ptt) {
       g_idle_add(ext_radio_set_mox, GINT_TO_POINTER(1));
     } else {

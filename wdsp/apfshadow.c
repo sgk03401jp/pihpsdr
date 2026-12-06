@@ -1,3 +1,6 @@
+/** @brief Create an Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * 
+ */
 /*  apfshadow.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -25,6 +28,14 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Create an Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param selection The selection
+ * @param run The run state
+ * @param f_center The center frequency
+ * @param bandwidth The bandwidth
+ * @param gain The gain
+ * @return The APFSHADOW instance
+ */
 APFSHADOW create_apfshadow (int selection, int run, double f_center, double bandwidth, double gain)
 {
 	APFSHADOW a = (APFSHADOW)malloc0 (sizeof (apfshadow));
@@ -36,11 +47,18 @@ APFSHADOW create_apfshadow (int selection, int run, double f_center, double band
 	return a;
 }
 
+/** @brief Destroy an Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param a The APFSHADOW instance
+ */
 void destroy_apfshadow (APFSHADOW a)
 {
 	_aligned_free (a);
 }
 
+/** @brief Set the selection for the Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param channel The channel number
+ * @param selection The selection
+ */
 PORT
 void SetRXASPCWSelection (int channel, int selection)
 {
@@ -89,6 +107,10 @@ void SetRXASPCWSelection (int channel, int selection)
 	}
 }
 
+/** @brief Set the run state for the Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT
 void SetRXASPCWRun (int channel, int run)
 {
@@ -113,6 +135,10 @@ void SetRXASPCWRun (int channel, int run)
 	}
 }
 
+/** @brief Set the center frequency for the Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param channel The channel number
+ * @param f_center The center frequency
+ */
 PORT
 void SetRXASPCWFreq (int channel, double f_center)
 {
@@ -137,6 +163,10 @@ void SetRXASPCWFreq (int channel, double f_center)
 	}
 }
 
+/** @brief Set the bandwidth for the Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param channel The channel number
+ * @param bandwidth The bandwidth
+ */
 PORT
 void SetRXASPCWBandwidth (int channel, double bandwidth)
 {
@@ -161,6 +191,10 @@ void SetRXASPCWBandwidth (int channel, double bandwidth)
 	}
 }
 
+/** @brief Set the gain for the Adaptive Pre-Filter Shadow (APFSHADOW) instance
+ * @param channel The channel number
+ * @param gain The gain
+ */
 PORT
 void SetRXASPCWGain (int channel, double gain)
 {

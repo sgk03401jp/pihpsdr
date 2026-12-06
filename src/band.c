@@ -40,12 +40,12 @@ char* outOfBand = "Out of band";
 */
 /* ----------------------------------------------------------------------------*/
 
-//
-// The "CTUN" flag and the ctun frequency have been added to all band-stacks.
-// By default, ctun is off and the ctun_frequency is zero.
-//
-// The var1/2 low/high frequencies were removed because they were nowhere used.
-//
+/*
+ * The "CTUN" flag and the ctun frequency have been added to all band-stacks.
+ * By default, ctun is off and the ctun_frequency is zero.
+ *
+ * The var1/2 low/high frequencies were removed because they were nowhere used.
+ */
 static BANDSTACK_ENTRY bandstack_entries136[] = {
   {135800LL, 0, 0LL, modeCWL, filterF6, 2500, 0, 0},
   {137100LL, 0, 0LL, modeCWL, filterF6, 2500, 0, 0}
@@ -75,16 +75,16 @@ static BANDSTACK_ENTRY bandstack_entries60_WRC15[] = {
 };
 
 static BANDSTACK_ENTRY bandstack_entries60_OTHER[] = {
-  {5332000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, // default channels for
-  {5348000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, // 60m band, US regulations
+  {5332000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, /* default channels for */
+  {5348000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, /* 60m band, US regulations */
   {5358500LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0},
   {5373000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0},
   {5405000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}
 };
 
 static BANDSTACK_ENTRY bandstack_entries60_UK[] = {
-  {5261250LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, // default channels for
-  {5280000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, // 60m band, UK regulations
+  {5261250LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, /* default channels for */
+  {5280000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0}, /* 60m band, UK regulations */
   {5290250LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0},
   {5302500LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0},
   {5318000LL, 0, 0LL, modeUSB, filterF5, 2500, 0, 0},
@@ -313,16 +313,16 @@ static BANDSTACK bandstack_xvtr_7 = {3, 0, bandstack_entries_xvtr_7};
 static BANDSTACK bandstack_xvtr_8 = {3, 0, bandstack_entries_xvtr_8};
 static BANDSTACK bandstack_xvtr_9 = {3, 0, bandstack_entries_xvtr_9};
 
-//
-// Default nonzero "by the band" values:
-// pa_calibration     53.0
-// agc_gain           80.0
-// disable_pa            1 for transverter bands
-// panlow             -140
-// panhigh             -40
-// panstep              20
-//
-// *INDENT-OFF*
+/*
+ * Default nonzero "by the band" values:
+ * pa_calibration     53.0
+ * agc_gain           80.0
+ * disable_pa            1 for transverter bands
+ * panlow             -140
+ * panhigh             -40
+ * panstep              20
+ */
+/* *INDENT-OFF* */
 static BAND bands[BANDS + XVTRS] = {
   {"136kHz", &bandstack136,     0, 0, 0, 0, 0, 53.0,     135700LL,     137800LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"472kHz", &bandstack472,     0, 0, 0, 0, 0, 53.0,     472000LL,     479000LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
@@ -348,7 +348,7 @@ static BAND bands[BANDS + XVTRS] = {
   {"AIR",    &bandstackAIR,     0, 0, 0, 0, 0, 53.0,  108000000LL,  137000000LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"WWV",    &bandstackWWV,     0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"GEN",    &bandstackGEN,     0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
-  // XVTRS
+  /* XVTRS */
   {"",       &bandstack_xvtr_0, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"",       &bandstack_xvtr_1, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"",       &bandstack_xvtr_2, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
@@ -360,7 +360,7 @@ static BAND bands[BANDS + XVTRS] = {
   {"",       &bandstack_xvtr_8, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"",       &bandstack_xvtr_9, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20}
 };
-// *INDENT-ON*
+/* *INDENT-ON* */
 
 static CHANNEL band_channels_60m_UK[UK_CHANNEL_ENTRIES] = {
   {5261250LL, 5500LL},
@@ -376,10 +376,10 @@ static CHANNEL band_channels_60m_UK[UK_CHANNEL_ENTRIES] = {
   {5405000LL, 3000LL}
 };
 
-//
-// Many countries have now allowed ham radio on the 60m
-// band based on WRC15. There is a single 15 kHz wide "channel"
-//
+/*
+ * Many countries have now allowed ham radio on the 60m
+ * band based on WRC15. There is a single 15 kHz wide "channel"
+ */
 static CHANNEL band_channels_60m_WRC15[WRC15_CHANNEL_ENTRIES] =
 {{5359000LL, 15000LL}};
 
@@ -387,15 +387,15 @@ static CHANNEL band_channels_60m_WRC15[WRC15_CHANNEL_ENTRIES] =
 static CHANNEL band_channels_60m_OTHER[OTHER_CHANNEL_ENTRIES] = {
   {5332000LL,  2800LL},
   {5348000LL,  2800LL},
-  {5359000LL, 15000LL},  // FCC 25-60, IIIB1, makes this a "WRC15 channel".
+  {5359000LL, 15000LL},  /* FCC 25-60, IIIB1, makes this a "WRC15 channel". */
   {5373000LL,  2800LL},
   {5405000LL,  2800LL}
 };
 
-//
-// channel_entires and band_channels_60m are used in the RX panadapter
-// to mark the "channels"
-//
+/*
+ * channel_entires and band_channels_60m are used in the RX panadapter
+ * to mark the "channels"
+ */
 int channel_entries;
 CHANNEL *band_channels_60m;
 
@@ -438,9 +438,9 @@ void radio_change_region(int r) {
 
 void band_save_state(void) {
   for (int b = 0; b < BANDS + XVTRS; b++) {
-    //
-    // Skip non-assigned transverter bands
-    //
+    /*
+     * Skip non-assigned transverter bands
+     */
     if (strlen(bands[b].title) == 0) { continue; }
     if (b >= BANDS) {
       SetPropI1("band.%d.frequencyLO", b,        bands[b].frequencyLO);
@@ -487,27 +487,27 @@ void band_save_state(void) {
 
 void band_restore_state(void) {
   for (int b = 0; b < BANDS + XVTRS; b++) {
-    //
-    // The No. 1 problem for new HermesLite users is "no RF output",
-    // because they forgot to execute the PA calibration menu. This
-    // results in a no-show, because the calibrated value (39-40 dB) is
-    // so much less than the default value (53 dB). So for HermesLite-II,
-    // we change the default to 40.5 dB. This will be overwritten from
-    // the props file, but for a first-time start, one gets something
-    // reasonable here.
-    //
+    /*
+     * The No. 1 problem for new HermesLite users is "no RF output",
+     * because they forgot to execute the PA calibration menu. This
+     * results in a no-show, because the calibrated value (39-40 dB) is
+     * so much less than the default value (53 dB). So for HermesLite-II,
+     * we change the default to 40.5 dB. This will be overwritten from
+     * the props file, but for a first-time start, one gets something
+     * reasonable here.
+     */
     if (device == DEVICE_HERMES_LITE2) {
       bands[b].pa_calibration = 40.5;
     }
     if (have_rx_gain) {
       bands[b].RFgain = rx_gain_calibration;
     }
-    //
-    // For the "normal" (non-XVTR) bands, do not change the title,
-    // and do not fill in XVTR-specific data. There is no GUI for these bands
-    // to change frequencyMin, frequencyMax, and disablePA, but
-    // we allow users to change this by hand-editing the props file.
-    //
+    /*
+     * For the "normal" (non-XVTR) bands, do not change the title,
+     * and do not fill in XVTR-specific data. There is no GUI for these bands
+     * to change frequencyMin, frequencyMax, and disablePA, but
+     * we allow users to change this by hand-editing the props file.
+     */
     if (b >= BANDS) {
       GetPropS1("band.%d.title", b,            bands[b].title);
       GetPropI1("band.%d.frequencyLO", b,      bands[b].frequencyLO);
@@ -550,9 +550,9 @@ void band_restore_state(void) {
     }
   }
   for (int b = 0; b < BANDS + XVTRS; b++) {
-    //
-    // Some sanity checks
-    //
+    /*
+     * Some sanity checks
+     */
     if (bands[b].bandstack->current_entry >= bands[b].bandstack->entries) {
       bands[b].bandstack->current_entry = 0;
     }
@@ -573,10 +573,10 @@ void band_restore_state(void) {
 int get_band_from_frequency(long long f) {
   int b;
   int found = -1;
-  //
-  // do not search non-xvtr bands if frequency not supported
-  // by the radio
-  //
+  /*
+   * do not search non-xvtr bands if frequency not supported
+   * by the radio
+   */
   if (f >= radio->frequency_min && f <= radio->frequency_max) {
     for (b = 0; b < BANDS; b++) {
       const BAND *band = band_get_band(b);
@@ -588,10 +588,10 @@ int get_band_from_frequency(long long f) {
       }
     }
   }
-  //
-  // start a new search on the xvtr bands such that if an xvtr
-  // band produces a match, it will take precedence
-  //
+  /*
+   * start a new search on the xvtr bands such that if an xvtr
+   * band produces a match, it will take precedence
+   */
   for (b = BANDS; b < BANDS + XVTRS; b++) {
     const BAND *band = band_get_band(b);
     if (strlen(band->title) > 0) {
@@ -601,16 +601,16 @@ int get_band_from_frequency(long long f) {
       }
     }
   }
-  //
-  // If no band has been found:
-  //  - use bandWWV if the frequency is (close to) 2.5, 5.0, 10.0, 15.0, 20.0, or 25.0 MHz
-  //    (WWV broadcasts on 25 MHz on an experimental basis)
-  //    and if the radio covers short-wave freq range
-  //
-  //  - use bandGEN if anything else does not give a match.
-  //    Note that frequencies in the 6m band result in bandGEN
-  //    if the radio does not support frequencies > 30 MHz.
-  //
+  /*
+   * If no band has been found:
+   *  - use bandWWV if the frequency is (close to) 2.5, 5.0, 10.0, 15.0, 20.0, or 25.0 MHz
+   *    (WWV broadcasts on 25 MHz on an experimental basis)
+   *    and if the radio covers short-wave freq range
+   *
+   *  - use bandGEN if anything else does not give a match.
+   *    Note that frequencies in the 6m band result in bandGEN
+   *    if the radio does not support frequencies > 30 MHz.
+   */
   if (found < 0) {
     found = bandGen;
     if (radio->frequency_min < 25000000.0 && radio->frequency_max > 25000000.0) {
@@ -630,21 +630,21 @@ int TransmitAllowed(void) {
   long long txfreq, flow, fhigh;
   int txb, txvfo, txmode;
   const BAND *txband;
-  //
-  // If there is no transmitter, we cannot transmit
-  //
+  /*
+   * If there is no transmitter, we cannot transmit
+   */
   if (transmitter == NULL) { return 0; }
-  //
-  // quick return if out-of-band TX is enabled
-  //
+  /*
+   * quick return if out-of-band TX is enabled
+   */
   if (tx_out_of_band_allowed) { return 1; }
   txvfo = vfo_get_tx_vfo();
   txb = vfo[txvfo].band;
   if (txb == bandGen || txb  == bandWWV || txb  == bandAIR) { return 0; }
-  //
-  // Determine the edges of our band
-  // and the edges of our TX signal
-  //
+  /*
+   * Determine the edges of our band
+   * and the edges of our TX signal
+   */
   txband = band_get_band(vfo[txvfo].band);
   txfreq = vfo_get_tx_freq();
   txmode = vfo_get_tx_mode();
@@ -661,9 +661,9 @@ int TransmitAllowed(void) {
     break;
   }
   if (txb == band60) {
-    //
-    // For 60m band, ensure signal is within one of the "channels"
-    //
+    /*
+     * For 60m band, ensure signal is within one of the "channels"
+     */
     result = 0;
     for (int i = 0; i < channel_entries; i++) {
       long long low_freq = band_channels_60m[i].frequency - (band_channels_60m[i].width / (long long)2);
@@ -674,9 +674,9 @@ int TransmitAllowed(void) {
       }
     }
   } else {
-    //
-    // For other bands, return true if signal within band
-    //
+    /*
+     * For other bands, return true if signal within band
+     */
     result = flow >= txband->frequencyMin && fhigh <= txband->frequencyMax;
   }
   return result;
@@ -690,12 +690,12 @@ void band_plus(int id) {
     b++;
     if (b >= BANDS + XVTRS) { b = 0; }
     band = (BAND*)band_get_band(b);
-    //
-    // a) skip non-assigned transverter bands.
-    // b) skip bands where the band failed (frequency
-    //    of the "new" bandstack is outside the radio range,
-    //    Example: WWV band on AdalmPluto)
-    //
+    /*
+     * a) skip non-assigned transverter bands.
+     * b) skip bands where the band failed (frequency
+     *    of the "new" bandstack is outside the radio range,
+     *    Example: WWV band on AdalmPluto)
+     */
     if (strlen(band->title) > 0) {
       vfo_id_band_changed(id, b);
       if (vfo[id].band == b) { found = 1; }
@@ -711,12 +711,12 @@ void band_minus(int id) {
     b--;
     if (b < 0) { b = BANDS + XVTRS - 1; }
     band = (BAND*)band_get_band(b);
-    //
-    // a) skip non-assigned transverter bands.
-    // b) skip bands where the band failed (frequency
-    //    of the "new" bandstack is outside the radio range,
-    //    Example: WWV band on AdalmPluto)
-    //
+    /*
+     * a) skip non-assigned transverter bands.
+     * b) skip bands where the band failed (frequency
+     *    of the "new" bandstack is outside the radio range,
+     *    Example: WWV band on AdalmPluto)
+     */
     if (strlen(band->title) > 0) {
       vfo_id_band_changed(id, b);
       if (vfo[id].band == b) { found = 1; }

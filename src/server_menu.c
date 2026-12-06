@@ -70,9 +70,9 @@ static gboolean close_cb(void) {
 }
 
 static void* network_bkgd_thread(void *arg) {
-  //
-  // if this thread is started, it runs forever
-  //
+  /*
+   * if this thread is started, it runs forever
+   */
   int duck_counter = 1200;  // update DuckDNS (if requested) every 5 minutes
   int ip_counter = 0;       // query WAN address every 5 minutes
   char url[1024];
@@ -89,9 +89,9 @@ static void* network_bkgd_thread(void *arg) {
       if (rc != 0) {
         snprintf(wan_ip_addr, sizeof(wan_ip_addr), "%s", "Not available.");
       } else {
-        //
-        // copy up to the first new-line
-        //
+        /*
+         * copy up to the first new-line
+         */
         char *cp = strchr(result, '\n');
         if (cp) { *cp = '\0'; }
         snprintf(wan_ip_addr, sizeof(wan_ip_addr), "%s", result);
@@ -237,17 +237,17 @@ static void server_duckdns_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
-//cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean duck_update_cb(GtkWidget *widget, gpointer data) {
-  // do not fire while trying
+  /* do not fire while trying */
   if (duck_status != 210) { fire_duck = 1; }
   return FALSE;
 }
 
 #ifdef PORTFORWARD
-//cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean port_update_cb(GtkWidget *widget, gpointer data) {
-  // do not fire while trying
+  /* do not fire while trying */
   if (port_status != 1) { fire_port = 1; }
   return FALSE;
 }

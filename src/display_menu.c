@@ -39,10 +39,10 @@ static GtkWidget *tx_container;
 
 static GtkWidget *dialog = NULL;
 
-//
-// This guards against changing the active receiver while the
-// menu is open
-//
+/*
+ * This guards against changing the active receiver while the
+ * menu is open
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -60,10 +60,10 @@ static gboolean close_cb(void) {
 }
 
 static void sel_cb(GtkWidget *widget, gpointer data) {
-  //
-  // Handle radio button in the top row, this selects
-  // which sub-menu is active
-  //
+  /*
+   * Handle radio button in the top row, this selects
+   * which sub-menu is active
+   */
   int c = GPOINTER_TO_INT(data);
   GtkWidget *my_container;
   switch (c) {
@@ -335,10 +335,10 @@ void display_menu(GtkWidget *parent) {
   gtk_widget_set_name(btn, "close_button");
   g_signal_connect(btn, "button-press-event", G_CALLBACK(close_cb), NULL);
   gtk_grid_attach(GTK_GRID(grid), btn, col, row, 1, 1);
-  //
-  // Must init the containers here since setting the buttons emits
-  // a signal leading to show/hide commands
-  //
+  /*
+   * Must init the containers here since setting the buttons emits
+   * a signal leading to show/hide commands
+   */
   rx1_container = gtk_fixed_new();
   rx2_container = gtk_fixed_new();
   tx_container = gtk_fixed_new();
@@ -575,10 +575,10 @@ void display_menu(GtkWidget *parent) {
     g_signal_connect(btn, "value_changed", G_CALLBACK(panadapter_ignore_range_divider_value_changed_cb), myrx);
     row++;
   }
-  //
-  // Since the RECEIVER and TRANSMITTER data structures are different, we have to repeat code
-  // since the presets and callbacks are different
-  //
+  /*
+   * Since the RECEIVER and TRANSMITTER data structures are different, we have to repeat code
+   * since the presets and callbacks are different
+   */
   if (transmitter != NULL) {
     row = 0;
     col = 0;

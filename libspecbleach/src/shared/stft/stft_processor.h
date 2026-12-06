@@ -38,10 +38,11 @@ uint32_t get_stft_latency(StftProcessor* self);
 uint32_t get_stft_fft_size(StftProcessor* self);
 uint32_t get_stft_real_spectrum_size(StftProcessor* self);
 
-// Receives an input and output buffer with a a number_of_samples and does the
-// STFT transform applying any spectral_processing. It works similar to qsort,
-// because it receives a function pointer of any spectral processing that needs
-// to be applied in between the analysis and the synthesis
+/* Receives an input and output buffer with a a number_of_samples and does the
+ * STFT transform applying any spectral_processing. It works similar to qsort,
+ * because it receives a function pointer of any spectral processing that needs
+ * to be applied in between the analysis and the synthesis
+ */
 bool stft_processor_run(StftProcessor* self, uint32_t number_of_samples,
                         const float* input, float* output,
                         spectral_processing spectral_processing,

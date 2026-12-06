@@ -26,6 +26,9 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Calculate the compensation window parameters
+ * @param a The compensation context
+ */
 void calc_cfcwindow (CFCOMP a)
 {
 	int i;
@@ -73,6 +76,12 @@ void calc_cfcwindow (CFCOMP a)
 	}
 }
 
+/** 
+ * @brief Compare two double values for sorting
+ * @param a Pointer to the first double value
+ * @param b Pointer to the second double value
+ * @return -1 if a < b, 0 if a == b, 1 if a > b
+ */
 int fCOMPcompare (const void * a, const void * b)
 {
 	if (*(double*)a < *(double*)b)
@@ -87,6 +96,9 @@ int fCOMPcompare (const void * a, const void * b)
 #define M_LN2_10 3.32192809488736234787
 #endif
 
+/** @brief Calculate the compensation gains
+ * @param a The compensation context
+ */
 void calc_compG (CFCOMP a)
 {
 	int i, j;
@@ -176,6 +188,9 @@ void calc_compG (CFCOMP a)
 	// print_impulse ("comp.txt", a->msize, a->cfc_gain, 0, 0);
 }
 
+/** @brief Calculate the equalizer gains
+ * @param a The equalizer context
+ */
 void calc_compE(CFCOMP a)
 {
 	int i, j;
@@ -260,7 +275,9 @@ void calc_compE(CFCOMP a)
 	// print_impulse ("compeq.txt", a->msize, a->peq, 0, 0);
 }
 
-
+/** @brief Calculate the compensation parameters
+ * @param a The compensation context
+ */
 void calc_cfcomp(CFCOMP a)
 {
 	int i;
@@ -325,6 +342,9 @@ void calc_cfcomp(CFCOMP a)
 	a->cfc_gain_copy = (double*)malloc0 (a->msize * sizeof(double));
 }
 
+/** @brief Deinitialize the compensation parameters
+ * @param a The compensation context
+ */
 void decalc_cfcomp(CFCOMP a)
 {
 	int i;
@@ -355,6 +375,32 @@ void decalc_cfcomp(CFCOMP a)
 	_aligned_free(a->window);
 }
 
+/**
+ * @brief Create a cfcomp object    
+ * 
+ * @param run 
+ * @param position 
+ * @param peq_run 
+ * @param size 
+ * @param in 
+ * @param out 
+ * @param fsize 
+ * @param ovrlp 
+ * @param rate 
+ * @param wintype 
+ * @param comp_method 
+ * @param nfreqsG 
+ * @param nfreqsE 
+ * @param precomp 
+ * @param prepeq 
+ * @param Fg 
+ * @param G 
+ * @param Fe 
+ * @param E 
+ * @param mtau 
+ * @param dtau 
+ * @return CFCOMP 
+ */
 CFCOMP create_cfcomp(int run, int position, int peq_run, int size, double* in, double* out, int fsize, int ovrlp,
 	int rate, int wintype, int comp_method, int nfreqsG, int nfreqsE, double precomp, double prepeq,
 	double* Fg, double* G, double* Fe, double* E, double mtau, double dtau)
@@ -405,6 +451,9 @@ CFCOMP create_cfcomp(int run, int position, int peq_run, int size, double* in, d
 	return a;
 }
 
+/** @brief Flush the compensation parameters
+ * @param a The compensation context
+ */
 void flush_cfcomp (CFCOMP a)
 {
 	int i;
@@ -422,6 +471,9 @@ void flush_cfcomp (CFCOMP a)
 	memset(a->delta, 0, a->msize * sizeof(double));
 }
 
+/** @brief Destroy a cfcomp object
+ * @param a The compensation context
+ */
 void destroy_cfcomp (CFCOMP a)
 {
 	decalc_cfcomp (a);
@@ -436,7 +488,9 @@ void destroy_cfcomp (CFCOMP a)
 	_aligned_free (a);
 }
 
-
+/** @brief Calculate the mask for the compensation
+ * @param a The compensation context
+ */
 void calc_mask (CFCOMP a)
 {
 	int i;
@@ -480,6 +534,10 @@ void calc_mask (CFCOMP a)
 	a->mask_ready = 1;
 }
 
+/** @brief Process the compensation
+ * @param a The compensation context
+ * @param pos The position
+ */
 void xcfcomp (CFCOMP a, int pos)
 {
 	if (a->run && pos == a->position)
@@ -533,12 +591,21 @@ void xcfcomp (CFCOMP a, int pos)
 		memcpy (a->out, a->in, a->bsize * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the compensation
+ * @param a The compensation context
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_cfcomp (CFCOMP a, double* in, double* out)
 {
 	a->in = in;
 	a->out = out;
 }
 
+/** @brief Set the sample rate for the compensation
+ * @param a The compensation context
+ * @param rate The sample rate
+ */
 void setSamplerate_cfcomp (CFCOMP a, int rate)
 {
 	decalc_cfcomp (a);
@@ -546,6 +613,10 @@ void setSamplerate_cfcomp (CFCOMP a, int rate)
 	calc_cfcomp (a);
 }
 
+/** @brief Set the buffer size for the compensation
+ * @param a The compensation context
+ * @param size The buffer size
+ */
 void setSize_cfcomp (CFCOMP a, int size)
 {
 	decalc_cfcomp (a);
@@ -559,10 +630,14 @@ void setSize_cfcomp (CFCOMP a, int size)
 *																										*
 ********************************************************************************************************/
 
-// Use for both Compressor and Equalizer.  Per another call below, the Equalizer can be separately
-//    turned OFF/ON, as long as this is set to Run.  However, the Equalizer cannot run without this
-//    being set to Run and the Compressor also being enabled.  That should be OK as there is not much
-//    reason to have this second equalizer unless the compressor is running.
+/** @brief Set the run status for the TXA compensation
+ * @param channel The channel number
+ * @param run The run status
+ * @details Use for both Compressor and Equalizer.  Per another call below, the Equalizer can be separately
+ * turned OFF/ON, as long as this is set to Run.  However, the Equalizer cannot run without this
+ * being set to Run and the Compressor also being enabled.  That should be OK as there is not much
+ * reason to have this second equalizer unless the compressor is running.
+ */
 PORT
 void SetTXACFCOMPRun (int channel, int run)
 {
@@ -575,8 +650,12 @@ void SetTXACFCOMPRun (int channel, int run)
 	}
 }
 
-// Both the compressor and post-equalizer must go the same place in the TX audio processing pipeline; hence
-//    there are NOT separate functions for them.
+/** @brief Set the position for the TXA compensation
+ * @param channel The channel number
+ * @param pos The position
+ * @details Both the compressor and post-equalizer must go the same place in the TX audio processing pipeline; hence
+ * there are NOT separate functions for them.
+ */
 PORT
 void SetTXACFCOMPPosition (int channel, int pos)
 {
@@ -589,8 +668,15 @@ void SetTXACFCOMPPosition (int channel, int pos)
 	}
 }
 
-// This function was retained for interfaces, such as that of the Legacy UI,
-// for which the Compressor and Equalizer have identical frequency sets.
+/** @brief Set the compensation profile for the TXA
+ * @param channel The channel number
+ * @param nfreqs The number of frequencies
+ * @param F The frequencies
+ * @param G The compression values
+ * @param E The equalization values
+ * @details This function was retained for interfaces, such as that of the Legacy UI,
+ * for which the Compressor and Equalizer have identical frequency sets.
+ */
 PORT
 void SetTXACFCOMPprofile (int channel, int nfreqs, double* F, double* G, double *E)
 {
@@ -612,7 +698,13 @@ void SetTXACFCOMPprofile (int channel, int nfreqs, double* F, double* G, double 
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Sets Frequencies and Compression for Compressor only.
+/** @brief Set the compensation profile for the TXA Compressor
+ * @param channel The channel number
+ * @param nfreqs The number of frequencies
+ * @param F The frequencies
+ * @param G The compression values
+ * @details Sets Frequencies and Compression for Compressor only.
+ */
 PORT
 void SetTXACFCOMPGprofile(int channel, int nfreqs, double* F, double* G)
 {
@@ -630,7 +722,13 @@ void SetTXACFCOMPGprofile(int channel, int nfreqs, double* F, double* G)
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
 
-// Sets Frequencies and Gain for Equalizer only.
+/** @brief Set the compensation profile for the TXA Equalizer
+ * @param channel The channel number
+ * @param nfreqs The number of frequencies
+ * @param F The frequencies
+ * @param E The equalization values
+ * @details Sets Frequencies and Gain for Equalizer only.
+ */
 PORT
 void SetTXACFCOMPEprofile(int channel, int nfreqs, double* F, double* E)
 {
@@ -647,9 +745,11 @@ void SetTXACFCOMPEprofile(int channel, int nfreqs, double* F, double* E)
 	calc_compE(a);
 	LeaveCriticalSection(&ch[channel].csDSP);
 }
-
-
-// Flat compression gain (pre-compression).
+/** @brief Set the pre-compression gain for the TXA Compressor
+ * @param channel The channel number
+ * @param precomp The pre-compression gain
+ * @details Sets the pre-compression gain for the TXA Compressor.
+ */
 PORT
 void SetTXACFCOMPPrecomp (int channel, double precomp)
 {
@@ -667,7 +767,12 @@ void SetTXACFCOMPPrecomp (int channel, double precomp)
 	}
 }
 
-// Turn Equalizer OFF/ON independently; but, Compressor must be enabled to use this Equalizer.
+/** @brief Set the run status for the TXA Equalizer
+ * @param channel The channel number
+ * @param run The run status
+ * @details Turns the Equalizer ON or OFF independently.
+ * Turn Equalizer OFF/ON independently; but, Compressor must be enabled to use this Equalizer.
+ */
 PORT
 void SetTXACFCOMPPeqRun (int channel, int run)
 {
@@ -680,7 +785,12 @@ void SetTXACFCOMPPeqRun (int channel, int run)
 	}
 }
 
-// Preamp that goes with the Equalizer
+/** @brief Set the preamp for the TXA Equalizer
+ * @param channel The channel number
+ * @param prepeq The preamp value
+ * @details Sets the preamp for the TXA Equalizer.
+ *  Preamp that goes with the Equalizer
+ */
 PORT
 void SetTXACFCOMPPrePeq (int channel, double prepeq)
 {
@@ -691,6 +801,12 @@ void SetTXACFCOMPPrePeq (int channel, double prepeq)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Get the compression values for display
+ * @param channel The channel number
+ * @param comp_values The array to store the compression values
+ * @param ready A flag indicating if the values are ready
+ * @details Retrieves the compression values for display purposes.
+ */
 PORT
 void GetTXACFCOMPDisplayCompression(int channel, double* comp_values, int* ready)
 {
@@ -730,6 +846,13 @@ void GetTXACFCOMPDisplayCompression(int channel, double* comp_values, int* ready
 	}
 }
 
+/** @brief Set the compensation curve for the TXA Compressor
+ * @param channel The channel number
+ * @param deg The degree of the spline
+ * @param r The rationality of the spline
+ * @param umethod The method for handling the spline
+ * @details Sets the compensation curve for the TXA Compressor.
+ */
 PORT
 void SetTXACFCOMPCompCurve (int channel, int deg, int r, int umethod)
 {
@@ -748,6 +871,12 @@ void SetTXACFCOMPCompCurve (int channel, int deg, int r, int umethod)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the compensation weights for the TXA Compressor
+ * @param channel The channel number
+ * @param nfreq The number of frequency points
+ * @param weights The array of weights
+ * @details Sets the compensation weights for the TXA Compressor.
+ */
 PORT
 void SetTXACFCOMPCompWeights (int channel, int nfreq, double* weights)
 {
@@ -763,6 +892,12 @@ void SetTXACFCOMPCompWeights (int channel, int nfreq, double* weights)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Get the compensation curve for display
+ * @param channel The channel number
+ * @param X The array to store the X values
+ * @param Y The array to store the Y values
+ * @details Retrieves the compensation curve for display purposes.
+ */
 PORT
 void GetTXACFCOMPCompDraw (int channel, double* X, double* Y)
 {
@@ -774,6 +909,13 @@ void GetTXACFCOMPCompDraw (int channel, double* X, double* Y)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the peq curve for the TXA Compressor
+ * @param channel The channel number
+ * @param deg The degree of the spline
+ * @param r The rationality of the spline
+ * @param umethod The method for handling the spline
+ * @details Sets the peq curve for the TXA Compressor.
+ */
 PORT
 void SetTXACFCOMPPeqCurve (int channel, int deg, int r, int umethod)
 {
@@ -792,6 +934,12 @@ void SetTXACFCOMPPeqCurve (int channel, int deg, int r, int umethod)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the peq weights for the TXA Compressor
+ * @param channel The channel number
+ * @param nfreq The number of frequency points
+ * @param weights The array of weights
+ * @details Sets the peq weights for the TXA Compressor.
+ */
 PORT
 void SetTXACFCOMPPeqWeights (int channel, int nfreq, double* weights)
 {
@@ -807,6 +955,12 @@ void SetTXACFCOMPPeqWeights (int channel, int nfreq, double* weights)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Get the peq curve for display
+ * @param channel The channel number
+ * @param X The array to store the X values
+ * @param Y The array to store the Y values
+ * @details Retrieves the peq curve for display purposes.
+ */
 PORT
 void GetTXACFCOMPPeqDraw (int channel, double* X, double* Y)
 {

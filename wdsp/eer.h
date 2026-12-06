@@ -44,8 +44,8 @@ typedef struct _eer
 	DELAY mdel;
 	DELAY pdel;
 	CRITICAL_SECTION cs_update;
-	double *legacy;																										////////////  legacy interface - remove
-	double *legacyM;																									////////////  legacy interface - remove
+	double *legacy;																										/* legacy interface - remove */
+	double *legacyM;																									/* legacy interface - remove */
 } eer, *EER;
 
 // [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module

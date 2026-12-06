@@ -80,7 +80,7 @@ tx_panadapter_draw_cb (GtkWidget *widget,
   return FALSE;
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean tx_panadapter_button_press_event_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   switch (event->button) {
   case GDK_BUTTON_SECONDARY:
@@ -96,7 +96,7 @@ static gboolean tx_panadapter_button_press_event_cb (GtkWidget *widget, GdkEvent
   return TRUE;
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean tx_panadapter_button_release_event_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   TRANSMITTER *tx = (TRANSMITTER *)data;
   if (event->button == GDK_BUTTON_PRIMARY && pressed) {
@@ -106,9 +106,9 @@ static gboolean tx_panadapter_button_release_event_cb (GtkWidget *widget, GdkEve
       tx->panadapter_low += d;
       last_y = y;
     }
-    //
-    // Keep value within reasonable bounds
-    //
+    /*
+     * Keep value within reasonable bounds
+     */
     tx->panadapter_low = 5 * (tx->panadapter_low / 5);
     if (tx->panadapter_low < -100) { tx->panadapter_low = -100; }
     if (tx->panadapter_low > tx->panadapter_high - 60) { tx->panadapter_low = tx->panadapter_high - 60; }
@@ -117,7 +117,7 @@ static gboolean tx_panadapter_button_release_event_cb (GtkWidget *widget, GdkEve
   return TRUE;
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean tx_panadapter_motion_notify_event_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   TRANSMITTER *tx = (TRANSMITTER *)data;
   int x, y;
@@ -133,9 +133,9 @@ static gboolean tx_panadapter_motion_notify_event_cb (GtkWidget *widget, GdkEven
     if (d) {
       tx->panadapter_low += (y - last_y) / 5;
       last_y = y;
-      //
-      // Keep value within reasonable bounds
-      //
+      /*
+       * Keep value within reasonable bounds
+       */
       if (tx->panadapter_low < -100) { tx->panadapter_low = -100; }
       if (tx->panadapter_low > tx->panadapter_high - 60) { tx->panadapter_low = tx->panadapter_high - 60; }
     }
@@ -158,15 +158,16 @@ void tx_panadapter_update(TRANSMITTER *tx) {
   cr = cairo_create (tx->panadapter_surface);
   cairo_set_source_rgba(cr, COLOUR_PAN_BACKGND);
   cairo_paint (cr);
-  // filter
+  /* filter */
   filter_left = filter_right = 0.5 * mywidth;
   if (txmode != modeCWU && txmode != modeCWL) {
     cairo_set_source_rgba(cr, COLOUR_PAN_FILTER);
     if (txmode == modeFMN) {
-      //
-      // The bandpass filter used in FM  is applied *before* the FM
-      // modulator. Here we use Carson's rule to determine the "true"
-      // TX bandwidth
+      /*
+       * The bandpass filter used in FM  is applied *before* the FM
+       * modulator. Here we use Carson's rule to determine the "true"
+       * TX bandwidth
+       */
       filter_left = (double)mywidth / 2.0 + ((double)(tx->filter_low - tx->deviation) / hz_per_pixel);
       filter_right = (double)mywidth / 2.0 + ((double)(tx->filter_high + tx->deviation) / hz_per_pixel);
     } else {
@@ -176,9 +177,10 @@ void tx_panadapter_update(TRANSMITTER *tx) {
     cairo_rectangle(cr, filter_left, 0.0, filter_right - filter_left, (double)myheight);
     cairo_fill(cr);
   }
-  // plot the levels   0, -20,  40, ... dBm (bright turquoise line with label)
-  // additionally, plot the levels in steps of the chosen panadapter step size
-  // (dark turquoise line without label)
+  /* plot the levels   0, -20,  40, ... dBm (bright turquoise line with label)
+   * additionally, plot the levels in steps of the chosen panadapter step size
+   * (dark turquoise line without label)
+   */
   double dbm_per_line = (double)myheight / ((double)tx->panadapter_high - (double)tx->panadapter_low);
   cairo_set_source_rgba(cr, COLOUR_PAN_LINE);
   cairo_set_line_width(cr, PAN_LINE_THICK);
@@ -204,7 +206,7 @@ void tx_panadapter_update(TRANSMITTER *tx) {
       }
     }
   }
-  // plot frequency markers
+  /* plot frequency markers */
   long long half = tx->dialog ? 3000LL : 12000LL; //(long long)(tx->output_rate/2);
   long long frequency;
   if (vfo[txvfo].ctun) {
@@ -218,10 +220,10 @@ void tx_panadapter_update(TRANSMITTER *tx) {
   if (tx->dialog == NULL) {
     long long f;
     const long long divisor = 5000;
-    //
-    // in DUPLEX, space in the TX window is so limited
-    // that we cannot print the frequencies
-    //
+    /*
+     * in DUPLEX, space in the TX window is so limited
+     * that we cannot print the frequencies
+     */
     cairo_set_source_rgba(cr, COLOUR_PAN_LINE);
     cairo_select_font_face(cr, DISPLAY_FONT_FACE, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 12.0 * scalfac);
@@ -230,26 +232,26 @@ void tx_panadapter_update(TRANSMITTER *tx) {
     f = ((min_display / divisor) * divisor) + divisor;
     while (f < max_display) {
       double x = (double)(f - min_display) / hz_per_pixel;
-      //
-      // Skip vertical line if it is in the filter area, since
-      // one might want to see a PureSignal Feedback there
-      // without any distraction.
-      //
+      /*
+       * Skip vertical line if it is in the filter area, since
+       * one might want to see a PureSignal Feedback there
+       * without any distraction.
+       */
       if (x < filter_left || x > filter_right) {
         cairo_move_to(cr, x, 10.0 * scalfac);
         cairo_line_to(cr, x, (double)myheight);
       }
-      //
-      // For frequency marker lines very close to the left or right
-      // edge, do not print a frequency since this probably won't fit
-      // on the screen
-      //
+      /*
+       * For frequency marker lines very close to the left or right
+       * edge, do not print a frequency since this probably won't fit
+       * on the screen
+       */
       if ((f >= min_display + divisor / 2) && (f <= max_display - divisor / 2)) {
         char v[32];
-        //
-        // For frequencies larger than 10 GHz, we cannot
-        // display all digits here
-        //
+        /*
+         * For frequencies larger than 10 GHz, we cannot
+         * display all digits here
+         */
         if (f > 10000000000LL) {
           snprintf(v, sizeof(v), "...%03lld.%03lld", (f / 1000000) % 1000, (f % 1000000) / 1000);
         } else {
@@ -263,7 +265,7 @@ void tx_panadapter_update(TRANSMITTER *tx) {
     }
     cairo_stroke(cr);
   }
-  // band edges
+  /* band edges */
   int b = vfo[txvfo].band;
   const BAND *band = band_get_band(b);
   if (band->frequencyMin != 0LL) {
@@ -282,13 +284,13 @@ void tx_panadapter_update(TRANSMITTER *tx) {
       cairo_stroke(cr);
     }
   }
-  // cursor
+  /* cursor */
   cairo_set_source_rgba(cr, COLOUR_ALARM);
   cairo_set_line_width(cr, PAN_LINE_THIN);
   cairo_move_to(cr, vfofreq, 0.0);
   cairo_line_to(cr, vfofreq, (double)myheight);
   cairo_stroke(cr);
-  // signal
+  /* signal */
   double s1;
   int offset;
   if (radio_is_remote) {
@@ -325,12 +327,12 @@ void tx_panadapter_update(TRANSMITTER *tx) {
     cairo_set_line_width(cr, PAN_LINE_THICK);
   }
   cairo_stroke(cr);
-  //
-  // When doing CW, the signal is produced outside WDSP, so
-  // it makes no sense to display a PureSignal status. The
-  // only exception is if we are running twotone from
-  // within the PS menu.
-  //
+  /*
+   * When doing CW, the signal is produced outside WDSP, so
+   * it makes no sense to display a PureSignal status. The
+   * only exception is if we are running twotone from
+   * within the PS menu.
+   */
   int cwmode = (txmode == modeCWL || txmode == modeCWU) && !tx->twotone && !tx->txnoise;
   if (tx->puresignal && !cwmode) {
     cairo_set_source_rgba(cr, COLOUR_OK);
@@ -355,17 +357,17 @@ void tx_panadapter_update(TRANSMITTER *tx) {
     cairo_set_font_size(cr, 16.0 * scalfac);
     double row = 0.0;
     if (protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) {
-      //
-      // Power values not available for SoapySDR
-      //
+      /*
+       * Power values not available for SoapySDR
+       */
       snprintf(text, sizeof(text), "FWD %0.1f W", transmitter->fwd);
       row += 16 * scalfac;
       cairo_move_to(cr, 10, row);
       cairo_show_text(cr, text);
-      //
-      // Since colour is already red, no special
-      // action for "high SWR" warning
-      //
+      /*
+       * Since colour is already red, no special
+       * action for "high SWR" warning
+       */
       snprintf(text, sizeof(text), "SWR 1:%1.1f", transmitter->swr);
       row += 16 * scalfac;
       cairo_move_to(cr, 10, row);
@@ -390,18 +392,18 @@ void tx_panadapter_update(TRANSMITTER *tx) {
       peaks[a] = -200;
       peak_positions[a] = 0;
     }
-    // Detect peaks
+    /* Detect peaks */
     double filter_left_bound = peaks_in_passband ? filter_left : 0;
     double filter_right_bound = peaks_in_passband ? filter_right : mywidth;
     for (int i = 1; i < mywidth - 1; i++) {
       if (i >= filter_left_bound && i <= filter_right_bound) {
         double s = (double)samples[i + offset];
-        // Check if the point is a peak
+        /* Check if the point is a peak */
         if ((!hide_noise || s >= -60.0) && s > samples[i - 1 + offset] && s > samples[i + 1 + offset]) {
           int replace_index = -1;
           int start_range = i - ignore_range;
           int end_range = i + ignore_range;
-          // Check if the peak is within the ignore range of any existing peak
+          /* Check if the peak is within the ignore range of any existing peak */
           for (int j = 0; j < num_peaks; j++) {
             if (peak_positions[j] >= start_range && peak_positions[j] <= end_range) {
               if (s > peaks[j]) {
@@ -413,21 +415,21 @@ void tx_panadapter_update(TRANSMITTER *tx) {
               }
             }
           }
-          // Replace the existing peak if a higher peak is found within the ignore range
+          /* Replace the existing peak if a higher peak is found within the ignore range */
           if (replace_index >= 0) {
             peaks[replace_index] = s;
             peak_positions[replace_index] = i;
           }
-          // Add the peak if no peaks are found within the ignore range
+          /* Add the peak if no peaks are found within the ignore range */
           else if (replace_index == -1) {
-            // Find the index of the lowest peak
+            /* Find the index of the lowest peak */
             int lowest_peak_index = 0;
             for (int j = 1; j < num_peaks; j++) {
               if (peaks[j] < peaks[lowest_peak_index]) {
                 lowest_peak_index = j;
               }
             }
-            // Replace the lowest peak if the current peak is higher
+            /* Replace the lowest peak if the current peak is higher */
             if (s > peaks[lowest_peak_index]) {
               peaks[lowest_peak_index] = s;
               peak_positions[lowest_peak_index] = i;
@@ -436,7 +438,7 @@ void tx_panadapter_update(TRANSMITTER *tx) {
         }
       }
     }
-    // Sort peaks in descending order
+    /* Sort peaks in descending order */
     for (int i = 0; i < num_peaks - 1; i++) {
       for (int j = i + 1; j < num_peaks; j++) {
         if (peaks[i] < peaks[j]) {
@@ -449,14 +451,14 @@ void tx_panadapter_update(TRANSMITTER *tx) {
         }
       }
     }
-    // Draw peak values on the chart
-    cairo_set_source_rgba(cr, COLOUR_PAN_TEXT); // Set text color
+    /* Draw peak values on the chart */
+    cairo_set_source_rgba(cr, COLOUR_PAN_TEXT); /* Set text color */
     cairo_select_font_face(cr, DISPLAY_FONT_FACE, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 12.0 * scalfac);
-    double previous_text_positions[num_peaks][2]; // Store previous text positions (x, y)
+    double previous_text_positions[num_peaks][2]; /* Store previous text positions (x, y) */
     for (int j = 0; j < num_peaks; j++) {
-      previous_text_positions[j][0] = -1; // Initialise x positions
-      previous_text_positions[j][1] = -1; // Initialise y positions
+      previous_text_positions[j][0] = -1; /* Initialise x positions */
+      previous_text_positions[j][1] = -1; /* Initialise y positions */
     }
     for (int j = 0; j < num_peaks; j++) {
       if (peak_positions[j] > 0) {
@@ -464,16 +466,16 @@ void tx_panadapter_update(TRANSMITTER *tx) {
         snprintf(peak_label, sizeof(peak_label), "%.1f", peaks[j]);
         cairo_text_extents_t extents;
         cairo_text_extents(cr, peak_label, &extents);
-        // Calculate initial text position: slightly above the peak
+        /* Calculate initial text position: slightly above the peak */
         double text_x = peak_positions[j];
         double text_y = floor((tx->panadapter_high - peaks[j])
                               * (double)myheight
                               / (tx->panadapter_high - tx->panadapter_low)) - 5;
-        // Ensure text stays within the drawing area
+        /* Ensure text stays within the drawing area */
         if (text_y < extents.height) {
-          text_y = extents.height; // Push text down to fit inside the top boundary
+          text_y = extents.height; /* Push text down to fit inside the top boundary */
         }
-        // Adjust position to avoid overlap with previous labels
+        /* Adjust position to avoid overlap with previous labels */
         for (int k = 0; k < j; k++) {
           double prev_x = previous_text_positions[k][0];
           double prev_y = previous_text_positions[k][1];
@@ -481,26 +483,26 @@ void tx_panadapter_update(TRANSMITTER *tx) {
             double distance_x = fabs(text_x - prev_x);
             double distance_y = fabs(text_y - prev_y);
             if (distance_y < extents.height && distance_x < extents.width) {
-              // Try moving vertically first
+              /* Try moving vertically first */
               if (text_y + extents.height < myheight) {
-                text_y += extents.height + 5; // Move below
+                text_y += extents.height + 5; /* Move below */
               } else if (text_y - extents.height > 0) {
-                text_y -= extents.height + 5; // Move above
+                text_y -= extents.height + 5; /* Move above */
               } else {
-                // Move horizontally if no vertical space is available
+                /* Move horizontally if no vertical space is available */
                 if (text_x + extents.width < mywidth) {
-                  text_x += extents.width + 5; // Move right
+                  text_x += extents.width + 5; /* Move right */
                 } else if (text_x - extents.width > 0) {
-                  text_x -= extents.width + 5; // Move left
+                  text_x -= extents.width + 5; /* Move left */
                 }
               }
             }
           }
         }
-        // Draw text
+        /* Draw text */
         cairo_move_to(cr, text_x - (extents.width / 2.0), text_y);
         cairo_show_text(cr, peak_label);
-        // Store current text position for overlap checks
+        /* Store current text position for overlap checks */
         previous_text_positions[j][0] = text_x;
         previous_text_positions[j][1] = text_y;
       }

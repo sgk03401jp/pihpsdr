@@ -1,3 +1,7 @@
+/**
+ * @brief AMD (Amplitude Demodulator) implementation
+ * 
+ */
 /*  amd.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +30,12 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Create an AMD (Amplitude Demodulator) instance
+ * @param run
+ * @param buff_size
+ * @param in_buff
+ */
 AMD create_amd
 	(
 	int run,
@@ -64,11 +74,19 @@ AMD create_amd
 	return a;
 }
 
+/**
+ * @brief Destroy an AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance to destroy
+ */
 void destroy_amd(AMD a)
 {
 	_aligned_free (a);
 }
 
+/**
+ * @brief Initialize an AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance to initialize
+ */
 void init_amd(AMD a)
 {
 	//pll
@@ -106,6 +124,10 @@ void init_amd(AMD a)
     a->c1[6] = -0.999282492800792;
 }
 
+/**
+ * @brief Flush the AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance to flush
+ */
 void flush_amd (AMD a)
 {
 	a->dc = 0.0;
@@ -245,18 +267,34 @@ void xamd (AMD a)
 		memcpy (a->out_buff, a->in_buff, a->buff_size * sizeof(complex));
 }
 
+/**
+ * @brief Set the input and output buffers for the AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance
+ * @param in The input buffer
+ * @param out The output buffer
+ */
 void setBuffers_amd (AMD a, double* in, double* out)
 {
 	a->in_buff = in;
 	a->out_buff = out;
 }
 
+/**
+ * @brief Set the sampling rate for the AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance
+ * @param rate The sampling rate
+ */
 void setSamplerate_amd (AMD a, int rate)
 {
 	a->sample_rate = rate;
 	init_amd(a);
 }
 
+/**
+ * @brief Set the buffer size for the AMD (Amplitude Demodulator) instance
+ * @param a The AMD instance
+ * @param size The buffer size
+ */
 void setSize_amd (AMD a, int size)
 {
 	a->buff_size = size;
@@ -268,6 +306,11 @@ void setSize_amd (AMD a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set the run state for the AMD (Amplitude Demodulator) instance
+ * @param channel The channel number
+ * @param run The run state
+ */
 PORT void
 SetRXAAMDRun(int channel, int run)
 {
@@ -284,6 +327,11 @@ SetRXAAMDRun(int channel, int run)
 	}
 }
 
+/**
+ * @brief Set the sideband mode for the AMD (Amplitude Demodulator) instance
+ * @param channel The channel number
+ * @param sbmode The sideband mode
+ */
 PORT void
 SetRXAAMDSBMode(int channel, int sbmode)
 {
@@ -292,6 +340,11 @@ SetRXAAMDSBMode(int channel, int sbmode)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/**
+ * @brief Set the fade level for the AMD (Amplitude Demodulator) instance
+ * @param channel The channel number
+ * @param levelfade The fade level
+ */
 PORT void
 SetRXAAMDFadeLevel(int channel, int levelfade)
 {

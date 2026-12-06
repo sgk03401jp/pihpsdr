@@ -33,11 +33,11 @@ static GtkWidget *mic_level_bar;
 static guint level_timer_id = 0;
 static int local_vox_state;
 
-//
-// Update the microphone level bar.
-// If VOX threshold is met, make the status button red
-// If VOX threshold was not met for some time, make it green again
-//
+/*
+ * Update the microphone level bar.
+ * If VOX threshold is met, make the status button red
+ * If VOX threshold was not met for some time, make it green again
+ */
 static int level_update(gpointer arg) {
   static int count_red = 0;
   double peak = vox_get_peak();
@@ -93,10 +93,10 @@ static void vox_hang_value_changed_cb(GtkWidget *widget, gpointer data) {
 
 void vox_menu(GtkWidget *parent) {
   if (transmitter == NULL) { return; }
-  //
-  // Temporarily disable VOX so we can make adjustments
-  // without going TX
-  //
+  /*
+   * Temporarily disable VOX so we can make adjustments
+   * without going TX
+   */
   local_vox_state = vox_enabled;
   vox_enabled = 0;
   dialog = gtk_dialog_new();

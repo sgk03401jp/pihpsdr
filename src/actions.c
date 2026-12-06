@@ -44,14 +44,14 @@
 #include "toolbar.h"
 #include "vfo.h"
 
-//
-// The "short button text" (button_str) needs to be present in ALL cases, and must be different
-// for each case. button_str is used to identify the action in the props files and therefore
-// it should not contain white space. Apart from the props files, the button_str determines
-// what is written on the buttons in the toolbar (but that's it).
-// For finding an action in the "action_dialog", it is most convenient if these actions are
-// (roughly) sorted by the first string, but keep "NONE" at the beginning
-//
+/**
+ * The "short button text" (button_str) needs to be present in ALL cases, and must be different
+ * for each case. button_str is used to identify the action in the props files and therefore
+ * it should not contain white space. Apart from the props files, the button_str determines
+ * what is written on the buttons in the toolbar (but that's it).
+ * For finding an action in the "action_dialog", it is most convenient if these actions are
+ * (roughly) sorted by the first string, but keep "NONE" at the beginning
+ */
 ACTION_TABLE ActionTable[] = {
   {NO_ACTION,           "None",                 "NONE",         AT_NONE},
   {A_SWAP_B,            "A<>B",                 "A<>B",         AT_BTN},
@@ -273,15 +273,15 @@ ACTION_TABLE ActionTable[] = {
   {ACTIONS,             "None",                 "NONE",         AT_NONE}
 };
 
-//
-// Supporting repeated actions if a key is pressed for a long time:
-//
-// In this case, a repeat timer is  initiated. Since there casen only by
-// one repeat timer active at one moment, we can use static storage to
-// 'remember' the action.
-// The benefit of this is that there is no need to defer the g_free o a
-// recently allocated PROCESS_ACTION structure.
-//
+/**
+ * Supporting repeated actions if a key is pressed for a long time:
+ *
+ * In this case, a repeat timer is  initiated. Since there casen only by
+ * one repeat timer active at one moment, we can use static storage to
+ * 'remember' the action.
+ * The benefit of this is that there is no need to defer the g_free o a
+ * recently allocated PROCESS_ACTION structure.
+ */
 static guint repeat_timer = 0;
 static gboolean repeat_timer_released;
 static PROCESS_ACTION repeat_action;
@@ -290,10 +290,10 @@ static gboolean multi_first = TRUE;
 static unsigned int multi_action = 0;
 #define VMAXMULTIACTION 28
 
-//
-// The strings in the following table are chosen
-// as to occupy minimum space in the VFO bar
-//
+/**
+ * The strings in the following table are chosen
+ * as to occupy minimum space in the VFO bar
+ */
 MULTI_TABLE multi_action_table[] = {
   {AF_GAIN,          "AFgain"},
   {AGC_GAIN,         "AGC"},
@@ -325,57 +325,78 @@ MULTI_TABLE multi_action_table[] = {
   {ZOOM,             "Zoom"}
 };
 
+/**
+ * @brief 
+ * 
+ * @param data 
+ * @return int 
+ * @details
+ *  This is periodically called to execute the same action
+ *  again and agin (e.g. while the RIT button is kept being
+ *  pressed. The action is stored in repeat_action.
+ */
 static int repeat_cb(gpointer data) {
-  //
-  // This is periodically called to execute the same action
-  // again and agin (e.g. while the RIT button is kept being
-  // pressed. The action is stored in repeat_action.
-  //
   if (repeat_timer_released) {
     repeat_timer = 0;
     return G_SOURCE_REMOVE;
   }
-  // process the repeat_action
+  /* process the repeat_action */
   PROCESS_ACTION *a = g_new(PROCESS_ACTION, 1);
   *a = repeat_action;
   process_action(a);
   return TRUE;
 }
 
+/**
+ * @brief 
+ * 
+ * @param a 
+ * @param oldval 
+ * @param minval 
+ * @param maxval 
+ * @param inc 
+ * @return double
+ * @details
+ *  Knob ("Potentiometer"):  set value
+ *  Wheel("Rotary Encoder"): increment/decrement the value (by "inc" per tick)
+ *
+ * In both cases, the returned value is
+ *   - in the range minval...maxval
+ *   - rounded to a multiple of inc
+ */
 static inline double KnobOrWheel(const PROCESS_ACTION *a, double oldval, double minval, double maxval, double inc) {
-  //
-  // Knob ("Potentiometer"):  set value
-  // Wheel("Rotary Encoder"): increment/decrement the value (by "inc" per tick)
-  //
-  // In both cases, the returned value is
-  //  - in the range minval...maxval
-  //  - rounded to a multiple of inc
-  //
+
   switch (a->mode) {
   case RELATIVE:
     oldval += a->val * inc;
     break;
   case ABSOLUTE:
-    // The magic floating point  constant is 1/127
+    /* The magic floating point  constant is 1/127 */
     oldval = minval + a->val * (maxval - minval) * 0.00787401574803150;
     break;
   default:
-    // do nothing
+    /* do nothing */
     break;
   }
-  //
-  // Round and check range
-  //
+  /** 
+   * Round and check range
+   */
   oldval = inc * round(oldval / inc);
   if (oldval > maxval) { oldval = maxval; }
   if (oldval < minval) { oldval = minval; }
   return oldval;
 }
 
-//
-// This interface puts an "action" into the GTK idle queue,
-// but "CW key" actions are processed immediately
-//
+/**
+ * @brief 
+ * 
+ * @param action 
+ * @param mode 
+ * @param val
+ * @details 
+ * This interface puts an "action" into the GTK idle queue,
+ * but "CW key" actions are processed immediately
+ */
 void schedule_action(enum ACTION action, enum ACTION_MODE mode, int val) {
   PROCESS_ACTION *a;
   switch (action) {
@@ -389,11 +410,11 @@ void schedule_action(enum ACTION action, enum ACTION_MODE mode, int val) {
     double now;
     int wait;
     struct timespec ts;
-    //
-    // hard "key-up/down" action WITHOUT break-in
-    // intended for external keyers (MIDI or GPIO connected)
-    // which take care of PTT themselves.
-    //
+    /**
+     * hard "key-up/down" action WITHOUT break-in
+     * intended for external keyers (MIDI or GPIO connected)
+     * which take care of PTT themselves.
+     */
     clock_gettime(CLOCK_MONOTONIC, &ts);
     now = ts.tv_sec + 1.0E-9 * ts.tv_nsec;
     wait = (int) (48000.0 * (now - last) + 0.5);
@@ -402,9 +423,9 @@ void schedule_action(enum ACTION action, enum ACTION_MODE mode, int val) {
 #ifdef GPIO
       gpio_set_cw(1);
 #endif
-      // after a pause, queue without delay
+      /* after a pause, queue without delay */
       if (wait > 24000) { wait = 0; }
-      tx_queue_cw_event(1, wait);  // key-down after specified wait time
+      tx_queue_cw_event(1, wait);  /* key-down after specified wait time */
       cw_key_hit = 1;
     } else {
 #ifdef GPIO
@@ -415,9 +436,9 @@ void schedule_action(enum ACTION action, enum ACTION_MODE mode, int val) {
   }
   break;
   default:
-    //
-    // schedule action through GTK idle queue
-    //
+    /**
+     * schedule action through GTK idle queue
+     */
     a = g_new(PROCESS_ACTION, 1);
     a->action = action;
     a->mode = mode;
@@ -427,6 +448,12 @@ void schedule_action(enum ACTION action, enum ACTION_MODE mode, int val) {
   }
 }
 
+/**
+ * @brief 
+ * 
+ * @param data 
+ * @return int 
+ */
 int process_action(gpointer data) {
   PROCESS_ACTION *a = (PROCESS_ACTION *)data;
   double value;
@@ -465,8 +492,10 @@ int process_action(gpointer data) {
   case AGC:
     if (a->mode == PRESSED) {
       int new = active_receiver->agc + 1;
-      // Do not apply AGC_FIXED when cycling through, this may
-      // blow off your ears
+      /**
+       * Do not apply AGC_FIXED when cycling through, this may
+       * blow off your ears
+       */
       if (new == AGC_FIXED) { new++; }
       if (new >= AGC_LAST) { new = 0; }
       active_receiver->agc = new;
@@ -668,19 +697,19 @@ int process_action(gpointer data) {
     break;
   case REPLAY:
   case CAPTURE:
-    //
-    // Note CAPTURE and REPLAY are mostly the same. The only
-    // difference is that while RXing, REPLAY plays the recorded
-    // audio while CAPTURE starts a new recording
-    //
-    //
-    // Audio capture and playback is handled on the server side only
-    //
+    /** 
+     * Note CAPTURE and REPLAY are mostly the same. The only
+     * difference is that while RXing, REPLAY plays the recorded
+     * audio while CAPTURE starts a new recording
+     *
+     *
+     * Audio capture and playback is handled on the server side only
+     */
     if (a->mode == PRESSED) {
       if (radio_is_remote) {
-        //
-        // Audio capture and playback is handled on the server side only
-        //
+        /** 
+         * Audio capture and playback is handled on the server side only
+         */
         if (action == CAPTURE) {
           send_capture(cl_sock_tcp);
         } else {
@@ -689,29 +718,29 @@ int process_action(gpointer data) {
       } else {
         switch (capture_state) {
         case CAP_INIT:
-          //
-          // Hitting "Capture" or "Replay" when nothing has ever been
-          // recorded moves us to CAP_AVAIL with an empty buffer.
-          // Note we come here never or once
-          //
+          /** 
+           * Hitting "Capture" or "Replay" when nothing has ever been
+           * recorded moves us to CAP_AVAIL with an empty buffer.
+           * Note we come here never or once
+           */
           capture_data = g_new(double, capture_max);
           capture_record_pointer = 0;
           capture_replay_pointer = 0;
           capture_state = CAP_AVAIL;
           break;
         case CAP_AVAIL:
-          //
-          // In this state, a (possibly empty) recording is already in memory
-          // TX: start transmitting
-          // RX: start recording (CAPTURE) or replaying (REPLAY)
-          //
+          /** 
+           * In this state, a (possibly empty) recording is already in memory
+           * TX: start transmitting
+           * RX: start recording (CAPTURE) or replaying (REPLAY)
+           */
           if (radio_is_transmitting()) {
-            radio_start_xmit_captured_data();  // adjust Mic gain etc.
+            radio_start_xmit_captured_data();  /* adjust Mic gain etc. */
             capture_replay_pointer = 0;
             capture_state = CAP_XMIT;
           } else {
             if (action == CAPTURE) {
-              radio_start_capture();           // turn off equalizer etc.
+              radio_start_capture();           /* turn off equalizer etc. */
               capture_record_pointer = 0;
               capture_state = CAP_RECORDING;
             } else {
@@ -722,43 +751,43 @@ int process_action(gpointer data) {
           break;
         case CAP_RECORDING:
         case CAP_RECORD_DONE:
-          //
-          // The two states only differ in whether recording stops due
-          // to user request (CAP_RECORDING) or because the audio
-          // buffer was full (CAP_RECORD_DONE)
-          //
-          radio_end_capture();               // restore equalizer settings etc.
+          /**
+           * The two states only differ in whether recording stops due
+           * to user request (CAP_RECORDING) or because the audio
+           * buffer was full (CAP_RECORD_DONE)
+           */
+          radio_end_capture();               /* restore equalizer settings etc. */
           capture_state = CAP_AVAIL;
           break;
         case CAP_XMIT:
         case CAP_XMIT_DONE:
-          //
-          // The two states only differ in whether playback stops due
-          // to user request (CAP_XMIT) or because the entire recording
-          // has been re-played.
-          //
-          radio_end_xmit_captured_data();  // restore Mic gain etc.
+          /** 
+           * The two states only differ in whether playback stops due
+           * to user request (CAP_XMIT) or because the entire recording
+           * has been re-played.
+           */
+          radio_end_xmit_captured_data();  /* restore Mic gain etc. */
           capture_state = CAP_AVAIL;
           break;
         case CAP_REPLAY:
         case CAP_REPLAY_DONE:
-          //
-          // Replay stops, either due to user request, or since
-          // all data has been replayed
-          //
+          /** 
+           * Replay stops, either due to user request, or since
+           * all data has been replayed
+           */
           capture_state = CAP_AVAIL;
           break;
         case CAP_GOTOSLEEP:
-          //
-          // Called after a timeout
-          //
+          /**
+           * Called after a timeout
+           */
           capture_state = CAP_SLEEPING;
           break;
         case CAP_SLEEPING:
-          //
-          // Data is available but this is not displayed. Go back to
-          // CAP_AVAIL
-          //
+          /** 
+           * Data is available but this is not displayed. Go back to
+           * CAP_AVAIL
+           */
           capture_state = CAP_AVAIL;
           break;
         }
@@ -861,10 +890,10 @@ int process_action(gpointer data) {
     }
     break;
   case FILTER_MINUS:
-    //
-    // since the widest filters start at f=0, FILTER_MINUS actually
-    // cycles upwards
-    //
+    /** 
+     * since the widest filters start at f=0, FILTER_MINUS actually
+     * cycles upwards
+     */
     if (a->mode == PRESSED) {
       int f = vfo[active_receiver->id].filter + 1;
       if (f >= FILTERS) { f = 0; }
@@ -879,10 +908,10 @@ int process_action(gpointer data) {
     }
     break;
   case FILTER_PLUS:
-    //
-    // since the widest filters start at f=0, FILTER_PLUS actually
-    // cycles downwards
-    //
+    /** 
+     * since the widest filters start at f=0, FILTER_PLUS actually
+     * cycles downwards
+     */
     if (a->mode == PRESSED) {
       int f = vfo[active_receiver->id].filter - 1;
       if (f < 0) { f = FILTERS - 1; }
@@ -1089,8 +1118,10 @@ int process_action(gpointer data) {
     break;
   case MOX:
     if (a->mode == PRESSED) {
-      // TODO: this involves a race condition if another "toggle mox" command
-      //       arrives while the ptt_delay is waiting
+      /**
+       * @todo is involves a race condition if another "toggle mox" command
+       *       arrives while the ptt_delay is waiting
+       */
       if (mox) {
         g_timeout_add(ptt_delay, ext_radio_set_mox, GINT_TO_POINTER(0));
       } else {
@@ -1098,7 +1129,7 @@ int process_action(gpointer data) {
       }
     }
     break;
-  // swap multifunction from implementing an action, and choosing which action is assigned
+  /* swap multifunction from implementing an action, and choosing which action is assigned */
   case MULTI_BUTTON:
     if (a->mode == PRESSED) {
       multi_first = FALSE;
@@ -1106,7 +1137,7 @@ int process_action(gpointer data) {
       g_idle_add(ext_vfo_update, NULL);
     }
     break;
-  // multifunction encoder. If multi_select_active, it edits the assigned action; else implements assigned action.
+  /* multifunction encoder. If multi_select_active, it edits the assigned action; else implements assigned action. */
   case MULTI_ENC:
     multi_first = FALSE;
     if (multi_select_active && (a->mode == ABSOLUTE || a->mode == RELATIVE)) {
@@ -1122,7 +1153,7 @@ int process_action(gpointer data) {
     }
     g_idle_add(ext_vfo_update, NULL);
     break;
-  // choose an action for a multifunction encoder
+  /* choose an action for a multifunction encoder */
   case MULTI_SELECT:
     if (a->mode == ABSOLUTE || a->mode == RELATIVE) {
       multi_first = FALSE;
@@ -1427,10 +1458,10 @@ int process_action(gpointer data) {
     }
     break;
   case RITXIT:
-    //
-    // a RITXIT encoder automatically switches between RIT or XIT. It does XIT
-    // if (and only if) RIT is disabled and XIT is enabled, otherwise it does RIT
-    //
+    /** 
+     * a RITXIT encoder automatically switches between RIT or XIT. It does XIT
+     * if (and only if) RIT is disabled and XIT is enabled, otherwise it does RIT
+     */
     if (a->mode == RELATIVE) {
       int id = active_receiver->id;
       if ((vfo[id].rit_enabled == 0) && (vfo[vfo_get_tx_vfo()].xit_enabled == 1)) {
@@ -1441,10 +1472,10 @@ int process_action(gpointer data) {
     }
     break;
   case RITSELECT:
-    //
-    // An action which cycles between RIT on, XIT on, and both off.
-    // This is intended to be used together with the RITXIT encoder
-    //
+    /** 
+     * An action which cycles between RIT on, XIT on, and both off.
+     * This is intended to be used together with the RITXIT encoder
+     */
     if (a->mode == PRESSED) {
       if ((vfo[active_receiver->id].rit_enabled == 0) && (vfo[vfo_get_tx_vfo()].xit_enabled == 0)) {
         vfo_id_rit_onoff(active_receiver->id, 1);
@@ -1535,12 +1566,12 @@ int process_action(gpointer data) {
   case TOOLBAR6:
   case TOOLBAR7:
     if (a->mode == PRESSED || a->mode == RELEASED) {
-      //
-      // The TOOLBARn actions simply schedule the action currently associated
-      // with the n-th toolbar button
-      // NOTE: this gives a circular dependency if any of the toolbar buttons
-      // is TOOLBARn, so filter this out!
-      //
+      /**
+       * The TOOLBARn actions simply schedule the action currently associated
+       * with the n-th toolbar button
+       * NOTE: this gives a circular dependency if any of the toolbar buttons
+       * is TOOLBARn, so filter this out!
+       */
       int tbaction = tb_actions[tb_function[0]][action - TOOLBAR1];
       if (tbaction < TOOLBAR1 || tbaction > TOOLBAR7) {
         schedule_action(tbaction, a->mode, a->val);
@@ -1763,27 +1794,27 @@ int process_action(gpointer data) {
     }
     break;
   case CW_KEYER_PTT:
-    //
-    // This is a PTT signal from an external keyer (either MIDI or GPIO connected).
-    // In addition to activating PTT, we have to set MIDI_cw_is_active to temporarily
-    // enable CW from piHPSDR even if CW is handled  in the radio.
-    //
-    // This is to support a configuration where a key is attached to (and handled in)
-    // the radio, while a contest logger controls a keyer whose key up/down events
-    // arrive via MIDI/GPIO.
-    //
-    // When KEYER_PTT is removed, clear MIDI_CW_is_active to (re-)allow CW being handled in the
-    // radio. piHPSDR then goes RX unless "Radio PTT" is seen, which indicates that either
-    // a footswitch has been pushed, or that the radio went TX due to operating a Morse key
-    // attached to the radio.
-    // In both cases, piHPSDR stays TX and the radio will induce the TX/RX transition by removing hpsdr_ptt.
-    //
-    // IGNORE ptt_delay since it is assumed that if the signal comes from a keyer, such delays are
-    // taken care of there.
-    //
+    /**
+     * This is a PTT signal from an external keyer (either MIDI or GPIO connected).
+     * In addition to activating PTT, we have to set MIDI_cw_is_active to temporarily
+     * enable CW from piHPSDR even if CW is handled  in the radio.
+     *
+     * This is to support a configuration where a key is attached to (and handled in)
+     * the radio, while a contest logger controls a keyer whose key up/down events
+     * arrive via MIDI/GPIO.
+     *
+     * When KEYER_PTT is removed, clear MIDI_CW_is_active to (re-)allow CW being handled in the
+     * radio. piHPSDR then goes RX unless "Radio PTT" is seen, which indicates that either
+     * a footswitch has been pushed, or that the radio went TX due to operating a Morse key
+     * attached to the radio.
+     * In both cases, piHPSDR stays TX and the radio will induce the TX/RX transition by removing hpsdr_ptt.
+     *
+     * IGNORE ptt_delay since it is assumed that if the signal comes from a keyer, such delays are
+     * taken care of there.
+     */
     if (a->mode == PRESSED) {
-      MIDI_cw_is_active = 1;         // disable "CW handled in radio"
-      cw_key_hit = 1;                // this tells rigctl to abort CAT CW
+      MIDI_cw_is_active = 1;         /* disable "CW handled in radio" */
+      cw_key_hit = 1;                /* this tells rigctl to abort CAT CW */
       if (radio_is_remote) {
         send_mox(cl_sock_tcp, 1);
       } else {
@@ -1791,9 +1822,9 @@ int process_action(gpointer data) {
         radio_set_mox(1);
       }
     } else if (a->mode == RELEASED) {
-      MIDI_cw_is_active = 0;         // enable "CW handled in radio", if it was selected
+      MIDI_cw_is_active = 0;         /* enable "CW handled in radio", if it was selected */
       if (radio_is_remote) {
-        usleep(100000);              // since we delayed the start of the first CW, increase hang time
+        usleep(100000);              /* since we delayed the start of the first CW, increase hang time */
         send_mox(cl_sock_tcp, 0);
       } else {
         schedule_transmit_specific();
@@ -1802,17 +1833,17 @@ int process_action(gpointer data) {
     }
     break;
   case CW_KEYER_SPEED:
-    //
-    // This is a MIDI message from a CW keyer. The MIDI controller
-    // value maps 1:1 to the speed, but we keep it within limits.
-    //
+    /**
+     * This is a MIDI message from a CW keyer. The MIDI controller
+     * value maps 1:1 to the speed, but we keep it within limits.
+     */
     if (a->mode == ABSOLUTE) {
       i = a->val;
       if (i >= 1 && i <= 60) { radio_set_cw_speed(i); }
     }
     break;
   case NO_ACTION:
-    // do nothing
+    /* do nothing */
     break;
   case U100:
      vfo[vfo_get_tx_vfo()].frequency += 50; 
@@ -1844,11 +1875,16 @@ int process_action(gpointer data) {
   return 0;
 }
 
-//
-// Function to convert an action type (described by a string)
-// to an enum ACTIONtype. This is needed e.g. to decode
-// MIDI settings from the props fil
-//
+ /**
+  * @brief 
+  * 
+  * @param str 
+  * @return enum ACTIONtype 
+  * @details 
+  *  Function to convert an action type (described by a string)
+  *  to an enum ACTIONtype. This is needed e.g. to decode
+  *  MIDI settings from the props fil
+  */
 enum ACTIONtype String2ActionType(const char *str) {
   if (!strcmp(str, "Button"))  { return AT_BTN;   }
   if (!strcmp(str, "Slider"))  { return AT_KNB;  }
@@ -1856,12 +1892,17 @@ enum ACTIONtype String2ActionType(const char *str) {
   return AT_NONE;
 }
 
-//
-// Function to convert an action type to a readable
-// string. This is needed e.g. to encode MIDI settings
-// for a props file. This is also used as descriptor
-// in the MIDI menu so it should be human readable.
-//
+ /**
+  * @brief 
+  * 
+  * @param type 
+  * @return char* 
+  * @details
+  * Function to convert an action type to a readable
+  * string. This is needed e.g. to encode MIDI settings
+  * for a props file. This is also used as descriptor
+  * in the MIDI menu so it should be human readable.
+  */
 char *ActionType2String(enum ACTIONtype type) {
   switch (type) {
   case AT_NONE:
@@ -1880,10 +1921,16 @@ char *ActionType2String(enum ACTIONtype type) {
   }
 }
 
-//
-// Function to convert an internal action number to a unique string
-// This is used to specify actions in the props files.
-//
+ /**
+  * @brief 
+  * 
+  * @param id 
+  * @param str 
+  * @param len 
+  * @details
+  *  Function to convert an internal action number to a unique string
+  *  This is used to specify actions in the props files.
+  */
 void Action2String(int id, char *str, size_t len) {
   if (id < 0 || id >= ACTIONS) {
     snprintf(str, len, "NONE");
@@ -1892,10 +1939,15 @@ void Action2String(int id, char *str, size_t len) {
   }
 }
 
-//
-// Function to convert a string to an action number
-// This is used to specify actions in the props files.
-//
+ /**
+  * @brief 
+  * 
+  * @param str 
+  * @return enum ACTION 
+  * @details
+  * Function to convert a string to an action number
+  * This is used to specify actions in the props files.
+  */
 enum ACTION String2Action(const char *str) {
   for (enum ACTION i = 0; i < ACTIONS; i++) {
     if (!strcmp(str, ActionTable[i].button_str)) { return i; }
@@ -1903,12 +1955,16 @@ enum ACTION String2Action(const char *str) {
   return NO_ACTION;
 }
 
-//
-// function to get status for multifunction encoder
-// status = 0: no multifunction encoder in use (no status)
-// status = 1: "active" (normal) state (status in yellow)
-// status = 2: "select" state (status in red)
-//
+ /**
+  * @brief Get the Multifunction Status object  
+  * 
+  * @return int 
+  * @details 
+  * function to get status for multifunction encoder
+  * status = 0: no multifunction encoder in use (no status)
+  * status = 1: "active" (normal) state (status in yellow)
+  * status = 2: "select" state (status in red)
+  */
 int  GetMultifunctionStatus(void) {
   if (multi_first) {
     return 0;
@@ -1916,9 +1972,13 @@ int  GetMultifunctionStatus(void) {
   return multi_select_active ? 2 : 1;
 }
 
-//
-// function to get string for multifunction encoder
-//
+/**
+ * @brief Get the Multifunction String object
+ * 
+ * @param str 
+ * @param len 
+ * @details function to get string for multifunction encoder
+ */
 void GetMultifunctionString(char* str, size_t len) {
   snprintf(str, len, "M=%s", multi_action_table[multi_action].descr);
 }

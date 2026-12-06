@@ -70,11 +70,11 @@ char *step_labels[] = {"1Hz", "10Hz", "25Hz", "50Hz", "100Hz", "250Hz", "500Hz",
                       };
 
 static inline long long ROUND(long long freq, int nsteps, int step) {
-  //
-  // Move frequency f by n steps, adjust to multiple of step size
-  // This should replace *all* divisions by the step size
-  // If nsteps is zero, this is simply rounding.
-  //
+  /*
+   * Move frequency f by n steps, adjust to multiple of step size
+   * This should replace *all* divisions by the step size
+   * If nsteps is zero, this is simply rounding.
+   */
   long  long f;
   f = (freq + step / 2) / step;
   f = f + nsteps;
@@ -127,10 +127,9 @@ void vfo_save_state(void) {
 void vfo_restore_state(void) {
   ASSERT_SERVER();
   for (int i = 0; i < MAX_VFOS; i++) {
-    //
-    // Set defaults, using a simple heuristics to get a
-    // band that actually works on the current hardware.
-    //
+    /* Set defaults, using a simple heuristics to get a
+     * band that actually works on the current hardware.
+     */
     if (radio->frequency_min <  430E6 && radio->frequency_max > 440E6) {
       vfo[i].band            = band430;
       vfo[i].bandstack       = 0;
@@ -175,7 +174,7 @@ void vfo_restore_state(void) {
     GetPropI1("vfo.%d.step", i,             vfo[i].step);
     GetPropI1("vfo.%d.rit_step", i,         vfo[i].rit_step);
     GetPropI1("vfo.%d.xit_step", i,         vfo[i].xit_step);
-    // Sanity check: if !ctun, offset must be zero
+    /* Sanity check: if !ctun, offset must be zero */
     if (!vfo[i].ctun) {
       vfo[i].offset = 0;
     }
@@ -184,24 +183,24 @@ void vfo_restore_state(void) {
 
 static inline void vfo_id_adjust_band(int v) {
   ASSERT_SERVER();
-  //
-  // The purpose of this function is be very quick
-  // if the frequency has moved a little inside the
-  // band, and invoke get_band_from_frequency() only
-  // if the frequency is no longer in the band.
-  // In this case, set the new band and bandstack.
-  // Do not save any bandstack since this is an implicit
-  // band change.
-  //
-  // Allow a small margin (25 kHz) to both sides of the band,
-  // otherwise "leaving" an XVTR band (and thus switching
-  // to the GEN band with zero LO frequency) will lead
-  // to a frequency not supported by the radio. This margin
-  // does not affect the "out of band" detection but it does
-  // affect the OC settings.
-  // As a result, you can "listen" to signals just beyond the band
-  // boundaries without doing a band switching.
-  //
+  /*
+   * The purpose of this function is be very quick
+   * if the frequency has moved a little inside the
+   * band, and invoke get_band_from_frequency() only
+   * if the frequency is no longer in the band.
+   * In this case, set the new band and bandstack.
+   * Do not save any bandstack since this is an implicit
+   * band change.
+   *
+   * Allow a small margin (25 kHz) to both sides of the band,
+   * otherwise "leaving" an XVTR band (and thus switching
+   * to the GEN band with zero LO frequency) will lead
+   * to a frequency not supported by the radio. This margin
+   * does not affect the "out of band" detection but it does
+   * affect the OC settings.
+   * As a result, you can "listen" to signals just beyond the band
+   * boundaries without doing a band switching.
+   */
   long long f;
   int   b = vfo[v].band;
   const BAND *band;
@@ -209,30 +208,30 @@ static inline void vfo_id_adjust_band(int v) {
   band = band_get_band(b);
   f = vfo[v].ctun ? vfo[v].ctun_frequency : vfo[v].frequency;
   if ((f + 25000LL) >= band->frequencyMin && (f - 25000LL) <= band->frequencyMax) {
-    //
-    // This "quick return" will occur in >99 percent of the cases
-    //
+    /*
+     * This "quick return" will occur in >99 percent of the cases
+     */
     return;
   }
-  //
-  // Either we are in bandGen or bandAir, or
-  // the VFO frequency has left the band, so
-  // determine and set new band. This is involved
-  // since one cycles through ALL bands.
-  // bandAir is changed to bandGen if we move away from
-  // one of the six WWV frequencies,
-  // bandGen is changed to another band if (and only if)
-  // we enter the frequency range of the latter.
-  //
-  // NOTE: you loose the LO offset when moving > 25kHz
-  //       out of a transverter band!
-  //
+  /*
+   * Either we are in bandGen or bandAir, or
+   * the VFO frequency has left the band, so
+   * determine and set new band. This is involved
+   * since one cycles through ALL bands.
+   * bandAir is changed to bandGen if we move away from
+   * one of the six WWV frequencies,
+   * bandGen is changed to another band if (and only if)
+   * we enter the frequency range of the latter.
+   *
+   * NOTE: you loose the LO offset when moving > 25kHz
+   *       out of a transverter band!
+   */
   int new_band = get_band_from_frequency(f);
   if (new_band == bandGen) {
-    //
-    // Frequencies outside the range of the radio capabilities result
-    // in bandGen
-    //
+    /*
+     * Frequencies outside the range of the radio capabilities result
+     * in bandGen
+     */
     if ((f < radio->frequency_min) || (f > radio->frequency_max)) {
     vfo[v].frequency = (radio->frequency_min + radio->frequency_max) / 2;
     vfo[v].ctun_frequency = vfo[v].frequency;
@@ -250,13 +249,13 @@ static inline void vfo_id_adjust_band(int v) {
 
 void vfo_xvtr_changed(void) {
   ASSERT_SERVER();
-  //
-  // It may happen that the XVTR band is messed up in the sense
-  // that the resulting radio frequency exceeds the limits.
-  // In this case, change the VFO frequencies to get into
-  // the allowed range, which is from LO + radio_min_frequency
-  // to LO + radio_max_frequency
-  //
+  /*
+   * It may happen that the XVTR band is messed up in the sense
+   * that the resulting radio frequency exceeds the limits.
+   * In this case, change the VFO frequencies to get into
+   * the allowed range, which is from LO + radio_min_frequency
+   * to LO + radio_max_frequency
+   */
   if (vfo[0].band >= BANDS) {
     const BAND *band = band_get_band(vfo[0].band);
     vfo[0].lo = band->frequencyLO + band->errorLO;
@@ -281,8 +280,8 @@ void vfo_xvtr_changed(void) {
       }
     }
   }
-  schedule_general();        // for disablePA
-  schedule_high_priority();  // for Frequencies
+  schedule_general();        /* for disablePA */
+  schedule_high_priority();  /* for Frequencies */
   g_idle_add(ext_vfo_update, NULL);
 }
 
@@ -295,12 +294,12 @@ void vfo_id_band_changed(int id, int b) {
   BANDSTACK *bandstack;
   int   oldmode = vfo[id].mode;
   int   oldband = vfo[id].band;
-  //
-  // If the band is not equal to the current band, look at the frequency of the
-  // new bandstack entry.
-  // Return quickly if the frequency is not compatible with the radio.
-  // Note the LO frequency of the *new* band must be subtracted here
-  //
+  /*
+   * If the band is not equal to the current band, look at the frequency of the
+   * new bandstack entry.
+   * Return quickly if the frequency is not compatible with the radio.
+   * Note the LO frequency of the *new* band must be subtracted here
+   */
   if (b != vfo[id].band) {
     band = band_get_band(b);
     bandstack = bandstack_get_bandstack(b);
@@ -314,7 +313,7 @@ void vfo_id_band_changed(int id, int b) {
     vfo_save_bandstack();
   }
   if (b == vfo[id].band) {
-    // same band selected - step to the next band stack
+    /* same band selected - step to the next band stack */
     bandstack = bandstack_get_bandstack(b);
     vfo[id].bandstack++;
     if (vfo[id].bandstack >= bandstack->entries) {
@@ -322,7 +321,7 @@ void vfo_id_band_changed(int id, int b) {
     }
     if (id == 0) { bandstack->current_entry = vfo[id].bandstack; }
   } else {
-    // new band - get band stack entry
+    /* new band - get band stack entry */
     bandstack = bandstack_get_bandstack(b);
     vfo[id].bandstack = bandstack->current_entry;
   }
@@ -336,11 +335,11 @@ void vfo_id_band_changed(int id, int b) {
   vfo[id].lo = band->frequencyLO + band->errorLO;
   vfo[id].filter = entry->filter;
   vfo[id].deviation = entry->deviation;
-  //
-  // Paranoia:
-  // There should be no out-of-band frequencies in the
-  // bandstack. But better check twice.
-  //
+  /*
+   * Paranoia:
+   * There should be no out-of-band frequencies in the
+   * bandstack. But better check twice.
+   */
   vfo_id_adjust_band(id);
   if (transmitter != NULL) {
     transmitter->ctcss_enabled = entry->ctcss_enabled;
@@ -353,10 +352,10 @@ void vfo_id_band_changed(int id, int b) {
   if (oldband != vfo[id].band) {
     radio_apply_band_settings(1, id);
   }
-  //
-  // In the case of CTUN, the offset is re-calculated
-  // during vfo_vfos_changed ==> rx_vfo_changed ==> rx_frequency_changed
-  //
+  /*
+   * In the case of CTUN, the offset is re-calculated
+   * during vfo_vfos_changed ==> rx_vfo_changed ==> rx_frequency_changed
+   */
   vfo_vfos_changed();
 }
 
@@ -370,8 +369,9 @@ void vfo_id_bandstack_changed(int id, int b) {
   BANDSTACK *bandstack = bandstack_get_bandstack(vfo[id].band);
   int oldstack = bandstack->current_entry;
   if (id == 0) {
-    // do this immediately so the bandstack menu can show the new
-    // data also if the radio is remote
+    /* do this immediately so the bandstack menu can show the new
+     * data also if the radio is remote
+     */
     vfo_save_bandstack();
     bandstack->current_entry = b;
   }
@@ -418,12 +418,12 @@ void vfo_id_mode_changed(int id, int m) {
   if (transmitter != NULL) {
     tx_set_mode(transmitter, vfo_get_tx_mode());
   }
-  //
-  // changing modes may change BFO frequency
-  // and SDR need to be informed about "CW or not CW"
-  //
-  schedule_high_priority();       // update frequencies
-  schedule_transmit_specific();   // update "CW" flag
+  /*
+   * changing modes may change BFO frequency
+   * and SDR need to be informed about "CW or not CW"
+   */
+  schedule_high_priority();       /* update frequencies */
+  schedule_transmit_specific();   /* update "CW" flag */
   g_idle_add(ext_vfo_update, NULL);
 }
 
@@ -472,17 +472,17 @@ void vfo_id_filter_changed(int id, int f) {
     send_filter_sel(cl_sock_tcp, id, f);
     return;
   }
-  // store changed filter in the mode settings
+  /* store changed filter in the mode settings */
   if (id == 0) {
     int mode = vfo[id].mode;
     RXTXprofile[mode].rx.filter = f;
     profiles_copy_rxtxprofile(mode);
   }
-  //
-  // If f is either Var1 or Var2, then the changed filter edges
-  // should also apply to the other receiver, if it is running.
-  // Otherwise the filter and rx settings do not coincide.
-  //
+  /*
+   * If f is either Var1 or Var2, then the changed filter edges
+   * should also apply to the other receiver, if it is running.
+   * Otherwise the filter and rx settings do not coincide.
+   */
   if (f == filterVar1 || f == filterVar2 ) {
     for (int i = 0; i < receivers; i++) {
       rx_filter_changed(receiver[i]);
@@ -497,10 +497,10 @@ void vfo_id_filter_changed(int id, int f) {
 
 void vfo_vfos_changed(void) {
   ASSERT_SERVER();
-  //
-  // Use this when there are large changes in the VFOs.
-  // Apply the new data
-  //
+  /*
+   * Use this when there are large changes in the VFOs.
+   * Apply the new data
+   */
   rx_vfo_changed(receiver[0]);
   radio_tx_vfo_changed();
   radio_apply_band_settings(1, 0);
@@ -508,10 +508,10 @@ void vfo_vfos_changed(void) {
     rx_vfo_changed(receiver[1]);
     radio_apply_band_settings(1, 1);
   }
-  //
-  // radio_set_alex_antennas already scheduled a HighPrio and General packet,
-  // but if the mode changed to/from CW, we also need a DUCspecific packet
-  //
+  /*
+   * radio_set_alex_antennas already scheduled a HighPrio and General packet,
+   * but if the mode changed to/from CW, we also need a DUCspecific packet
+   */
   schedule_transmit_specific();
   g_idle_add(ext_vfo_update, NULL);
 }
@@ -559,43 +559,43 @@ void vfo_a_swap_b(void) {
   vfo_vfos_changed();
 }
 
-//
-// here we collect various functions to
-// get/set the VFO step size
-//
+/*
+ * here we collect various functions to
+ * get/set the VFO step size
+ */
 
 int vfo_get_step_from_index(int index) {
-  //
-  // This function is used for some
-  // extended CAT commands
-  //
+  /*
+   * This function is used for some
+   * extended CAT commands
+   */
   if (index < 0) { index = 0; }
   if (index >= STEPS) { index = STEPS - 1; }
   return steps[index];
 }
 
 int vfo_id_get_stepindex(int id) {
-  //
-  // return index of current step size in steps[] array
-  //
+  /*
+   * return index of current step size in steps[] array
+   */
   int i;
   int step = vfo[id].step;
   for (i = 0; i < STEPS; i++) {
     if (steps[i] == step) { break; }
   }
-  //
-  // If step size is not found (this should not happen)
-  // report some "convenient" index at the small end
-  // (here: index 4 corresponding to 100 Hz)
-  //
+  /*
+   * If step size is not found (this should not happen)
+   * report some "convenient" index at the small end
+   * (here: index 4 corresponding to 100 Hz)
+   */
   if (i >= STEPS) { i = 4; }
   return i;
 }
 
 void vfo_id_set_step_from_index(int id, int index) {
-  //
-  // Set VFO step size to steps[index], with range checking
-  //
+  /*
+   * Set VFO step size to steps[index], with range checking
+   */
   if (index < 0) { index = 0; }
   if (index >= STEPS) { index = STEPS - 1; }
   int step = steps[index];
@@ -628,8 +628,9 @@ void vfo_id_step(int id, int st) {
   if (!locked) {
     long long delta;
     if (vfo[id].ctun) {
-      // CTUN offset is limited by half the sample rate
-      // if "id" does not refer to a running RX, take the active receiver
+      /* CTUN offset is limited by half the sample rate
+       * if "id" does not refer to a running RX, take the active receiver
+       */
       const RECEIVER *myrx;
       if (id < receivers) {
         myrx = receiver[id];
@@ -661,7 +662,7 @@ void vfo_id_step(int id, int st) {
     case SAT_NONE:
       break;
     case SAT_MODE:
-      // A and B increment and decrement together
+      /* A and B increment and decrement together */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency += delta;
       } else {
@@ -673,7 +674,7 @@ void vfo_id_step(int id, int st) {
       }
       break;
     case RSAT_MODE:
-      // A increments and B decrements or A decrments and B increments
+      /* A increments and B decrements or A decrements and B increments */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency -= delta;
       } else {
@@ -738,20 +739,20 @@ void vfo_id_set_rit_step(int id, int step) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
-//
-// vfo_id_move is exclusively used
-// to update the radio while dragging with the
-// pointer device in the panadapter area. Therefore,
-// the behaviour is different whether we use CTUN or not.
-//
-// In "normal" (non-CTUN) mode, we "drag the spectrum". This
-// means, when dragging to the right the spectrum moves towards
-// higher frequencies  this means the RX frequence is *decreased*.
-//
-// In "CTUN" mode, the spectrum is nailed to the display and we
-// move the CTUN frequency. So dragging to the right
-// *increases* the RX frequency.
-//
+/*
+ * vfo_id_move is exclusively used
+ * to update the radio while dragging with the
+ * pointer device in the panadapter area. Therefore,
+ * the behaviour is different whether we use CTUN or not.
+ *
+ * In "normal" (non-CTUN) mode, we "drag the spectrum". This
+ * means, when dragging to the right the spectrum moves towards
+ * higher frequencies  this means the RX frequence is *decreased*.
+ *
+ * In "CTUN" mode, the spectrum is nailed to the display and we
+ * move the CTUN frequency. So dragging to the right
+ * *increases* the RX frequency.
+ */
 void vfo_id_move(int id, long long hz, int round) {
   if (!locked) {
     long long delta;
@@ -760,7 +761,7 @@ void vfo_id_move(int id, long long hz, int round) {
       return;
     }
     if (vfo[id].ctun) {
-      // don't let ctun go beyond end of passband
+      /* don't let ctun go beyond end of passband */
       const RECEIVER *myrx;
       if (id < receivers) {
         myrx = receiver[id];
@@ -779,7 +780,7 @@ void vfo_id_move(int id, long long hz, int round) {
         return;
       }
       delta = vfo[id].ctun_frequency;
-      // *Add* the shift (hz) to the ctun frequency
+      /* *Add* the shift (hz) to the ctun frequency */
       vfo[id].ctun_frequency = vfo[id].ctun_frequency + hz;
       if (round && (vfo[id].mode != modeCWL && vfo[id].mode != modeCWU)) {
         vfo[id].ctun_frequency = ROUND(vfo[id].ctun_frequency, 0, vfo[id].step);
@@ -787,7 +788,7 @@ void vfo_id_move(int id, long long hz, int round) {
       delta = vfo[id].ctun_frequency - delta;
     } else {
       delta = vfo[id].frequency;
-      // *Subtract* the shift (hz) from the VFO frequency
+      /* *Subtract* the shift (hz) from the VFO frequency */
       vfo[id].frequency = vfo[id].frequency - hz;
       if (round) {
         vfo[id].frequency = ROUND(vfo[id].frequency, 0, vfo[id].step);
@@ -800,7 +801,7 @@ void vfo_id_move(int id, long long hz, int round) {
     case SAT_NONE:
       break;
     case SAT_MODE:
-      // A and B increment and decrement together
+      /* A and B increment and decrement together */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency += delta;
       } else {
@@ -812,7 +813,7 @@ void vfo_id_move(int id, long long hz, int round) {
       }
       break;
     case RSAT_MODE:
-      // A increments and B decrements or A decrments and B increments
+      /* A increments and B decrements or A decrements and B increments */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency -= delta;
       } else {
@@ -856,7 +857,7 @@ void vfo_id_move_to(int id, long long f, int round) {
     case SAT_NONE:
       break;
     case SAT_MODE:
-      // A and B increment and decrement together
+      /* A and B increment and decrement together */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency += delta;
       } else {
@@ -868,7 +869,7 @@ void vfo_id_move_to(int id, long long f, int round) {
       }
       break;
     case RSAT_MODE:
-      // A increments and B decrements or A decrements and B increments
+      /* A increments and B decrements or A decrements and B increments */
       if (vfo[sid].ctun) {
         vfo[sid].ctun_frequency -= delta;
       } else {
@@ -887,7 +888,7 @@ void vfo_id_move_to(int id, long long f, int round) {
   }
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean vfo_scroll_event_cb (GtkWidget *widget, GdkEventScroll *event, gpointer data) {
   return rx_scroll_event(widget, event, data, 2);
 }
@@ -899,10 +900,12 @@ static gboolean vfo_configure_event_cb (GtkWidget *widget, GdkEventConfigure *ev
   vfo_surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24,
     gtk_widget_get_allocated_width (widget),
     gtk_widget_get_allocated_height (widget));
-  //vfo_surface = gdk_window_create_similar_surface (gtk_widget_get_window (widget),
-  //              CAIRO_CONTENT_COLOR,
-  //              gtk_widget_get_allocated_width (widget),
-  //              gtk_widget_get_allocated_height (widget));
+  /*
+   * vfo_surface = gdk_window_create_similar_surface (gtk_widget_get_window (widget),
+   *              CAIRO_CONTENT_COLOR,
+   *              gtk_widget_get_allocated_width (widget),
+   *              gtk_widget_get_allocated_height (widget));
+   */
   /* Initialise the surface to black */
   cairo_t *cr;
   cr = cairo_create (vfo_surface);
@@ -921,28 +924,28 @@ static gboolean vfo_draw_cb (GtkWidget *widget,
   return FALSE;
 }
 
-//
-// This function re-draws the VFO bar.
-// Lot of elements are programmed, whose size and position
-// is determined by the current vfo layout
-// Elements whose x-coordinate is zero are not drawn
-//
+/*
+ * This function re-draws the VFO bar.
+ * Lot of elements are programmed, whose size and position
+ * is determined by the current vfo layout
+ * Elements whose x-coordinate is zero are not drawn
+ */
 void vfo_update(void) {
   char wid[6];
   cairo_text_extents_t extents;
   if (!vfo_surface) { return; }
   int id = active_receiver->id;
   int m = vfo[id].mode;
-  //
-  // Determine the width of the band filter of the active receiver
-  // and convert this to a 3-letter string
-  //
+  /*
+   * Determine the width of the band filter of the active receiver
+   * and convert this to a 3-letter string
+   */
   int rxhigh = active_receiver->filter_high;
   int rxlow = active_receiver->filter_low;
   int w = rxhigh - rxlow;
-  //
-  // CW: renormalise the filter edges to zero
-  //
+  /*
+   * CW: renormalise the filter edges to zero
+   */
   if (m == modeCWL) {
     rxhigh += cw_keyer_sidetone_frequency;
     rxlow  += cw_keyer_sidetone_frequency;
@@ -953,14 +956,14 @@ void vfo_update(void) {
   if (w < 0) {
     snprintf(wid, sizeof(wid), "---");
   } else if (w < 995) {
-    w = 10 * ((w + 5) / 10); // between 0 and 990
+    w = 10 * ((w + 5) / 10); /* between 0 and 990 */
     snprintf(wid, sizeof(wid), "%3d", w);
   } else if (w < 9950) {
-    w = 100 * ((w + 50) / 100); // between 1000 and 9900
-    // print "2.7k" for a width of 2700
+    w = 100 * ((w + 50) / 100); /* between 1000 and 9900 */
+    /* print "2.7k" for a width of 2700 */
     snprintf(wid, sizeof(wid), "%d.%dk", w / 1000, (w % 1000) / 100);
   } else if (w < 99999) {
-    // print "11k" for a width of 11000
+    /* print "11k" for a width of 11000 */
     w = (w + 500) / 1000;
     snprintf(wid, sizeof(wid), "%2dk", w);
   } else {
@@ -969,9 +972,9 @@ void vfo_update(void) {
   int f = vfo[id].filter;
   int txvfo = vfo_get_tx_vfo();
   const VFO_BAR_LAYOUT *vfl = current_vfo_layout;
-  //
-  // Filter used in active receiver
-  //
+  /*
+   * Filter used in active receiver
+   */
   FILTER* band_filters = filters[m];
   const FILTER* band_filter = &band_filters[f];
   char temp_text[32];
@@ -980,18 +983,22 @@ void vfo_update(void) {
   cairo_set_source_rgba(cr, COLOUR_VFO_BACKGND);
   cairo_paint (cr);
   cairo_select_font_face(cr, DISPLAY_FONT_FACE, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-  // -----------------------------------------------------------
-  //
-  // Draw a picture showing the actual and default filter edges
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw a picture showing the actual and default filter edges
+  **
+  ** -----------------------------------------------------------
+  */
   if (m != modeFMN && vfl->filter_x != 0) {
     double range;
     double s, x1, x2;
     int def_low = band_filter->low;
     int def_high = band_filter->high;
-    // switch high/low for lower-sideband-modes such
-    // that the graphic display refers to audio frequencies.
+    /*
+     * switch high/low for lower-sideband-modes such
+     * that the graphic display refers to audio frequencies.
+     */
     if (m == modeLSB || m == modeDIGL || m == modeCWL) {
       int swap;
       swap     = def_low;
@@ -1001,7 +1008,7 @@ void vfo_update(void) {
       rxlow    = rxhigh;
       rxhigh   = swap;
     }
-    // default range is 50 pix wide in a 100 pix window
+    /* default range is 50 pix wide in a 100 pix window */
     cairo_set_line_width(cr, 3.0);
     cairo_set_source_rgba(cr, COLOUR_OK);
     cairo_move_to(cr, vfl->filter_x + 20, vfl->filter_y);
@@ -1011,7 +1018,7 @@ void vfo_update(void) {
     cairo_stroke(cr);
     range = (double) (def_high - def_low);
     s = 50.0 / range;
-    // convert actual filter size to the "default" scale
+    /* convert actual filter size to the "default" scale */
     x1 = vfl->filter_x + 25 + s * (double)(rxlow - def_low);
     x2 = vfl->filter_x + 25 + s * (double)(rxhigh - def_low);
     cairo_set_source_rgba(cr, COLOUR_ALARM);
@@ -1021,12 +1028,14 @@ void vfo_update(void) {
     cairo_line_to(cr, x2 + 5, vfl->filter_y - 15);
     cairo_stroke(cr);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw a string specifying the mode, the filter width
-  // For CW; add CW speed and side tone frequency
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw a string specifying the mode, the filter width
+  ** For CW; add CW speed and side tone frequency
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->mode_x != 0) {
     switch (vfo[id].mode) {
     case modeFMN: {
@@ -1061,36 +1070,37 @@ void vfo_update(void) {
     cairo_move_to(cr, vfl->mode_x, vfl->mode_y);
     cairo_show_text(cr, temp_text);
   }
-  // In what follows, we want to display the VFO frequency
-  // on which we currently transmit a signal with red colour.
-  // If it is out-of-band, we display "Out of band" in red.
-  // Frequencies we are not transmitting on are displayed in green
-  // (dimmed if the freq. does not belong to the active receiver).
-  // Frequencies of VFO A and B
+  /* In what follows, we want to display the VFO frequency
+  ** on which we currently transmit a signal with red colour.
+  ** If it is out-of-band, we display "Out of band" in red.
+  ** Frequencies we are not transmitting on are displayed in green
+  ** (dimmed if the freq. does not belong to the active receiver).
+  ** Frequencies of VFO A and B
+   */
   long long af = vfo[0].ctun ? vfo[0].ctun_frequency : vfo[0].frequency;
   long long bf = vfo[1].ctun ? vfo[1].ctun_frequency : vfo[1].frequency;
 #if 0
-  //
-  // DL1YCF:
-  // There is no consensus whether the "VFO display frequency" should move if
-  // RIT/XIT values are changed. My Kenwood TS590 does so, but some popular
-  // other SDR software does not (which in my personal view is a bug, not a feature).
-  //
-  // The strongest argument to prefer the "TS590" behaviour is that during TX,
-  // the frequency actually used for transmit should be displayed.
-  // Then, to preserve symmetry, during RX the effective RX frequency
-  // is also displayed.
-  //
-  // Adjust VFO_A frequency for RIT/XIT
-  //
+  /*
+  ** DL1YCF:
+  ** There is no consensus whether the "VFO display frequency" should move if
+  ** RIT/XIT values are changed. My Kenwood TS590 does so, but some popular
+  ** other SDR software does not (which in my personal view is a bug, not a feature).
+  **
+  ** The strongest argument to prefer the "TS590" behaviour is that during TX,
+  ** the frequency actually used for transmit should be displayed.
+  ** Then, to preserve symmetry, during RX the effective RX frequency
+  ** is also displayed.
+  **
+  ** Adjust VFO_A frequency for RIT/XIT
+   */
   if (radio_is_transmitting() && txvfo == 0) {
     if (vfo[0].xit_enabled) { af += vfo[0].xit; }
   } else {
     if (vfo[0].rit_enabled) { af += vfo[0].rit; }
   }
-  //
-  // Adjust VFO_B frequency for RIT/XIT
-  //
+  /*
+   * Adjust VFO_B frequency for RIT/XIT
+   */
   if (radio_is_transmitting() && txvfo == 1) {
     if (vfo[1].xit_enabled) { af += vfo[1].xit; }
   } else {
@@ -1098,15 +1108,17 @@ void vfo_update(void) {
   }
 #endif
   int oob = 0;
-  int f_m; // MHz part
-  int f_k; // kHz part
-  int f_h; // Hz  part
+  int f_m; /* MHz part */
+  int f_k; /* kHz part */
+  int f_h; /* Hz  part */
   if (transmitter != NULL) { oob = transmitter->out_of_band; }
-  // -----------------------------------------------------------
-  //
-  // Draw VFO A Dial.
-  //
-  // -----------------------------------------------------------
+   /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw VFO A Dial.
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->vfo_a_l >= 0) {
     cairo_move_to(cr, vfl->vfo_a_l, vfl->vfo_a_y);
     if (txvfo == 0 && (radio_is_transmitting() || oob)) {
@@ -1130,9 +1142,9 @@ void vfo_update(void) {
       snprintf(temp_text, sizeof(temp_text), "%s", vfo[0].entered_frequency);
       cairo_show_text(cr, temp_text);
     } else {
-      //
-      // Draw the "Hz" with three figures at the end of the dial,
-      //
+      /*
+       * Draw the "Hz" with three figures at the end of the dial,
+       */
       int pos = vfl->vfo_a_r;
       cairo_set_font_size(cr, vfl->size2);
       snprintf(temp_text, sizeof(temp_text), "%03d", f_h);
@@ -1140,9 +1152,9 @@ void vfo_update(void) {
       pos -= (extents.width + 6);
       cairo_move_to(cr, pos, vfl->vfo_a_y);
       cairo_show_text(cr, temp_text);
-      //
-      // Draw the kHz before that
-      //
+      /*
+       * Draw the kHz before that
+       */
       cairo_set_font_size(cr, vfl->size3);
       snprintf(temp_text, sizeof(temp_text), "%0d.%03d", f_m, f_k);
       cairo_text_extents(cr, temp_text, &extents);
@@ -1151,11 +1163,13 @@ void vfo_update(void) {
       cairo_show_text(cr, temp_text);
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw VFO B Dial.
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw VFO B Dial.
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->vfo_b_l >= 0) {
     cairo_move_to(cr, vfl->vfo_b_l, vfl->vfo_b_y);
     if (txvfo == 1 && (radio_is_transmitting() || oob)) {
@@ -1179,9 +1193,9 @@ void vfo_update(void) {
       snprintf(temp_text, sizeof(temp_text), "%s", vfo[1].entered_frequency);
       cairo_show_text(cr, temp_text);
     } else {
-      //
-      // Draw the "Hz" with three figures at the end of the dial,
-      //
+      /*
+       * Draw the "Hz" with three figures at the end of the dial,
+       */
       int pos = vfl->vfo_b_r;
       cairo_set_font_size(cr, vfl->size2);
       snprintf(temp_text, sizeof(temp_text), "%03d", f_h);
@@ -1189,9 +1203,9 @@ void vfo_update(void) {
       pos -= (extents.width + 6);
       cairo_move_to(cr, pos, vfl->vfo_b_y);
       cairo_show_text(cr, temp_text);
-      //
-      // Draw the kHz before that
-      //
+      /*
+       * Draw the kHz before that
+       */
       cairo_set_font_size(cr, vfl->size3);
       snprintf(temp_text, sizeof(temp_text), "%0d.%03d", f_m, f_k);
       cairo_text_extents(cr, temp_text, &extents);
@@ -1200,15 +1214,17 @@ void vfo_update(void) {
       cairo_show_text(cr, temp_text);
     }
   }
-  //
-  // Everything that follows uses font size 1
-  //
+  /*
+   * Everything that follows uses font size 1
+   */
   cairo_set_font_size(cr, vfl->size1);
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating Zoom status
-  //
-  // -----------------------------------------------------------
+ /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating Zoom status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->zoom_x != 0) {
     cairo_move_to(cr, vfl->zoom_x, vfl->zoom_y);
     if (active_receiver->zoom > 1) {
@@ -1219,11 +1235,13 @@ void vfo_update(void) {
     snprintf(temp_text, sizeof(temp_text), "Zoom %d", active_receiver->zoom);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating PS status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating PS status
+  **
+  ** -----------------------------------------------------------
+  */
   if ((protocol == ORIGINAL_PROTOCOL || protocol == NEW_PROTOCOL) && transmitter != NULL && vfl->ps_x != 0) {
     cairo_move_to(cr, vfl->ps_x, vfl->ps_y);
     if (transmitter->puresignal) {
@@ -1233,11 +1251,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "PS");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating RIT offset
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating RIT offset
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->rit_x != 0) {
     if (vfo[id].rit_enabled == 0) {
       cairo_set_source_rgba(cr, COLOUR_SHADE);
@@ -1253,11 +1273,13 @@ void vfo_update(void) {
     cairo_move_to(cr, vfl->rit_x, vfl->rit_y);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating XIT offset
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating XIT offset
+  **
+  ** -----------------------------------------------------------
+  */
   if (transmitter != NULL && vfl->xit_x != 0) {
     if (vfo[txvfo].xit_enabled == 0) {
       cairo_set_source_rgba(cr, COLOUR_SHADE);
@@ -1273,11 +1295,13 @@ void vfo_update(void) {
     cairo_move_to(cr, vfl->xit_x, vfl->xit_y);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating NB status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating NB status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->nb_x != 0) {
     cairo_move_to(cr, vfl->nb_x, vfl->nb_y);
     switch (active_receiver->nb) {
@@ -1295,11 +1319,13 @@ void vfo_update(void) {
       break;
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating NR status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating NR status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->nr_x != 0) {
     cairo_move_to(cr, vfl->nr_x, vfl->nr_y);
     switch (active_receiver->nr) {
@@ -1325,11 +1351,13 @@ void vfo_update(void) {
       break;
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating ANF status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating ANF status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->anf_x != 0) {
     cairo_move_to(cr, vfl->anf_x, vfl->anf_y);
     if (active_receiver->anf) {
@@ -1339,11 +1367,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "ANF");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating SNB status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating SNB status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->snb_x != 0) {
     cairo_move_to(cr, vfl->snb_x, vfl->snb_y);
     if (active_receiver->snb) {
@@ -1353,11 +1383,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "SNB");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating DEXP status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating DEXP status
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->dexp_x != 0 && transmitter != NULL) {
     cairo_move_to(cr, vfl->dexp_x, vfl->dexp_y);
     if (transmitter->dexp) {
@@ -1367,11 +1399,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "DExp");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating AGC status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating AGC status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->agc_x != 0) {
     cairo_move_to(cr, vfl->agc_x, vfl->agc_y);
     switch (active_receiver->agc) {
@@ -1405,11 +1439,13 @@ void vfo_update(void) {
       break;
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating compressor status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating compressor status
+  **
+  ** -----------------------------------------------------------
+   */
   if (transmitter != NULL && vfl->cmpr_x != 0) {
     cairo_move_to(cr, vfl->cmpr_x, vfl->cmpr_y);
     if (transmitter->cfc && transmitter->compressor) {
@@ -1430,11 +1466,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating equaliser status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating equaliser status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->eq_x != 0) {
     cairo_move_to(cr, vfl->eq_x, vfl->eq_y);
     if (radio_is_transmitting() && transmitter->eq_enable) {
@@ -1448,11 +1486,13 @@ void vfo_update(void) {
       cairo_show_text(cr, "EQ");
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating DIVERSITY status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating DIVERSITY status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->div_x != 0) {
     cairo_move_to(cr, vfl->div_x, vfl->div_y);
     if (diversity_enabled) {
@@ -1462,11 +1502,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "DIV");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating VFO step size
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating VFO step size
+  **
+  ** -----------------------------------------------------------
+  */
   if (vfl->step_x != 0) {
     int s;
     for (s = 0; s < STEPS; s++) {
@@ -1478,11 +1520,13 @@ void vfo_update(void) {
     cairo_set_source_rgba(cr, COLOUR_ATTN);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating CTUN status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating CTUN status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->ctun_x != 0) {
     cairo_move_to(cr, vfl->ctun_x, vfl->ctun_y);
     if (vfo[id].ctun) {
@@ -1492,11 +1536,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "CTUN");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating CAT status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating CAT status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->cat_x != 0) {
     cairo_move_to(cr, vfl->cat_x, vfl->cat_y);
     if (cat_control > 0) {
@@ -1506,11 +1552,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "CAT");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating VOX status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating VOX status
+  **
+  ** -----------------------------------------------------------
+   */
   if (transmitter != NULL && vfl->vox_x != 0) {
     cairo_move_to(cr, vfl->vox_x, vfl->vox_y);
     if (vox_enabled) {
@@ -1520,11 +1568,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "VOX");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating LOCK status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating LOCK status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->lock_x != 0) {
     cairo_move_to(cr, vfl->lock_x, vfl->lock_y);
     if (locked) {
@@ -1534,11 +1584,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "Locked");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating SPLIT status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating SPLIT status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->split_x != 0) {
     cairo_move_to(cr, vfl->split_x, vfl->split_y);
     if (split) {
@@ -1548,11 +1600,13 @@ void vfo_update(void) {
     }
     cairo_show_text(cr, "Split");
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating SAT status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating SAT status
+  **
+  ** -----------------------------------------------------------
+   */
   if (vfl->sat_x != 0) {
     cairo_move_to(cr, vfl->sat_x, vfl->sat_y);
     if (sat_mode != SAT_NONE) {
@@ -1566,11 +1620,13 @@ void vfo_update(void) {
       cairo_show_text(cr, "RSat");
     }
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating SAT status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating SAT status
+  **
+  ** -----------------------------------------------------------
+  */
   if (transmitter != NULL && vfl->dup_x != 0) {
     if (duplex) {
       cairo_set_source_rgba(cr, COLOUR_ALARM);
@@ -1581,11 +1637,13 @@ void vfo_update(void) {
     cairo_move_to(cr, vfl->dup_x, vfl->dup_y);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Draw string indicating multifunction encoder status
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Draw string indicating multifunction encoder status
+  **
+  ** -----------------------------------------------------------
+  */
   int multi = GetMultifunctionStatus();
   if (vfl->multifn_x != 0 && multi != 0) {
     if (multi == 1) {
@@ -1597,11 +1655,13 @@ void vfo_update(void) {
     cairo_move_to(cr, vfl->multifn_x, vfl->multifn_y);
     cairo_show_text(cr, temp_text);
   }
-  // -----------------------------------------------------------
-  //
-  // Client-Server: draw latency indicator
-  //
-  // -----------------------------------------------------------
+  /*
+  ** -----------------------------------------------------------
+  **
+  ** Client-Server: draw latency indicator
+  **
+  ** -----------------------------------------------------------
+  */
   if (radio_is_remote && vfl->lat_x != 0) {
     int lat = remote_latency_ms;
     if (lat < 50)  {
@@ -1621,15 +1681,15 @@ void vfo_update(void) {
   gtk_widget_queue_draw (vfo_panel);
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean vfo_press_event_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   switch (event->button) {
   case GDK_BUTTON_PRIMARY:
-    //
-    // click on VFO-A dial: open band menu for VFO-A
-    // click on VFO-B dial: open band menu for VFO-B
-    // click between VFO-A and VFO-B: open mode menu for VFO-A
-    //
+    /*
+     * click on VFO-A dial: open band menu for VFO-A
+     * click on VFO-B dial: open band menu for VFO-B
+     * click between VFO-A and VFO-B: open mode menu for VFO-A
+     */
     if (event->x <= current_vfo_layout->vfo_a_r) {
       g_idle_add(ext_start_band_menu, GINT_TO_POINTER(VFO_A));
     } else if (event->x >= current_vfo_layout->vfo_b_l) {
@@ -1639,11 +1699,11 @@ static gboolean vfo_press_event_cb (GtkWidget *widget, GdkEventButton *event, gp
     }
     break;
   case GDK_BUTTON_SECONDARY:
-    //
-    // click on VFO-A dial: open filter menu for VFO-A
-    // click on VFO-B dial: open filter menu for VFO-B
-    // click between VFO-A and VFO-B: open filter menu for VFO-B
-    //
+    /*
+     * click on VFO-A dial: open filter menu for VFO-A
+     * click on VFO-B dial: open filter menu for VFO-B
+     * click between VFO-A and VFO-B: open filter menu for VFO-B
+     */
     if (event->x <= current_vfo_layout->vfo_a_r) {
       g_idle_add(ext_start_filter_menu, GINT_TO_POINTER(VFO_A));
     } else if (event->x >= current_vfo_layout->vfo_b_l) {
@@ -1665,20 +1725,20 @@ GtkWidget* vfo_init(int width, int height) {
   g_signal_connect (vfo_panel, "draw", G_CALLBACK (vfo_draw_cb), NULL);
   /* Event signals */
   g_signal_connect (vfo_panel, "button-press-event", G_CALLBACK (vfo_press_event_cb), NULL);
-  //
-  // Note the scroll event is generated from  to both RX1/RX2 AND the vfo panel and will scroll the active receiver only
-  //
+  /*
+   * Note the scroll event is generated from  to both RX1/RX2 AND the vfo panel and will scroll the active receiver only
+   */
   g_signal_connect(vfo_panel, "scroll_event", G_CALLBACK(vfo_scroll_event_cb), NULL);
   gtk_widget_set_events (vfo_panel, gtk_widget_get_events (vfo_panel) | GDK_BUTTON_PRESS_MASK | GDK_SCROLL_MASK);
   return vfo_panel;
 }
 
-//
-// Some utility functions to get characteristics of the current
-// transmitter. These functions can be used even if there is no
-// transmitter
-//
-
+/*
+ * Some utility functions to get characteristics of the current
+ * transmitter. These functions can be used even if there is no
+ * transmitter
+ *
+ */
 int vfo_get_tx_vfo(void) {
   int txvfo = active_receiver->id;
   if (split) { txvfo = 1 - txvfo; }
@@ -1788,48 +1848,48 @@ void vfo_id_rit_incr(int id, int incr) {
   vfo_id_rit_value(id, value);
 }
 
-//
-// Interface to set the frequency, including
-// "long jumps", for which we may have to
-// change the band. This is solely used for
-//
-// - FREQ MENU
-// - MIDI or GPIO NumPad
-// - CAT "set frequency" command
-//
+/*
+ * Interface to set the frequency, including
+ * "long jumps", for which we may have to
+ * change the band. This is solely used for
+ *
+ * - FREQ MENU
+ * - MIDI or GPIO NumPad
+ * - CAT "set frequency" command
+ */
 void vfo_id_set_frequency(int v, long long f) {
   if (radio_is_remote) {
     send_vfo_frequency(cl_sock_tcp, v, f);
     return;
   }
-  //
-  // Here we used to have call vfo_id_band_changed() for
-  // frequency jumps from one band to another.
-  // However, this involved saving/restoring
-  // bandstacks, including setting the new mode
-  // the new bandstack.
-  // This is proably an un-intended side effect
-  // if the frequency is changed, for example, by
-  // a digi mode program via a CAT command.
-  // Therefore, now e call vfo_id_adjust_band() which
-  // sets the band but does save to or restore from
-  // bandstacks.
-  //
-  // We have to update the VFO frequencies *before* calling
-  // vfo_adjust_band, since otherwise the LO freq gets updated
-  // while the VFO freq is not yet.
-  //
+  /*
+   * Here we used to have call vfo_id_band_changed() for
+   * frequency jumps from one band to another.
+   * However, this involved saving/restoring
+   * bandstacks, including setting the new mode
+   * the new bandstack.
+   * This is proably an un-intended side effect
+   * if the frequency is changed, for example, by
+   * a digi mode program via a CAT command.
+   * Therefore, now e call vfo_id_adjust_band() which
+   * sets the band but does save to or restore from
+   * bandstacks.
+   *
+   * We have to update the VFO frequencies *before* calling
+   * vfo_adjust_band, since otherwise the LO freq gets updated
+   * while the VFO freq is not yet.
+   */
   if (vfo[v].ctun) {
     vfo[v].ctun_frequency = f;
   } else {
     vfo[v].frequency = f;
   }
   vfo_id_adjust_band(v);
-  //
-  // This is a frequency "long jump", and the requested frequency
-  // may be outside the frequency range of the radio. In this case,
-  // adjust_band corrects the frequency.
-  //
+  /*
+   * This is a frequency "long jump", and the requested frequency
+   * may be outside the frequency range of the radio. In this case,
+   * adjust_band corrects the frequency.
+   */
   if (vfo[v].ctun) {
     f = vfo[v].ctun_frequency;
   } else {
@@ -1838,12 +1898,12 @@ void vfo_id_set_frequency(int v, long long f) {
   vfo_id_adjust_band(v);
   if (v == VFO_A) { rx_set_frequency(receiver[0], f); }
   if (v == VFO_B) {
-    //
-    // If there is only one receiver, there is no RX running that
-    // is controlled by VFO_B, so just update the frequency of the
-    // VFO without telling WDSP about it.
-    // If VFO_B controls a (running) receiver, do the "full job".
-    //
+    /*
+     * If there is only one receiver, there is no RX running that
+     * is controlled by VFO_B, so just update the frequency of the
+     * VFO without telling WDSP about it.
+     * If VFO_B controls a (running) receiver, do the "full job".
+     */
     if (receivers == 2) {
       rx_set_frequency(receiver[1], f);
     } else {
@@ -1858,23 +1918,23 @@ void vfo_id_set_frequency(int v, long long f) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
-//
-// Set CTUN state of a VFO
-//
+/*
+ * Set CTUN state of a VFO
+ */
 void vfo_id_ctun_update(int id, int state) {
   if (radio_is_remote) {
     send_ctun(cl_sock_tcp, id, state);
     return;
   }
-  //
-  // Note: if this VFO does not control a (running) receiver,
-  //       rx_set_frequency is *not* called therefore
-  //       we should update ctun_frequency and offset
-  //
-  if (vfo[id].ctun == state) { return; }  // no-op if no change
+  /*
+   * Note: if this VFO does not control a (running) receiver,
+   *       rx_set_frequency is *not* called therefore
+   *       we should update ctun_frequency and offset
+   */
+  if (vfo[id].ctun == state) { return; }  /* no-op if no change */
   vfo[id].ctun = state;
   if (vfo[id].ctun) {
-    // CTUN turned OFF->ON
+    /* CTUN turned OFF->ON */
     vfo[id].ctun_frequency = vfo[id].frequency;
     vfo[id].offset = 0;
     vfo_id_adjust_band(id);
@@ -1882,14 +1942,14 @@ void vfo_id_ctun_update(int id, int state) {
       rx_set_frequency(receiver[id], vfo[id].ctun_frequency);
     }
   } else {
-    // CTUN turned ON->OFF: keep frequency
+    /* CTUN turned ON->OFF: keep frequency */
     if (id < receivers) {
-      //
-      // If the RX has active notches, move them such that
-      // they stay in the same place of the passband. Note that
-      // vfo[id].offset need not match the difference of freq and
-      // ctun_freq since it may contain contributions from RIT.
-      //
+      /*
+       * If the RX has active notches, move them such that
+       * they stay in the same place of the passband. Note that
+       * vfo[id].offset need not match the difference of freq and
+       * ctun_freq since it may contain contributions from RIT.
+       */
       RECEIVER *rx = receiver[id];
       for (int i = 0; i < 3; i++) {
         if (rx->multi_notch_enable[i]) {

@@ -132,25 +132,25 @@ bool stft_processor_run(StftProcessor* self, const uint32_t number_of_samples,
   }
 
   for (uint32_t k = 0U; k < number_of_samples; k++) {
-    // Start filling buffer sample per sample
+    /* Start filling buffer sample per sample */
     output[k] = stft_buffer_fill(self->stft_buffer, input[k]);
 
     if (is_buffer_full(self->stft_buffer)) {
       fft_load_input_samples(self->fft_transform,
                              get_full_buffer_block(self->stft_buffer));
 
-      // STFT Analysis
+      /* STFT Analysis */
       stft_window_apply(self->stft_windows,
                         get_fft_input_buffer(self->fft_transform),
                         INPUT_WINDOW);
 
       compute_forward_fft(self->fft_transform);
 
-      // Apply processing
+      /* Apply processing */
       spectral_processing(spectral_processor,
                           get_fft_output_buffer(self->fft_transform));
 
-      // STFT Synthesis
+      /* STFT Synthesis */
       compute_backward_fft(self->fft_transform);
 
       stft_window_apply(self->stft_windows,
@@ -159,7 +159,7 @@ bool stft_processor_run(StftProcessor* self, const uint32_t number_of_samples,
 
       fft_get_output_samples(self->fft_transform, self->tmp_buffer);
 
-      // STFT Overlap Add
+      /* STFT Overlap Add */
       for (uint32_t j = 0U; j < self->frame_size; j++) {
         self->output_accumulator[j] += self->tmp_buffer[j];
       }

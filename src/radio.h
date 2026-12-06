@@ -37,13 +37,13 @@ enum _pa_power_enum {
   PA_1KW
 };
 
-//
-// BOOLEAN conversion macros
-//
-// SET    converts an int to a boolean (the result is 0 or 1)
-// NOT    converts an int to a boolean and inverts it
-// TOGGLE has an l-value as argument and inverts it,
-//        TOGGLE(a) is equivalent to a = NOT(a)
+/** 
+ * BOOLEAN conversion macros
+ *
+ * SET    converts an int to a boolean (the result is 0 or 1)
+ * NOT    converts an int to a boolean and inverts it
+ * TOGGLE has an l-value as argument and inverts it,
+ */        TOGGLE(a) is equivalent to a = NOT(a)
 
 #define SET(a) (a) ? 1 : 0
 #define NOT(a) (a) ? 0 : 1
@@ -65,32 +65,32 @@ enum _filter_board_enum {
 enum _region_enum {
   REGION_OTHER = 0,
   REGION_UK,
-  REGION_WRC15  // 60m band allocation for countries implementing WRC15
+  REGION_WRC15  /* 60m band allocation for countries implementing WRC15 */
 };
 
 enum _capture_state {
-  CAP_INIT = 0,            // util first recording
-  CAP_RECORDING,           // audio is being recorded
-  CAP_RECORD_DONE,         // record buffer full
-  CAP_AVAIL,               // audio recording finished
-  CAP_XMIT,                // captured audio is being transmitted
-  CAP_XMIT_DONE,           // captured audio data transmission ended
-  CAP_REPLAY,              // captured audio is replayed locally
-  CAP_REPLAY_DONE,         // captured audio replay ended
-  CAP_GOTOSLEEP,           // hide capture state display
-  CAP_SLEEPING             // capture state is hidden
+  CAP_INIT = 0,            /* util first recording */
+  CAP_RECORDING,           /* audio is being recorded */
+  CAP_RECORD_DONE,         /* record buffer full */
+  CAP_AVAIL,               /* audio recording finished */
+  CAP_XMIT,                /* captured audio is being transmitted */
+  CAP_XMIT_DONE,           /* captured audio data transmission ended */
+  CAP_REPLAY,              /* captured audio is replayed locally */
+  CAP_REPLAY_DONE,         /* captured audio replay ended */
+  CAP_GOTOSLEEP,           /* hide capture state display */
+  CAP_SLEEPING             /* capture state is hidden */
 };
 
-//
-// WDSP-independent constants used for display, detector and alc modes
-// We start at 100 so no confusion with values from "old" props files
-//
+/*
+ * WDSP-independent constants used for display, detector and alc modes
+ * We start at 100 so no confusion with values from "old" props files
+ */
 enum _display_enum {
   DISP_SMETER_PEAK     = 100,
   DISP_SMETER_AVERAGE,
   DISP_ALC_PEAK,
   DISP_ALC_AVERAGE,
-  DISP_ALC_GAIN,  // no longer used but kept to stabilise enum valus
+  DISP_ALC_GAIN,  /* no longer used but kept to stabilise enum valus */
   DISP_DET_PEAK,
   DISP_DET_AVERAGE,
   DISP_DET_ROSENFELL,
@@ -101,15 +101,15 @@ enum _display_enum {
   DISP_AVG_TIMEWINDOW
 };
 
-// RX and TX frequency calibration (relative, in Hz per 10 MHz)
+/* RX and TX frequency calibration (relative, in Hz per 10 MHz) */
 extern int frequency_calibration;
 extern int region;
 
 static inline long long calibrated_frequency(long long f) {
-  //
-  // Assuming long long is 64 bit and can hold number up to 2^63,
-  // the following does not overflow for frequencies up to 750 GHz.
-  //
+  /**
+   * Assuming long long is 64 bit and can hold number up to 2^63,
+   * the following does not overflow for frequencies up to 750 GHz.
+   */
   return (f * (10000000LL + frequency_calibration)) / 10000000LL;
 }
 
@@ -241,24 +241,24 @@ extern int hpsdr_ptt;
 extern int cw_key_hit;
 extern int n_adc;
 
-//
-// div_auto_mode
-//
-// The order is the order of the objective list in the Diversity menu, whose
-// rows are these values. The value is what is written to the props file and
-// sent to a client, so a new objective goes on the end.
-//
+/**
+ * div_auto_mode
+ *
+ * The order is the order of the objective list in the Diversity menu, whose
+ * rows are these values. The value is what is written to the props file and
+ * sent to a client, so a new objective goes on the end.
+ */
 enum {
-  DIV_MANUAL = 0,     // manual gain/phase only
-  DIV_AUTO_SUM,       // co-phase the two antennas (maximum ratio combining)
-  DIV_AUTO_NULL,      // minimise the correlated component (noise cancelling)
-  DIV_AUTO_BEST       // use whichever antenna has the better SNR
+  DIV_MANUAL = 0,     /* manual gain/phase only */
+  DIV_AUTO_SUM,       /* co-phase the two antennas (maximum ratio combining) */
+  DIV_AUTO_NULL,      /* minimise the correlated component (noise cancelling) */
+  DIV_AUTO_BEST       /* use whichever antenna has the better SNR */
 };
 
 extern int diversity_enabled;
 extern int div_auto_mode;
 extern double auto_div_cos, auto_div_sin;
-extern double div_norm;         // output-level normaliser, 1.0 when off
+extern double div_norm;         /* output-level normaliser, 1.0 when off */
 extern double man_div_cos, man_div_sin;
 extern double man_div_gain, man_div_phase;
 extern double auto_div_gain, auto_div_phase;
@@ -269,24 +269,24 @@ extern int capture_record_pointer;
 extern int capture_replay_pointer;
 extern double *capture_data;
 
-extern int have_rx_gain;               // programmable RX gain available
-extern int have_rx_att;                // step attenuator available -31 ... 0 dB
-extern int have_preamp;                // switchable preamp
-extern int have_dither;                // Dither bit can be used
-extern int have_alex_att;              // ALEX board does have 0/10/20/30 dB attenuator
-extern int have_saturn_xdma;           // Running inside a G2 *and* using XDMA interface
-extern int have_g2v1;                  // Running inside a G2V1
-extern int have_g2v2;                  // Running inside a G2V2
-extern int have_lime;                  // The radio is a LIME-SDR
-extern int have_pluto;                 // The radio is an Adalm Pluto
-extern int have_radioberry1;           // RadioBerry with first-generation  firmware
-extern int have_radioberry2;           // RadioBerry with second-generation firmware
-extern int have_radioberry3;           // RadioBerry with third-generation firmware (pio support)
-extern int rx_gain_calibration;        // used to calibrate the input signal
+extern int have_rx_gain;               /* programmable RX gain available */
+extern int have_rx_att;                /* step attenuator available -31 ... 0 dB */
+extern int have_preamp;                /* switchable preamp */
+extern int have_dither;                /* Dither bit can be used */
+extern int have_alex_att;              /* ALEX board does have 0/10/20/30 dB attenuator */
+extern int have_saturn_xdma;           /* Running inside a G2 *and* using XDMA interface */
+extern int have_g2v1;                  /* Running inside a G2V1 */
+extern int have_g2v2;                  /* Running inside a G2V2 */
+extern int have_lime;                  /* The radio is a LIME-SDR */
+extern int have_pluto;                 /* The radio is an Adalm Pluto */
+extern int have_radioberry1;           /* RadioBerry with first-generation  firmware */
+extern int have_radioberry2;           /* RadioBerry with second-generation firmware */
+extern int have_radioberry3;           /* RadioBerry with third-generation firmware (pio support) */
+extern int rx_gain_calibration;        /* used to calibrate the input signal */
 
-extern double drive_min;               // minimum value of the drive slider
-extern double drive_max;               // maximum value of the drive slider
-extern double drive_digi_max;          // maximum value allowed in DIGU/DIGL
+extern double drive_min;               /* minimum value of the drive slider */
+extern double drive_max;               /* maximum value of the drive slider */
+extern double drive_digi_max;          /* maximum value allowed in DIGU/DIGL */
 
 extern int display_warnings;
 extern int display_pacurr;
@@ -297,24 +297,24 @@ extern int hl2_ah4_atu;
 
 extern int anan10E;
 
-extern int mute_spkr_amp;              // Mute audio amplifier in radio    (ANAN-7000, G2)
-extern int mute_spkr_xmit;             // Mute audio amplifier in radio upon transmitting (ANAN-7000, G2)
+extern int mute_spkr_amp;              /* Mute audio amplifier in radio    (ANAN-7000, G2) */
+extern int mute_spkr_xmit;             /* Mute audio amplifier in radio upon transmitting (ANAN-7000, G2) */
 
-extern int VFO_WIDTH;                  // Width allocated to VFO bar
-extern int VFO_HEIGHT;                 // VFO bar height
-extern int METER_WIDTH;                // Width allocated to the meter
-extern int ADD_METER_WIDTH;            // Wdith allocated to extended part of meter (included in METER_WIDTH)
-extern const int MENU_WIDTH;           // Width of the Menu and Hide/Show buttons
+extern int VFO_WIDTH;                  /* Width allocated to VFO bar */
+extern int VFO_HEIGHT;                 /* VFO bar height */
+extern int METER_WIDTH;                /* Width allocated to the meter */
+extern int ADD_METER_WIDTH;            /* Wdith allocated to extended part of meter (included in METER_WIDTH) */
+extern const int MENU_WIDTH;           /* Width of the Menu and Hide/Show buttons */
 
 extern int rx_stack_horizontal;
 extern int suppress_popup_sliders;
 extern const int tx_dialog_width;
 extern const int tx_dialog_height;
 
-//
-// All global functions declared here start with "radio_",
-// exception: my_combo_attach()
-//
+/** 
+ * All global functions declared here start with "radio_",
+ * exception: my_combo_attach()
+ */
 extern gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data);
 extern void   radio_n2adr_oc_settings(void);
 extern void   radio_load_filters(int fb);
@@ -406,12 +406,12 @@ extern int smeter3dB;
 extern void my_combo_attach(GtkGrid *grid, GtkWidget *combo, int row, int col, int spanrow, int spancol);
 
 static inline int radio_is_transmitting() { return mox; }
-//
-// Macro to flag an unimplemented client/server feature,
-// or a client trying to do things only a server should do.
-//
-// This results in a fatal error with a dialog box
-//
+/** 
+ * Macro to flag an unimplemented client/server feature,
+ * or a client trying to do things only a server should do.
+ *
+ * This results in a fatal error with a dialog box
+ */
 #define ASSERT_SERVER(ret)                                                    \
     if (radio_is_remote) {                                                    \
       char *msg = g_new(char, 512);                                           \

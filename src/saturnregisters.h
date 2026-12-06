@@ -17,19 +17,19 @@
 *
 */
 
-/////////////////////////////////////////////////////////////
-//
-// Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
-// PCI Express interface from linux on Raspberry pi
-// this application uses C code to emulate HPSDR protocol 1
-//
-// Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
-//
-// saturnregisters.h:
-// Hardware access to FPGA registers in the Saturn FPGA
-//  at the level of "set TX frequency" or set DDC frequency"
-//
-//////////////////////////////////////////////////////////////
+/************************************************************
+**
+** Saturn project: Artix7 FPGA + Raspberry Pi4 Compute Module
+** PCI Express interface from linux on Raspberry pi
+** this application uses C code to emulate HPSDR protocol 1
+**
+** Contribution of interfacing to PiHPSDR from N1GP (Rick Koch)
+**
+** saturnregisters.h:
+** Hardware access to FPGA registers in the Saturn FPGA
+**  at the level of "set TX frequency" or set DDC frequency"
+**
+**************************************************************/
 
 #ifndef __saturnregisters_h
 #define __saturnregisters_h
@@ -40,9 +40,9 @@
 #define VNUMDDC 10                      // # DDCs (downconverters) available
 #define VDDCPACKETSIZE 1444             // DDC I/Q packet length (in Bytes)
 
-//
-// open/close connection to the XDMA device driver for register and DMA access
-//
+/*
+ * open/close connection to the XDMA device driver for register and DMA access
+ */
 int OpenXDMADriver(void);
 void CloseXDMADriver(void);
 

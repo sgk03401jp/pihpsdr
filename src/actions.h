@@ -1,3 +1,7 @@
+/**
+ * @brief Define the actions that can be performed in the application
+ * 
+ */
 /* Copyright (C)
 * 2021 - John Melton, G0ORX/N6LYT
 * 2025 - Christoph van Wüllen, DL1YCF
@@ -245,22 +249,22 @@ enum ACTION {
 
 enum ACTIONtype {
   AT_NONE = 0,
-  AT_BTN  = 1,     // push-button (press/release event)
-  AT_KNB  = 2,     // Knob "Potentiometer"  (value between 0 and 127)
-  AT_ENC  = 4,     // Encoder (increment)
-  AT_SLD  = 8,     // action that can be assigned to sliders in the Slider area
+  AT_BTN  = 1,     /* push-button (press/release event) */
+  AT_KNB  = 2,     /* Knob "Potentiometer"  (value between 0 and 127) */
+  AT_ENC  = 4,     /* Encoder (increment) */
+  AT_SLD  = 8,     /* action that can be assigned to sliders in the Slider area */
 };
 
 typedef struct _action_table {
   enum ACTION action;
-  const char *str;              // desciptive text
-  const char *button_str;       // short button text, also used in props files
+  const char *str;              /* desciptive text */
+  const char *button_str;       /* short button text, also used in props files */
   enum ACTIONtype type;
 } ACTION_TABLE;
 
 typedef struct _multi_table {
   enum ACTION action;
-  const char *descr;            // short text without captialization
+  const char *descr;            /* short text without captialization */
 } MULTI_TABLE;
 
 enum ACTION_MODE {

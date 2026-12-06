@@ -17,9 +17,9 @@
 *
 */
 
-//
-// WDSP channel numbers
-//
+/*
+ * WDSP channel numbers
+ */
 #ifndef _CHANNEL_H_
 #define _CHANNEL_H_
 

@@ -116,7 +116,7 @@ bool specbleach_adaptive_load_parameters(
 
   SbAdaptiveDenoiser* self = (SbAdaptiveDenoiser*)instance;
 
-  // clang-format off
+  /* clang-format off */
   self->denoise_parameters = (AdaptiveDenoiserParameters){
       .residual_listen = parameters.residual_listen,
       .reduction_amount =
@@ -128,7 +128,7 @@ bool specbleach_adaptive_load_parameters(
       .post_filter_threshold = from_db_to_coefficient(parameters.post_filter_threshold),
       .noise_estimation_method = parameters.noise_estimation_method,
   };
-  // clang-format on
+  /* clang-format on */
 
   load_adaptive_reduction_parameters(self->adaptive_spectral_denoiser,
                                      self->denoise_parameters);

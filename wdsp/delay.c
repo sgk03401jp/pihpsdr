@@ -26,6 +26,17 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/** @brief Create a delay line
+ * @param run The run status
+ * @param size The buffer size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param rate The sample rate
+ * @param tdelta The time delta
+ * @param tdelay The time delay
+ * @return The created delay line
+ * @details Creates a new delay line with the specified parameters.
+ */
 DELAY create_delay (int run, int size, double* in, double* out, int rate, double tdelta, double tdelay)
 {
 	DELAY a = (DELAY) malloc0 (sizeof (delay));
@@ -54,6 +65,10 @@ DELAY create_delay (int run, int size, double* in, double* out, int rate, double
 	return a;
 }
 
+/** @brief Destroy a delay line
+ * @param a The delay line to destroy
+ * @details Destroys the specified delay line and frees its memory.
+ */
 void destroy_delay (DELAY a)
 {
 	DeleteCriticalSection (&a->cs_update);
@@ -62,12 +77,20 @@ void destroy_delay (DELAY a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the delay line
+ * @param a The delay line to flush
+ * @details Flushes the specified delay line.
+ */
 void flush_delay (DELAY a)
 {
 	memset (a->ring, 0, a->cpp * sizeof (complex));
 	a->idx_in = 0;
 }
 
+/** @brief Process the delay line
+ * @param a The delay line to process
+ * @details Processes the specified delay line.
+ */
 void xdelay (DELAY a)
 {
 	EnterCriticalSection (&a->cs_update);
@@ -104,6 +127,11 @@ void xdelay (DELAY a)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run status for the delay line
+ * @param a The delay line
+ * @param run The run status
+ * @details Sets the run status for the specified delay line.
+ */
 void SetDelayRun (DELAY a, int run)
 {
 	EnterCriticalSection (&a->cs_update);
@@ -111,6 +139,12 @@ void SetDelayRun (DELAY a, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the delay value for the delay line
+ * @param a The delay line
+ * @param tdelay The time delay
+ * @return The actual delay value
+ * @details Sets the delay value for the specified delay line.
+ */
 double SetDelayValue (DELAY a, double tdelay)
 {
 	double adelay;
@@ -125,6 +159,13 @@ double SetDelayValue (DELAY a, double tdelay)
 	return adelay;
 }
 
+/** @brief Set the input and output buffers for the delay line
+ * @param a The delay line
+ * @param size The buffer size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @details Sets the input and output buffers for the specified delay line.
+ */
 void SetDelayBuffs (DELAY a, int size, double* in, double* out)
 {
 	EnterCriticalSection (&a->cs_update);

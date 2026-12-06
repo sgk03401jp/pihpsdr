@@ -16,10 +16,10 @@
 *
 */
 
-//
-// Test program sending UDP packets containing text intended
-// for a text-to-speech program. Mainly used to debug udplistener.
-//
+/**
+ * Test program sending UDP packets containing text intended
+ * for a text-to-speech program. Mainly used to debug udplistener.
+ */
 
 
 #include <stdio.h>
@@ -28,9 +28,9 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 
-//
-// tts_send: send broadcast UDP packet containing a string
-//
+/**
+ * tts_send: send broadcast UDP packet containing a string
+ */
 void tts_send(char *msg) {
   int sock = socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP);
   int optval = 1;

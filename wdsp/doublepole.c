@@ -27,6 +27,11 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Calculate the number of coefficients for the double pole filter
+ * @param rate The sample rate
+ * @param bandwidth The bandwidth
+ * @return The number of coefficients
+ */
 static int calc_dpole_nc (double rate, double bandwidth)
 {
 	int nc = 0;
@@ -42,6 +47,13 @@ static int calc_dpole_nc (double rate, double bandwidth)
 	return nc;
 }
 
+/** @brief Calculate the frequency response for the double pole filter
+ * @param scale The scale factor
+ * @param fcenter The center frequency
+ * @param bandwidth The bandwidth
+ * @param f The frequency
+ * @param Hres The result buffer
+ */
 static void H (double scale, double fcenter, double bandwidth, double f, double Hres[])
 {
 	double a[2];
@@ -54,6 +66,14 @@ static void H (double scale, double fcenter, double bandwidth, double f, double 
 	return;
 }
 
+/** @brief Build a 1-sided double pole filter
+ * @param nc The number of coefficients
+ * @param rate The sample rate
+ * @param fcenter The center frequency
+ * @param bandwidth The bandwidth
+ * @param scale The scale factor
+ * @return A pointer to the built filter coefficients
+ */
 double* build_doublepole_1sided (int nc, double rate, double fcenter, double bandwidth, double scale)
 {
 	// nc - number of impulse response values, POWER OF TWO
@@ -101,6 +121,14 @@ double* build_doublepole_1sided (int nc, double rate, double fcenter, double ban
 	return h_i;
 }
 
+/** @brief Build a 2-sided double pole filter
+ * @param nc The number of coefficients
+ * @param rate The sample rate
+ * @param fcenter The center frequency
+ * @param bandwidth The bandwidth
+ * @param scale The scale factor
+ * @return A pointer to the built filter coefficients
+ */
 double* build_doublepole_2sided (int nc, double rate, double fcenter, double bandwidth, double scale)
 {
 	// nc - number of impulse response values, POWER OF TWO
@@ -139,6 +167,14 @@ double* build_doublepole_2sided (int nc, double rate, double fcenter, double ban
 	return h_i;
 }
 
+/** @brief Build a 1-sided double pole filter
+ * @param nc The number of coefficients
+ * @param rate The sample rate
+ * @param fcenter The center frequency
+ * @param bandwidth The bandwidth
+ * @param scale The scale factor
+ * @return A pointer to the built filter coefficients
+ */
 double* build_doublepole_1eff (int nc, double rate, double fcenter, double bandwidth, double scale)
 {
 	// nc - number of impulse response values, POWER OF TWO
@@ -161,6 +197,19 @@ double* build_doublepole_1eff (int nc, double rate, double fcenter, double bandw
 	return c_impulse;
 }
 
+/** @brief Create a double pole filter
+ * @param run The run status
+ * @param position The position
+ * @param size The size
+ * @param in The input buffer
+ * @param out The output buffer
+ * @param f_center The center frequency
+ * @param bandwidth The bandwidth
+ * @param samplerate The sample rate
+ * @param gain The gain
+ * @param mode The mode
+ * @return A pointer to the created filter
+ */
 DOUBLEPOLE create_doublepole (int run, int position, int size, double* in, double* out,
 	double f_center, double bandwidth, int samplerate, double gain, int mode)
 {
@@ -184,17 +233,30 @@ DOUBLEPOLE create_doublepole (int run, int position, int size, double* in, doubl
 	return a;
 }
 
+/** @brief Destroy a double pole filter
+ * @param a The double pole filter to destroy
+ * @details Destroys the specified double pole filter.
+ */
 void destroy_doublepole (DOUBLEPOLE a)
 {
 	destroy_fircore (a->p);
 	_aligned_free (a);
 }
 
+/** @brief Flush the double pole filter
+ * @param a The double pole filter to flush
+ * @details Flushes the specified double pole filter.
+ */
 void flush_doublepole (DOUBLEPOLE a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Execute the double pole filter
+ * @param a The double pole filter to execute
+ * @param pos The position
+ * @details Executes the specified double pole filter.
+ */
 void xdoublepole (DOUBLEPOLE a, int pos)
 {
 	if (a->run && a->position == pos)
@@ -216,6 +278,12 @@ void xdoublepole (DOUBLEPOLE a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof(complex));
 }
 
+/** @brief Set the input and output buffers for the double pole filter
+ * @param a The double pole filter
+ * @param in The input buffer
+ * @param out The output buffer
+ * @details Sets the input and output buffers for the specified double pole filter.
+ */
 void setBuffers_doublepole (DOUBLEPOLE a, double* in, double* out)
 {
 	a->in = in;
@@ -223,6 +291,11 @@ void setBuffers_doublepole (DOUBLEPOLE a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Set the sample rate for the double pole filter
+ * @param a The double pole filter
+ * @param rate The sample rate
+ * @details Sets the sample rate for the specified double pole filter.
+ */
 void setSamplerate_doublepole (DOUBLEPOLE a, int rate)
 {
 	a->samplerate = rate;
@@ -235,6 +308,11 @@ void setSamplerate_doublepole (DOUBLEPOLE a, int rate)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the size for the double pole filter
+ * @param a The double pole filter
+ * @param size The size
+ * @details Sets the size for the specified double pole filter.
+ */
 void setSize_doublepole (DOUBLEPOLE a, int size)
 {
 	a->size = size;
@@ -249,6 +327,11 @@ void setSize_doublepole (DOUBLEPOLE a, int size)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the gain for the double pole filter
+ * @param a The double pole filter
+ * @param gain The gain
+ * @details Sets the gain for the specified double pole filter.
+ */
 void setGain_doublepole (DOUBLEPOLE a, double gain)
 {
 	a->gain = gain;
@@ -258,6 +341,13 @@ void setGain_doublepole (DOUBLEPOLE a, double gain)
 	_aligned_free (impulse);
 }
 
+/** @brief Calculate the double pole filter coefficients
+ * @param a The double pole filter
+ * @param f_center The center frequency
+ * @param bandwidth The bandwidth
+ * @param gain The gain
+ * @details Calculates the double pole filter coefficients for the specified parameters.
+ */
 void CalcDoublepoleFilter (DOUBLEPOLE a, double f_center, double bandwidth, double gain)
 {
 	if ((a->f_center != f_center) || (a->bandwidth != bandwidth) || (a->gain != gain))
@@ -282,6 +372,11 @@ void CalcDoublepoleFilter (DOUBLEPOLE a, double f_center, double bandwidth, doub
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run status for the double pole filter
+ * @param channel The channel number
+ * @param run The run status
+ * @details Sets the run status for the specified double pole filter.
+ */
 PORT
 void SetRXADoublepoleRun (int channel, int run)
 {
@@ -291,6 +386,12 @@ void SetRXADoublepoleRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the frequencies for the double pole filter
+ * @param channel The channel number
+ * @param f_center The center frequency
+ * @param bandwidth The bandwidth
+ * @details Sets the frequencies for the specified double pole filter.
+ */
 PORT
 void SetRXADoublepoleFreqs (int channel, double f_center, double bandwidth)
 {
@@ -300,6 +401,11 @@ void SetRXADoublepoleFreqs (int channel, double f_center, double bandwidth)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the gain for the double pole filter
+ * @param channel The channel number
+ * @param gain The gain
+ * @details Sets the gain for the specified double pole filter.
+ */
 PORT
 void SetRXADoublepoleGain (int channel, double gain)
 {

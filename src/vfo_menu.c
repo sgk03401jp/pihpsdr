@@ -36,7 +36,7 @@
 #include "transmitter.h"
 #include "vfo.h"
 
-static int myvfo;  //  VFO the menu is referring to
+static int myvfo;  /*  VFO the menu is referring to */
 static GtkWidget *dialog = NULL;
 static GtkWidget *label;
 
@@ -48,9 +48,9 @@ static char *num_labels[] = {"1", "2", "3",
                              , "Clear"
                             };
 
-//
-// The parameters for vfo_num_pad corresponding to the button labels
-//
+/*
+ * The parameters for vfo_num_pad corresponding to the button labels
+ */
 static int num_actions[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, -5, 0, -6, -2, -3, -4, -1};
 
 static GtkWidget *numpad[16];
@@ -72,15 +72,15 @@ static gboolean close_cb(void) {
   return TRUE;
 }
 
-// cppcheck-suppress constParameterCallback
+/* cppcheck-suppress constParameterCallback */
 static gboolean vfo_num_pad_cb(GtkWidget *widget, GdkEventButton *event, gpointer data) {
   int val = GPOINTER_TO_INT(data);
-  //
-  // A "double" or "triple" click will generate a GDK_BUTTON_PRESS for each click,
-  // and *additionally** a GDK_2BUTTON_PRESS and possibly a GDK_3BUTTON_PRESS.
-  // Only the  plain vanilla button press should be handeld, the other ignored.
-  // This one has to be ignored, as well as a three-button-press.
-  //
+  /*
+   * A "double" or "triple" click will generate a GDK_BUTTON_PRESS for each click,
+   * and *additionally** a GDK_2BUTTON_PRESS and possibly a GDK_3BUTTON_PRESS.
+   * Only the  plain vanilla button press should be handeld, the other ignored.
+   * This one has to be ignored, as well as a three-button-press.
+   */
   if (event->type == GDK_BUTTON_PRESS) {
     vfo_num_pad(num_actions[val], myvfo);
     if (vfo[myvfo].entered_frequency[0]) {
@@ -137,9 +137,9 @@ static void vfo_cb(GtkComboBox *widget, gpointer data) {
 
 static void duplex_cb(GtkWidget *widget, gpointer data) {
   if (radio_is_transmitting()) {
-    //
-    // While transmitting, ignore checkbox
-    //
+    /*
+     * While transmitting, ignore checkbox
+     */
     gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (widget), duplex);
     return;
   }
@@ -160,10 +160,10 @@ static void split_cb(GtkWidget *widget, gpointer data) {
 }
 
 static void vfosnap_cb(GtkWidget *widget, gpointer data) {
-  //
-  // In client-server, this variable is local to client and server,
-  // so takes effect immediately and need not be synchronised
-  //
+  /*
+   * In client-server, this variable is local to client and server,
+   * so takes effect immediately and need not be synchronised
+   */
   vfo_snap = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget));
 }
 
@@ -313,10 +313,10 @@ void vfo_menu(GtkWidget *parent, int id) {
   gtk_widget_show_all(dialog);
 }
 
-//
-// This is also called when hitting buttons on the
-// numpad of the MIDI device or the controller
-//
+/*
+ * This is also called when hitting buttons on the
+ * numpad of the MIDI device or the controller
+ */
 void vfo_num_pad(int action, int id) {
   double mult = 1.0;
   double fd;
@@ -331,42 +331,42 @@ void vfo_num_pad(int action, int id) {
       buffer[len] = 0;
     }
     break;
-  case -5:  // Decimal point
-    //
-    // If there is already a decimal point in the string,
-    // do not add another one
-    // The "locale" stuff is no longer needed (but does no harm)
-    // since we now force the "C" locale in the program.
-    //
+  case -5:  /* Decimal point */
+    /*
+     * If there is already a decimal point in the string,
+     * do not add another one
+     * The "locale" stuff is no longer needed (but does no harm)
+     * since we now force the "C" locale in the program.
+     */
     if (index(buffer, *(locale->decimal_point)) == NULL &&
         len <= sizeof(vfo[id].entered_frequency) - 2) {
       buffer[len++] = *(locale->decimal_point);
       buffer[len] = 0;
     }
     break;
-  case -1:  // Clear
+  case -1:  /* Clear */
     *buffer = 0;
     break;
-  case -6:  // Backspace
+  case -6:  /* Backspace */
     if (len > 0) { buffer[len - 1] = 0; }
     break;
-  case -4:  // Enter as MHz
+  case -4:  /* Enter as MHz */
     mult *= 1000.0;
     __attribute__((fallthrough));
-  case -3:  // Enter as kHz
+  case -3:  /* Enter as kHz */
     mult *= 1000.0;
     __attribute__((fallthrough));
-  case -2:  // Enter
+  case -2:  /* Enter */
     fd = atof(buffer) * mult;
     fl = (long long) (fd + 0.5);
     *buffer = 0;
-    //
-    // If the frequency is less than 10 kHz, this
-    // is most likely not intended by the user,
-    // so we do not set the frequency. This guards
-    // against setting the frequency to zero just
-    // by hitting the "NUMPAD enter" button.
-    //
+    /*
+     * If the frequency is less than 10 kHz, this
+     * is most likely not intended by the user,
+     * so we do not set the frequency. This guards
+     * against setting the frequency to zero just
+     * by hitting the "NUMPAD enter" button.
+     */
     if (fl >= 10000ll) {
       vfo_id_set_frequency(id, fl);
     }
