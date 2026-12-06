@@ -277,7 +277,8 @@ static void activate_pihpsdr(GtkApplication *app, gpointer data) {
   gtk_widget_set_name(label, "big_txt");
   gtk_grid_attach(GTK_GRID(topgrid), label, 1, row++, 4, 1);
   label = gtk_label_new("Originally written by John Melton (G0ORX/N6LYT)\n"
-                        "Extended and maintained by Christoph van Wüllen (DL1YCF)");
+                        "Extended and maintained by Christoph van Wüllen (DL1YCF)\n"
+                        "Extende by Kiyoshi Sugimura (JJ1VQD/JE2VGT)");
   gtk_widget_set_name(label, "med_txt");
   gtk_widget_set_halign(label, GTK_ALIGN_START);
   gtk_grid_attach(GTK_GRID(topgrid), label, 1, row++, 1, 1);

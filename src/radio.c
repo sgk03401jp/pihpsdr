@@ -851,7 +851,7 @@ static void radio_create_visual(void) {
   gtk_fixed_put(GTK_FIXED(fixed), hide_b, VFO_WIDTH + METER_WIDTH, y);
   y += VFO_HEIGHT / 2;
   
-  scrot_b = gtk_button_new_with_label("SCROT ");
+  scrot_b = gtk_button_new_with_label("scr");
   gtk_widget_set_name(scrot_b, "scrotbutton");
   gtk_widget_set_size_request (hide_b, MENU_WIDTH, (VFO_HEIGHT / 3) * 2);
   g_signal_connect(scrot_b, "button-press-event", G_CALLBACK(scrot_cb), NULL);
