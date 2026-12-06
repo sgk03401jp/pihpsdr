@@ -1815,16 +1815,22 @@ int process_action(gpointer data) {
     // do nothing
     break;
   case U100:
+     vfo[vfo_get_tx_vfo()].frequency += 50; 
     break;
   case U1K:
+     vfo[vfo_get_tx_vfo()].frequency += 500; 
     break;
   case U10K:
+     vfo[vfo_get_tx_vfo()].frequency += 5000; 
     break;
   case D100:
+     vfo[vfo_get_tx_vfo()].frequency -= 50; 
     break;
   case D1K:
+     vfo[vfo_get_tx_vfo()].frequency -= 500; 
     break;
   case D10K:
+     vfo[vfo_get_tx_vfo()].frequency -= 5000; 
     break;  
   default:
     if (a->action >= 0 && a->action < ACTIONS) {

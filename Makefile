@@ -719,6 +719,9 @@ clean:
 	@make -C libspecbleach clean
 	@make -C wdsp clean
 
+install: pihpsdr3
+	sudo cp ./pihpsdr3 /usr/local/bin
+
 #############################################################################
 #
 # hpsdrsim is a cool program that emulates an SDR board with UDP and TCP
@@ -1269,3 +1272,4 @@ src/tx_panadapter.o: src/transmitter.h
 src/vfo.o: src/receiver.h src/mode.h
 src/waterfall.o: src/receiver.h
 src/MacTTS.o: src/message.h
+
