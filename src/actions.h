@@ -234,6 +234,12 @@ enum ACTION {
   ZOOM,
   ZOOM_MINUS,
   ZOOM_PLUS,
+  U100,
+  U1K,
+  U10K,
+  D100,
+  D1K,
+  D10K,
   ACTIONS
 };
 

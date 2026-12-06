@@ -264,6 +264,12 @@ ACTION_TABLE ActionTable[] = {
   {ZOOM,                "Zoom",                 "ZOOM",         AT_KNB | AT_ENC | AT_SLD},
   {ZOOM_MINUS,          "Zoom -",               "ZOOM-",        AT_BTN},
   {ZOOM_PLUS,           "Zoom +",               "ZOOM+",        AT_BTN},
+  {U100,                "+100",                 "+100",         AT_BTN},
+  {U1K,                 "+1k",                  "+1k",          AT_BTN},
+  {U10K,                "+10k",                 "+10k",         AT_BTN},
+  {D100,                "-100",                 "-100",         AT_BTN},
+  {D1K,                 "-1k",                  "-1k",          AT_BTN},
+  {D10K,                "-10k",                 "-10k",         AT_BTN},
   {ACTIONS,             "None",                 "NONE",         AT_NONE}
 };
 
@@ -1808,6 +1814,18 @@ int process_action(gpointer data) {
   case NO_ACTION:
     // do nothing
     break;
+  case U100:
+    break;
+  case U1K:
+    break;
+  case U10K:
+    break;
+  case D100:
+    break;
+  case D1K:
+    break;
+  case D10K:
+    break;  
   default:
     if (a->action >= 0 && a->action < ACTIONS) {
       t_print("%s: UNKNOWN PRESSED SWITCH ACTION %d (%s)\n", __func__, a->action, ActionTable[a->action].str);

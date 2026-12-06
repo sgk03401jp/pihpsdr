@@ -100,6 +100,7 @@ int suppress_popup_sliders = 0;
 GtkWidget *fixed;
 static GtkWidget *hide_b;
 static GtkWidget *menu_b;
+static GtkWidget *scrot_b;
 static GtkWidget *vfo_panel;
 static GtkWidget *meter;
 
@@ -645,15 +646,17 @@ void radio_reconfigure_screen(void) {
     gtk_window_move(GTK_WINDOW(top_window), 0, 0);
   }
   gtk_window_resize(GTK_WINDOW(top_window), my_width, my_height);
-  gtk_widget_set_size_request(hide_b, MENU_WIDTH, VFO_HEIGHT / 2);
-  gtk_widget_set_size_request(menu_b, MENU_WIDTH, VFO_HEIGHT / 2);
+  gtk_widget_set_size_request(hide_b, MENU_WIDTH, VFO_HEIGHT / 3);
+  gtk_widget_set_size_request(menu_b, MENU_WIDTH, VFO_HEIGHT / 3);
+  gtk_widget_set_size_request(scrot_b, MENU_WIDTH, VFO_HEIGHT / 3);
   gtk_widget_set_size_request(meter,  METER_WIDTH, VFO_HEIGHT);
   gtk_widget_set_size_request(vfo_panel, VFO_WIDTH, VFO_HEIGHT);
   //
   // Move Hide and Menu buttons, meter to new position
   //
   gtk_fixed_move(GTK_FIXED(fixed), menu_b, VFO_WIDTH + METER_WIDTH, 0);
-  gtk_fixed_move(GTK_FIXED(fixed), hide_b, VFO_WIDTH + METER_WIDTH, VFO_HEIGHT / 2);
+  gtk_fixed_move(GTK_FIXED(fixed), hide_b, VFO_WIDTH + METER_WIDTH, VFO_HEIGHT / 3);
+  gtk_fixed_move(GTK_FIXED(fixed), scrot_b, VFO_WIDTH + METER_WIDTH, (VFO_HEIGHT / 3) * 2);
   gtk_fixed_move(GTK_FIXED(fixed), meter, VFO_WIDTH, 0);
   //
   // Adjust position of the TX panel.
@@ -809,6 +812,12 @@ static gboolean menu_cb (GtkWidget *widget, GdkEventButton *event, gpointer data
   return TRUE;
 }
 
+// cppcheck-suppress constParameterCallback
+static gboolean scrot_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
+  system("scrot ~/Pictures/pihpsdr.png &");
+  return TRUE;
+}
+
 static void radio_create_visual(void) {
   int y = 0;
   fixed = gtk_fixed_new();
@@ -827,18 +836,28 @@ static void radio_create_visual(void) {
   gtk_fixed_put(GTK_FIXED(fixed), vfo_panel, 0, y);
   meter = meter_init(METER_WIDTH, VFO_HEIGHT);
   gtk_fixed_put(GTK_FIXED(fixed), meter, VFO_WIDTH, y);
+  
   menu_b = gtk_button_new_with_label("Menu");
   gtk_widget_set_name(menu_b, "menubutton");
-  gtk_widget_set_size_request (menu_b, MENU_WIDTH, VFO_HEIGHT / 2);
+  gtk_widget_set_size_request (menu_b, MENU_WIDTH, VFO_HEIGHT / 3);
   g_signal_connect (menu_b, "button-press-event", G_CALLBACK(menu_cb), NULL) ;
   gtk_fixed_put(GTK_FIXED(fixed), menu_b, VFO_WIDTH + METER_WIDTH, y);
   y += VFO_HEIGHT / 2;
+
   hide_b = gtk_button_new_with_label("Hide");
   gtk_widget_set_name(hide_b, "hidebutton");
-  gtk_widget_set_size_request (hide_b, MENU_WIDTH, VFO_HEIGHT / 2);
+  gtk_widget_set_size_request (hide_b, MENU_WIDTH, VFO_HEIGHT / 3);
   g_signal_connect(hide_b, "button-press-event", G_CALLBACK(hideall_cb), NULL);
   gtk_fixed_put(GTK_FIXED(fixed), hide_b, VFO_WIDTH + METER_WIDTH, y);
   y += VFO_HEIGHT / 2;
+  
+  scrot_b = gtk_button_new_with_label("SCROT ");
+  gtk_widget_set_name(scrot_b, "scrotbutton");
+  gtk_widget_set_size_request (hide_b, MENU_WIDTH, (VFO_HEIGHT / 3) * 2);
+  g_signal_connect(scrot_b, "button-press-event", G_CALLBACK(scrot_cb), NULL);
+  gtk_fixed_put(GTK_FIXED(fixed), scrot_b, VFO_WIDTH + METER_WIDTH, y);
+  y += VFO_HEIGHT / 2;
+
   rx_height = my_height - VFO_HEIGHT;
   rx_height -= SLIDERS_HEIGHT * slider_rows;
   rx_height -= TOOLBAR_HEIGHT * toolbar_rows;
