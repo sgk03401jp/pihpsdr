@@ -52,7 +52,7 @@ void loadProperties(const char* filename) {
   PROPERTY* property;
   int lines = 0;
   clearProperties();
-  /****************************************************************************************/
+  /****************************************************************************************
   **
   ** TEMPORARY HOOK:
   ** On Saturn XDMA, the name of the props file has originally been derived from

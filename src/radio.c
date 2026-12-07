@@ -391,7 +391,6 @@ static void radio_restore_state(void);
  * F5                ==>  TX drive
  * F6                ==>  Attenuation/Preamp
  */
- */
 gboolean radio_keypress_cb(GtkWidget *widget, GdkEventKey *event, gpointer data) {
   gboolean ret = TRUE;
 
@@ -595,7 +594,7 @@ static int set_full_screen(gpointer data) {
    * Put the top window in full-screen mode, if full_screen is set
    */
   if (flag) {
-    /** */
+    /**
      * Window-to-fullscreen-transition
      */
     gtk_window_fullscreen_on_monitor(GTK_WINDOW(top_window), screen, this_monitor);

@@ -43,7 +43,8 @@ enum _pa_power_enum {
  * SET    converts an int to a boolean (the result is 0 or 1)
  * NOT    converts an int to a boolean and inverts it
  * TOGGLE has an l-value as argument and inverts it,
- */        TOGGLE(a) is equivalent to a = NOT(a)
+ *        TOGGLE(a) is equivalent to a = NOT(a)
+ */
 
 #define SET(a) (a) ? 1 : 0
 #define NOT(a) (a) ? 0 : 1

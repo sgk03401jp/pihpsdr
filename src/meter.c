@@ -927,7 +927,8 @@ void rxmeter_update(int fps, double rxlvl, double peak, double gain, double out)
     /*
      * dBm value as text. First, center the text "-999 dBm" and
      * then print the actual value right-aligned to the right
-     */ edge
+     * edge
+     */
     cairo_set_source_rgba(cr, COLOUR_METER);
     cairo_set_font_size(cr, 16.0 * scalfac);
     cairo_text_extents(cr, "-999 dBm", &extents);
@@ -1161,7 +1162,7 @@ void txmeter_update(int fps, double pwr, double alc, double swr, double mic, dou
       cairo_stroke(cr);
       /*
        * Radial face gradient
-       * Filled coloured arc up to needle position */
+       * Filled coloured arc up to needle position 
        * TX power colour: green(low) → amber(mid) → red(high)
        */
       {
