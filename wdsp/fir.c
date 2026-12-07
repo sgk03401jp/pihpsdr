@@ -26,6 +26,12 @@ warren@pratt.one
 #define _CRT_SECURE_NO_WARNINGS
 #include "comm.h"
 
+/**
+ * @brief Compute frequency domain multipliers for FFT convolution.
+ * @param NM Number of points in the FFT.
+ * @param c_impulse Impulse response in the time domain.
+ * @return Pointer to the frequency domain multipliers.
+ */
 double* fftcv_mults (int NM, double* c_impulse)
 {
 	double* mults        = (double *) malloc0 (NM * sizeof (complex));
@@ -41,6 +47,10 @@ double* fftcv_mults (int NM, double* c_impulse)
 	return mults;
 }
 
+/** @brief Compute the zeroth-order Bessel function of the first kind.
+ * @param x Argument.
+ * @return Value of the Bessel function.
+ */
 static double bessel_I0(double x)
 {
 	double sum = 1.0;
@@ -56,6 +66,11 @@ static double bessel_I0(double x)
 	return sum;
 }
 
+/** @brief Get the frequency sampling window.
+ * @param N Number of points in the window.
+ * @param wintype Type of the window.
+ * @return Pointer to the window.
+ */
 static double* get_fsamp_window(int N, int wintype)
 {
 	int i;
@@ -108,6 +123,14 @@ static double* get_fsamp_window(int N, int wintype)
 	return window;
 }
 
+/** @brief Compute the frequency sampling window for an odd-length filter.
+ * @param N Number of points in the filter.
+ * @param A Frequency response values.
+ * @param rtype Type of the response.
+ * @param scale Scaling factor.
+ * @param wintype Type of the window.
+ * @return Pointer to the computed impulse response.
+ */
 double* fir_fsamp_odd (int N, double* A, int rtype, double scale, int wintype)
 {
 	int i, j;
@@ -152,6 +175,14 @@ double* fir_fsamp_odd (int N, double* A, int rtype, double scale, int wintype)
 	return c_impulse;
 }
 
+/** @brief Compute the frequency sampling window for an even-length filter.
+ * @param N Number of points in the filter.
+ * @param A Frequency response values.
+ * @param rtype Type of the response.
+ * @param scale Scaling factor.
+ * @param wintype Type of the window.
+ * @return Pointer to the computed impulse response.
+ */
 double* fir_fsamp (int N, double* A, int rtype, double scale, int wintype)
 {
 	int n, i, j, k;
@@ -212,6 +243,16 @@ double* fir_fsamp (int N, double* A, int rtype, double scale, int wintype)
 	return c_impulse;
 }
 
+/** @brief Compute a bandpass filter using the frequency sampling method.
+ * @param N Number of points in the filter.
+ * @param f_low Lower cutoff frequency.
+ * @param f_high Upper cutoff frequency.
+ * @param samplerate Sampling rate.
+ * @param wintype Type of the window.
+ * @param rtype Type of the response.
+ * @param scale Scaling factor.
+ * @return Pointer to the computed impulse response.
+ */
 double* fir_bandpass (int N, double f_low, double f_high, double samplerate, int wintype, int rtype, double scale)
 {
 	// check for previous in the cache
@@ -313,6 +354,13 @@ double* fir_bandpass (int N, double f_low, double f_high, double samplerate, int
 	return c_impulse;
 }
 
+/** @brief Read a filter impulse response from a file.
+ * @param N Number of points in the filter.
+ * @param filename Filename of the input file.
+ * @param rtype Type of the response.
+ * @param scale Scaling factor.
+ * @return Pointer to the computed impulse response.
+ */
 double *fir_read (int N, const char *filename, int rtype, double scale)
 	// N = number of real or complex coefficients (see rtype)
 	// *filename = filename
@@ -355,6 +403,11 @@ double *fir_read (int N, const char *filename, int rtype, double scale)
 	return c_impulse;
 }
 
+/** @brief Compute the analytic signal of a real signal.
+ * @param N Number of points in the signal.
+ * @param in Input signal.
+ * @param out Output signal.
+ */
 void analytic (int N, double* in, double* out)
 {
 	int i;
@@ -382,6 +435,13 @@ void analytic (int N, double* in, double* out)
 	_aligned_free (x);
 }
 
+/** @brief Compute the minimum-phase impulse response.
+ * @param N Number of points in the filter.
+ * @param fir Input impulse response.
+ * @param mpfir Output minimum-phase impulse response.
+ * @param pfactor Polyphase factor.
+ * @param polarity Polarity of the filter.
+ */
 void mp_imp (int N, double* fir, double* mpfir, int pfactor, int polarity)
 {
 	// check for previous in the cache
@@ -465,8 +525,13 @@ void mp_imp (int N, double* fir, double* mpfir, int pfactor, int polarity)
 	add_impulse_to_cache(MP_CACHE, h, N, mpfir);
 }
 
-// impulse response of a zero frequency filter comprising a cascade of two resonators,
-//    each followed by a detrending filter
+/** @brief Compute the impulse response of a zero-frequency filter.
+ * @param nc Number of coefficients (power of two).
+ * @param scale Scaling factor.
+ * @return Pointer to the computed impulse response.
+ * @note impulse response of a zero frequency filter comprising a cascade of two resonators,
+ *   each followed by a detrending filter
+ */
 double* zff_impulse(int nc, double scale)
 {
 	// nc = number of coefficients (power of two)
@@ -498,6 +563,11 @@ double* zff_impulse(int nc, double scale)
 	return c_dresdet;
 }
 
+/** @brief Structure for managing minimum-phase filter computations.
+ * @param N Number of points in the filter.
+ * @param pfactor Polyphase factor.
+ * @param size Size of the filter.
+ */
 typedef struct _minphase
 {
     int N;
@@ -517,6 +587,11 @@ typedef struct _minphase
     fftw_plan p_imp;
 } minphase, *MINPHASE;
 
+/** @brief Create a minimum-phase filter.
+ * @param N Number of points in the filter.
+ * @param pfactor Polyphase factor.
+ * @return Pointer to the created minimum-phase filter.
+ */
 MINPHASE create_minphase (int N, int pfactor)
 {
     MINPHASE a  = (MINPHASE) malloc0 (sizeof (minphase));
@@ -542,6 +617,9 @@ MINPHASE create_minphase (int N, int pfactor)
     return a;
 }
 
+/** @brief Destroy a minimum-phase filter.
+ * @param a Pointer to the minimum-phase filter to destroy.
+ */
 void destroy_minphase (MINPHASE a)
 {
     fftw_destroy_plan (a->p_imp);
@@ -558,6 +636,11 @@ void destroy_minphase (MINPHASE a)
     _aligned_free (a);
 }
 
+/** @brief Execute the minimum-phase impulse response computation.
+ * @param a Pointer to the minimum-phase filter.
+ * @param fir Input impulse response.
+ * @param mpfir Output minimum-phase impulse response.
+ */
 void mp_imp_exec (MINPHASE a, double* fir, double* mpfir)
 {
     int i, size = a->size, N = a->N;
@@ -596,6 +679,7 @@ void mp_imp_exec (MINPHASE a, double* fir, double* mpfir)
     memcpy (mpfir,  a->impulse, N * sizeof (complex));
 }
 
+/** @brief Structure for managing frequency sampling filter computations. */
 typedef struct _fsamp
 {
     int N;
@@ -610,6 +694,11 @@ typedef struct _fsamp
     fftw_plan p_c2r;
 } fsamp, *FSAMP;
 
+/** @brief Create a frequency sampling filter.
+ * @param N Number of points in the filter.
+ * @param wintype Window type.
+ * @return Pointer to the created frequency sampling filter.
+ */
 FSAMP create_fsamp (int N, int wintype)
 {
     FSAMP a = (FSAMP) malloc0 (sizeof (fsamp));
@@ -639,6 +728,9 @@ FSAMP create_fsamp (int N, int wintype)
     return a;
 }
 
+/** @brief Destroy a frequency sampling filter.
+ * @param a Pointer to the frequency sampling filter to destroy.
+ */
 void destroy_fsamp (FSAMP a)
 {
     fftw_destroy_plan (a->p_c2r);
@@ -650,6 +742,13 @@ void destroy_fsamp (FSAMP a)
     _aligned_free (a);
 }
 
+/** @brief Execute the frequency sampling filter computation.
+ * @param a Pointer to the frequency sampling filter.
+ * @param A Input frequency samples.
+ * @param coef Output coefficients.
+ * @param rtype Response type.
+ * @param scale Scaling factor.
+ */
 void fsamp_exec (FSAMP a, double* A, double* coef, int rtype, double scale)
 {
     int k, i, N = a->N, nh = a->nh;

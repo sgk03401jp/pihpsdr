@@ -27,6 +27,11 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Calculate the size of the matched filter.
+ * @param rate Sample rate (samples/second).
+ * @param fwhm Bandwidth (Hz).
+ * @return The calculated size.
+ */
 static int calc_size (double rate, double fwhm)
 {
 	double nc_d = 1.2067 * rate / fwhm;
@@ -42,6 +47,15 @@ static int calc_size (double rate, double fwhm)
 	return nc;
 }
 
+/** @brief Build a matched filter.
+ * @param nc Number of impulse response values, POWER OF TWO
+ * @param rate Sample rate (samples/second)
+ * @param f Center frequency (Hz)
+ * @param fwhm Bandwidth (Hz)
+ * @param scale Scale factor to apply to impulse response
+ * @param imp_pos Position of the impulse response
+ * @return Pointer to the built matched filter
+ */
 double* build_matched (int nc, double rate, double f, double fwhm, double scale, int imp_pos)
 {
 	// nc - number of impulse response values, POWER OF TWO
@@ -120,6 +134,19 @@ double* build_matched (int nc, double rate, double f, double fwhm, double scale,
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create a matched filter.
+ * @param run Run flag.
+ * @param position Position flag.
+ * @param size Size of the filter.
+ * @param in Input array.
+ * @param out Output array.
+ * @param f_center Center frequency (Hz).
+ * @param bandwidth Bandwidth (Hz).
+ * @param samplerate Sample rate (samples/second).
+ * @param gain Gain factor.
+ * @param mode Mode flag.
+ * @return Pointer to the created matched filter.
+ */
 MATCHED create_matched (int run, int position, int size, double* in, double* out,
 	double f_center, double bandwidth, int samplerate, double gain, int mode)
 {
@@ -144,17 +171,27 @@ MATCHED create_matched (int run, int position, int size, double* in, double* out
 	return a;
 }
 
+/** @brief Destroy a matched filter.
+ * @param a Pointer to the matched filter to destroy.
+ */
 void destroy_matched (MATCHED a)
 {
 	destroy_fircore (a->p);
 	_aligned_free (a);
 }
 
+/** @brief Flush the matched filter.
+ * @param a Pointer to the matched filter to flush.
+ */
 void flush_matched (MATCHED a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Execute the matched filter.
+ * @param a Pointer to the matched filter to execute.
+ * @param pos Position flag.
+ */
 void xmatched (MATCHED a, int pos)
 {
 	if (a->run && a->position == pos)
@@ -176,6 +213,11 @@ void xmatched (MATCHED a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof(complex));
 }
 
+/** @brief Set the input and output buffers for the matched filter.
+ * @param a Pointer to the matched filter.
+ * @param in Input array.
+ * @param out Output array.
+ */
 void setBuffers_matched (MATCHED a, double* in, double* out)
 {
 	a->in = in;
@@ -183,6 +225,10 @@ void setBuffers_matched (MATCHED a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Set the sample rate for the matched filter.
+ * @param a Pointer to the matched filter.
+ * @param rate Sample rate (samples/second).
+ */
 void setSamplerate_matched (MATCHED a, int rate)
 {
 	a->samplerate = rate;
@@ -195,6 +241,10 @@ void setSamplerate_matched (MATCHED a, int rate)
 	_aligned_free(impulse);
 }
 
+/** @brief Set the size of the matched filter.
+ * @param a Pointer to the matched filter.
+ * @param size Size of the filter.
+ */
 void setSize_matched (MATCHED a, int size)
 {
 	a->size = size;
@@ -209,6 +259,10 @@ void setSize_matched (MATCHED a, int size)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the gain for the matched filter.
+ * @param a Pointer to the matched filter.
+ * @param gain Gain factor.
+ */
 void setGain_matched (MATCHED a, double gain)
 {
 	a->gain = gain;
@@ -218,6 +272,12 @@ void setGain_matched (MATCHED a, double gain)
 	_aligned_free (impulse);
 }
 
+/** @brief Calculate the matched filter parameters.
+ * @param a Pointer to the matched filter.
+ * @param f_center Center frequency (Hz).
+ * @param bandwidth Bandwidth (Hz).
+ * @param gain Gain factor.
+ */
 void CalcMatchedFilter (MATCHED a, double f_center, double bandwidth, double gain)
 {
 	if ((a->f_center != f_center) || (a->bandwidth != bandwidth) || (a->gain != gain))
@@ -242,6 +302,10 @@ void CalcMatchedFilter (MATCHED a, double f_center, double bandwidth, double gai
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run flag for the matched filter.
+ * @param channel Channel number.
+ * @param run Run flag.
+ */
 PORT
 void SetRXAMatchedRun (int channel, int run)
 {
@@ -251,6 +315,11 @@ void SetRXAMatchedRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the frequencies for the matched filter.
+ * @param channel Channel number.
+ * @param f_center Center frequency (Hz).
+ * @param bandwidth Bandwidth (Hz).
+ */
 PORT
 void SetRXAMatchedFreqs (int channel, double f_center, double bandwidth)
 {
@@ -260,6 +329,10 @@ void SetRXAMatchedFreqs (int channel, double f_center, double bandwidth)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the gain for the matched filter.
+ * @param channel Channel number.
+ * @param gain Gain factor.
+ */
 PORT
 void SetRXAMatchedGain (int channel, double gain)
 {

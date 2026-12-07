@@ -60,7 +60,7 @@ SIPHON create_siphon (int run, int position, int mode, int disp, int insize,
 	a->disp = disp;
 	a->insize = insize;
 	a->in = in;
-	a->sipsize = sipsize;	// NOTE:  sipsize MUST BE A POWER OF TWO!!
+	a->sipsize = sipsize;	/* NOTE:  sipsize MUST BE A POWER OF TWO!! */
 	a->fftsize = fftsize;
 	a->specmode = specmode;
 	a->sipbuff = (double *) malloc0 (a->sipsize * sizeof (complex));
@@ -188,7 +188,7 @@ void sip_spectrum (SIPHON a)
 
 PORT
 void RXAGetaSipF (int channel, float* out, int size)
-{	// return raw samples as floats
+{	/* return raw samples as floats */
 	SIPHON a= rxa[channel].sip1.p;
 	int i;
 	EnterCriticalSection (&a->update);
@@ -208,7 +208,7 @@ void RXAGetaSipF (int channel, float* out, int size)
 
 PORT
 void RXAGetaSipF1 (int channel, float* out, int size)
-{	// return raw samples as floats
+{	/* return raw samples as floats */
 	SIPHON a= rxa[channel].sip1.p;
 	int i;
 	EnterCriticalSection (&a->update);
@@ -262,7 +262,7 @@ void TXASetSipDisplay (int channel, int disp)
 
 PORT
 void TXAGetaSipF (int channel, float* out, int size)
-{	// return raw samples as floats
+{	/* return raw samples as floats */
 	SIPHON a = txa[channel].sip1.p;
 	int i;
 	EnterCriticalSection (&a->update);
@@ -282,7 +282,7 @@ void TXAGetaSipF (int channel, float* out, int size)
 
 PORT
 void TXAGetaSipF1 (int channel, float* out, int size)
-{	// return raw samples as floats
+{	/* return raw samples as floats */
 	SIPHON a = txa[channel].sip1.p;
 	int i;
 	EnterCriticalSection (&a->update);
@@ -313,7 +313,7 @@ void TXASetSipSpecmode (int channel, int mode)
 
 PORT
 void TXAGetSpecF1 (int channel, float* out)
-{	// return spectrum magnitudes in dB
+{	/* return spectrum magnitudes in dB */
 	SIPHON a = txa[channel].sip1.p;
 	int i, j, mid, m, n;
 	EnterCriticalSection (&a->update);
@@ -323,14 +323,14 @@ void TXAGetSpecF1 (int channel, float* out)
 	sip_spectrum (a);
 	mid = a->fftsize / 2;
 	if (!InterlockedAnd (&a->specmode, 1))
-		// swap the halves of the spectrum
+		/* swap the halves of the spectrum */
 		for (i = 0, j = mid; i < mid; i++, j++)
 		{
 			out[i] = (float)(10.0 * mlog10 (a->specout[2 * j + 0] * a->specout[2 * j + 0] + a->specout[2 * j + 1] * a->specout[2 * j + 1] + 1.0e-60));
 			out[j] = (float)(10.0 * mlog10 (a->specout[2 * i + 0] * a->specout[2 * i + 0] + a->specout[2 * i + 1] * a->specout[2 * i + 1] + 1.0e-60));
 		}
 	else
-		// mirror each half of the spectrum in-place
+		/* mirror each half of the spectrum in-place */
 		for (i = 0, j = mid - 1, m = mid, n = a->fftsize - 1; i < mid; i++, j--, m++, n--)
 		{
 			out[i] = (float)(10.0 * mlog10 (a->specout[2 * j + 0] * a->specout[2 * j + 0] + a->specout[2 * j + 1] * a->specout[2 * j + 1] + 1.0e-60));
@@ -365,8 +365,8 @@ void TXASetSipAllocDisps (int channel, int n_alloc_disps, int* alloc_run, int* a
 *																										*
 ********************************************************************************************************/
 
-#define MAX_EXT_SIPHONS	(2)									// maximum number of Siphons called from outside wdsp
-__declspec (align (16)) SIPHON psiphon[MAX_EXT_SIPHONS];	// array of pointers for Siphons used EXTERNAL to wdsp
+#define MAX_EXT_SIPHONS	(2)									/* maximum number of Siphons called from outside wdsp */
+__declspec (align (16)) SIPHON psiphon[MAX_EXT_SIPHONS];	/* array of pointers for Siphons used EXTERNAL to wdsp */
 
 
 PORT
@@ -397,7 +397,7 @@ void xsiphonEXT (int id, double* buff)
 
 PORT
 void GetaSipF1EXT (int id, float* out, int size)
-{	// return raw samples as floats
+{	/* return raw samples as floats */
 	SIPHON a = psiphon[id];
 	int i;
 	EnterCriticalSection (&a->update);

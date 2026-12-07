@@ -44,6 +44,9 @@ enum _slew
 	OFF
 };
 
+/** @brief Create the slew structures
+ * @param a The IOB structure
+ */
 void create_slews (IOB a)
 {
 	int i;
@@ -79,12 +82,18 @@ void create_slews (IOB a)
 	InterlockedBitTestAndReset (&a->slew.downflag, 0);
 }
 
+/** @brief Destroy the slew structures
+ * @param a The IOB structure
+ */
 void destroy_slews(IOB a)
 {
 	_aligned_free (a->slew.cdown);
 	_aligned_free (a->slew.cup);
 }
 
+/** @brief Flush the slew structures
+ * @param a The IOB structure
+ */
 void flush_slews (IOB a)
 {
 	a->slew.ustate = BEGIN;
@@ -95,6 +104,10 @@ void flush_slews (IOB a)
 	InterlockedBitTestAndReset (&a->slew.downflag, 0);
 }
 
+/** @brief Perform the up-slew operation
+ * @param a The IOB structure
+ * @param pin The input array
+ */
 void upslew0 (IOB a, double* pin)
 {
 	int i;
@@ -159,6 +172,11 @@ void upslew0 (IOB a, double* pin)
 	}
 }
 
+/** @brief Perform the up-slew operation with real input
+ * @param a The IOB structure
+ * @param pIin The input I array
+ * @param pQin The input Q array
+ */
 void upslew2 (IOB a, INREAL* pIin, INREAL* pQin)
 {
 	int i;
@@ -223,6 +241,10 @@ void upslew2 (IOB a, INREAL* pIin, INREAL* pQin)
 	}
 }
 
+/** @brief Perform the down-slew operation
+ * @param a The IOB structure
+ * @param pout The output array
+ */
 void downslew0 (IOB a, double* pout)
 {
 	int i;
@@ -299,6 +321,11 @@ void downslew0 (IOB a, double* pout)
 	}
 }
 
+/** @brief Perform the down-slew operation with real input
+ * @param a The IOB structure
+ * @param pIout The output I array
+ * @param pQout The output Q array
+ */
 void downslew2 (IOB a, OUTREAL* pIout, OUTREAL* pQout)
 {
 	int i;
@@ -381,6 +408,9 @@ void downslew2 (IOB a, OUTREAL* pIout, OUTREAL* pQout)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create the IO buffers
+ * @param channel The channel number
+ */
 void create_iobuffs (int channel)
 {
 	int n;
@@ -422,6 +452,9 @@ void create_iobuffs (int channel)
 	_beginthread(flushChannel, 0, (void*)(uintptr_t)a->channel);
 }
 
+/** @brief Destroy the IO buffers
+ * @param channel The channel number
+ */
 void destroy_iobuffs (int channel)
 {
 	IOB a = ch[channel].iob.pc;
@@ -438,6 +471,9 @@ void destroy_iobuffs (int channel)
 	_aligned_free (a);
 }
 
+/** @brief Flush the IO buffers
+ * @param channel The channel number
+ */
 void flush_iobuffs (int channel)
 {
 	int n;
@@ -458,7 +494,12 @@ void flush_iobuffs (int channel)
 	flush_slews (a);
 }
 
-
+/** @brief Exchange data between the input and output buffers
+ * @param channel The channel number
+ * @param in The input array
+ * @param out The output array
+ * @param error The error code
+ */
 PORT	//double, interleaved I/Q
 void fexchange0 (int channel, double* in, double* out, int* error)
 {
@@ -513,6 +554,14 @@ void fexchange0 (int channel, double* in, double* out, int* error)
 	}
 }
 
+/** @brief Exchange data between the input and output buffers with separate I/Q arrays
+ * @param channel The channel number
+ * @param Iin The input I array
+ * @param Qin The input Q array
+ * @param Iout The output I array
+ * @param Qout The output Q array
+ * @param error The error code
+ */
 PORT	//separate I/Q buffers
 void fexchange2 (int channel, INREAL *Iin, INREAL *Qin, OUTREAL *Iout, OUTREAL *Qout, int* error)
 {
@@ -578,6 +627,11 @@ void fexchange2 (int channel, INREAL *Iin, INREAL *Qin, OUTREAL *Iout, OUTREAL *
 	}
 }
 
+/** @brief Exchange data between the input and output buffers with double precision
+ * @param channel The channel number
+ * @param in The input array
+ * @param out The output array
+ */
 void dexchange (int channel, double* in, double* out)
 {
 	int n;

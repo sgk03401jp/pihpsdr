@@ -65,15 +65,15 @@ SYNCB create_syncbuffs (int accept, int nstreams, int max_insize, int max_outsiz
 void destroy_syncbuffs (SYNCB a)
 {
 	int i;
-	InterlockedBitTestAndReset(&a->accept, 0);		// shut the Syncbound() gate to prevent new infusions
-	EnterCriticalSection (&a->csIN);				// wait until the current Inbound() infusion is finished
-	EnterCriticalSection (&a->csOUT);				// block the syncb thread before syncbdata()
-	Sleep (25);										// wait for the thread to arrive at the top of the syncb_main() loop
-	InterlockedBitTestAndReset(&a->run, 0);			// set a trap for the syncb thread
-	ReleaseSemaphore(a->Sem_BuffReady, 1, 0);		// be sure the syncb thread can pass WaitForSingleObject in syncb_main()									//
-	LeaveCriticalSection (&a->csOUT);				// let the thread pass to the trap in syncbdata()
+	InterlockedBitTestAndReset(&a->accept, 0);		/* shut the Syncbound() gate to prevent new infusions */
+	EnterCriticalSection (&a->csIN);				/* wait until the current Inbound() infusion is finished */
+	EnterCriticalSection (&a->csOUT);				/* block the syncb thread before syncbdata() */
+	Sleep (25);										/* wait for the thread to arrive at the top of the syncb_main() loop */
+	InterlockedBitTestAndReset(&a->run, 0);			/* set a trap for the syncb thread */
+	ReleaseSemaphore(a->Sem_BuffReady, 1, 0);		/* be sure the syncb thread can pass WaitForSingleObject in syncb_main()									*/
+	LeaveCriticalSection (&a->csOUT);				/* let the thread pass to the trap in syncbdata() */
 	LeaveCriticalSection (&a->csIN);				
-	Sleep (2);										// wait for the syncb thread to die
+	Sleep (2);										/* wait for the syncb thread to die */
 	DeleteCriticalSection (&a->csOUT);
 	DeleteCriticalSection (&a->csIN);
 	CloseHandle (a->Sem_BuffReady);
@@ -174,20 +174,20 @@ void syncb_main (void *p)
 
 void SetSYNCBRingOutsize (SYNCB a, int size)
 {
-	InterlockedBitTestAndReset(&a->accept, 0);		// shut the Syncbound() gate to prevent new infusions
-	EnterCriticalSection (&a->csIN);				// wait until the current Syncbound() infusion is finished
-	EnterCriticalSection (&a->csOUT);				// block the syncb thread before syncbdata()
-	Sleep (25);										// wait for the thread to arrive at the top of the syncb_main() loop
-	InterlockedBitTestAndReset(&a->run, 0);			// set a trap for the syncb thread
-	ReleaseSemaphore(a->Sem_BuffReady, 1, 0);		// be sure the syncb thread can pass WaitForSingleObject in syncb_main()									//
-	LeaveCriticalSection (&a->csOUT);				// let the thread pass to the trap in syncbdata()
-	Sleep (2);										// wait for the syncb thread to die
-	flush_syncbuffs(a);								// restore ring to pristine condition
-	a->r1_outsize = size;							// set its new outsize
-	InterlockedBitTestAndSet(&a->run,0);			// remove the syncb thread trap
-	start_syncbthread(a);							// start the syncb thread
-	LeaveCriticalSection (&a->csIN);				// enable Syncbound() processing
-	InterlockedBitTestAndSet(&a->accept, 0);		// open the Syncbound() gate
+	InterlockedBitTestAndReset(&a->accept, 0);		/* shut the Syncbound() gate to prevent new infusions */
+	EnterCriticalSection (&a->csIN);				/* wait until the current Syncbound() infusion is finished */
+	EnterCriticalSection (&a->csOUT);				/* block the syncb thread before syncbdata() */
+	Sleep (25);										/* wait for the thread to arrive at the top of the syncb_main() loop */
+	InterlockedBitTestAndReset(&a->run, 0);			/* set a trap for the syncb thread */
+	ReleaseSemaphore(a->Sem_BuffReady, 1, 0);		/* be sure the syncb thread can pass WaitForSingleObject in syncb_main()									*/
+	LeaveCriticalSection (&a->csOUT);				/* let the thread pass to the trap in syncbdata() */
+	Sleep (2);										/* wait for the syncb thread to die */
+	flush_syncbuffs(a);								/* restore ring to pristine condition */
+	a->r1_outsize = size;							/* set its new outsize */
+	InterlockedBitTestAndSet(&a->run,0);			/* remove the syncb thread trap */
+	start_syncbthread(a);							/* start the syncb thread */
+	LeaveCriticalSection (&a->csIN);				/* enable Syncbound() processing */
+	InterlockedBitTestAndSet(&a->accept, 0);		/* open the Syncbound() gate */
 }
 
 /********************************************************************************************************

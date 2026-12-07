@@ -227,7 +227,7 @@ void setBandwidth_varsamp (VARSAMP a, double fc_low, double fc_high)
 	}
 }
 
-// exported calls
+/* exported calls */
 
 PORT
 void* create_varsampV (int in_rate, int out_rate, int R)

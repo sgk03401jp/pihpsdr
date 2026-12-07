@@ -26,6 +26,9 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief The main function for the WDSP thread
+ * @param pargs The arguments for the thread
+ */
 void wdspmain (void *pargs)
 {
 	DWORD taskIndex = 0;
@@ -62,6 +65,9 @@ void wdspmain (void *pargs)
     InterlockedBitTestAndReset (&ch[channel].main_alive, 0);    // Added 2026-10
 }
 
+/** @brief Create the main structure for a channel
+ * @param channel The channel number
+ */
 void create_main (int channel)
 {
 	switch (ch[channel].type)
@@ -73,11 +79,14 @@ void create_main (int channel)
 		create_txa (channel);
 		break;
 	case 31:  //
-		
+
 		break;
 	}
 }
 
+/** @brief Destroy the main structure for a channel
+ * @param channel The channel number
+ */
 void destroy_main (int channel)
 {
 	switch (ch[channel].type)
@@ -89,11 +98,14 @@ void destroy_main (int channel)
 		destroy_txa (channel);
 		break;
 	case 31:  //
-		
+
 		break;
 	}
 }
 
+/** @brief Flush the main structure for a channel
+ * @param channel The channel number
+ */
 void flush_main (int channel)
 {
 	switch (ch[channel].type)
@@ -105,11 +117,14 @@ void flush_main (int channel)
 		flush_txa (channel);
 		break;
 	case 31:
-		
+
 		break;
 	}
 }
 
+/** @brief Set the input samplerate for the main structure of a channel
+ * @param channel The channel number
+ */
 void setInputSamplerate_main (int channel)
 {
 	switch (ch[channel].type)
@@ -126,6 +141,9 @@ void setInputSamplerate_main (int channel)
 	}
 }
 
+/** @brief Set the output samplerate for the main structure of a channel
+ * @param channel The channel number
+ */
 void setOutputSamplerate_main (int channel)
 {
 	switch (ch[channel].type)
@@ -142,6 +160,9 @@ void setOutputSamplerate_main (int channel)
 	}
 }
 
+/** @brief Set the DSP samplerate for the main structure of a channel
+ * @param channel The channel number
+ */
 void setDSPSamplerate_main (int channel)
 {
 	switch (ch[channel].type)
@@ -158,6 +179,9 @@ void setDSPSamplerate_main (int channel)
 	}
 }
 
+/** @brief Set the DSP buffer size for the main structure of a channel
+ * @param channel The channel number
+ */
 void setDSPBuffsize_main (int channel)
 {
 	switch (ch[channel].type)

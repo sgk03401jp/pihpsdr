@@ -127,6 +127,10 @@ typedef struct _nnr
 	int nover;
 } nnr, * NNR;
 
+/** @brief Compute the zeroth-order modified Bessel function of the first kind.
+ * @param x Input value.
+ * @return Function value.
+ */
 static double nnr_i0 (double x)
 {
 	double sum = 1.0, t = 1.0, xh = 0.5 * x, t2;
@@ -141,6 +145,9 @@ static double nnr_i0 (double x)
 	return sum;
 }
 
+/** @brief Design the prototype filter for the neural network.
+ * @param a Pointer to the neural network.
+ */
 static void nnr_design_proto (NNR a)
 {
 	int n, M = a->nproto;
@@ -164,6 +171,9 @@ static void nnr_design_proto (NNR a)
 	for (n = 0; n < M; n++) a->proto[n] /= sum;
 }
 
+/** @brief Design the windows for the neural network STFT.
+ * @param t Pointer to the neural network STFT structure.
+ */
 static void nnr_design_windows (nnrstft* t)
 {
 	int n;
@@ -177,7 +187,14 @@ static void nnr_design_windows (nnrstft* t)
 	t->olascale = (2.0 / (double)t->overlap) / (double)t->fftsize;
 }
 
-
+/** @brief Build the STFT for the neural network.
+ * @param a Pointer to the neural network.
+ * @param slot Slot index.
+ * @param fftsize FFT size.
+ * @param hop Hop size.
+ * @param lookahead Lookahead size.
+ * @return 1 on success, 0 on failure.
+ */
 static int nnr_build_stft (NNR a, int slot, int fftsize, int hop,
 	int lookahead)
 {
@@ -221,7 +238,10 @@ static int nnr_build_stft (NNR a, int slot, int fftsize, int hop,
 	return 1;
 }
 
-
+/** @brief Free the STFT for the neural network.
+ * @param a Pointer to the neural network.
+ * @param slot Slot index.
+ */
 static void nnr_free_stft (NNR a, int slot)
 {
 	nnrstft* t = &a->st[slot];
@@ -238,7 +258,10 @@ static void nnr_free_stft (NNR a, int slot)
 	memset (t, 0, sizeof (nnrstft));
 }
 
-
+/** @brief Activate the STFT for the neural network.
+ * @param a Pointer to the neural network.
+ * @param slot Slot index.
+ */
 static void nnr_activate (NNR a, int slot)
 {
 	nnrstft* t = &a->st[slot];
@@ -259,7 +282,10 @@ static void nnr_activate (NNR a, int slot)
 }
 
 
-
+/** @brief Put a value into the FIFO buffer.
+ * @param a Pointer to the neural network.
+ * @param v Value to put into the buffer.
+ */
 static void nnr_fifo_put (NNR a, double v)
 {
 	if (a->orcount >= a->orsize)
@@ -273,6 +299,10 @@ static void nnr_fifo_put (NNR a, double v)
 	a->orcount++;
 }
 
+/** @brief Get a value from the FIFO buffer.
+ * @param a Pointer to the neural network.
+ * @return Value from the buffer.
+ */
 static double nnr_fifo_get (NNR a)
 {
 	double v;
@@ -287,6 +317,10 @@ static double nnr_fifo_get (NNR a)
 	return v;
 }
 
+/** @brief Push a value into the output buffer.
+ * @param a Pointer to the neural network.
+ * @param y Value to push into the buffer.
+ */
 static void nnr_push_output (NNR a, double y)
 {
 	int k, p, q;
@@ -306,6 +340,9 @@ static void nnr_push_output (NNR a, double y)
 	}
 }
 
+/** @brief Process a frame for the neural network.
+ * @param a Pointer to the neural network.
+ */
 static void nnr_frame (NNR a)
 {
 	int k;
@@ -343,6 +380,10 @@ static void nnr_frame (NNR a)
 	memset  (a->oacc + a->fftsize - a->hop, 0, a->hop * sizeof (double));
 }
 
+/** @brief Push a value into the input buffer.
+ * @param a Pointer to the neural network.
+ * @param x Value to push into the buffer.
+ */
 static void nnr_push_input (NNR a, double x)
 {
 	int j, p;
@@ -370,6 +411,9 @@ static void nnr_push_input (NNR a, double x)
 	}
 }
 
+/** @brief Reset the state of the neural network.
+ * @param a Pointer to the neural network.
+ */
 static void nnr_reset_state (NNR a)
 {
 	int i;
@@ -396,6 +440,9 @@ static void nnr_reset_state (NNR a)
 	for (i = 0; i < a->prime; i++) nnr_fifo_put (a, 0.0);
 }
 
+/** @brief Calculate the neural network parameters.
+ * @param a Pointer to the neural network.
+ */
 static void calc_nnr (NNR a)
 {
 	{
@@ -523,6 +570,9 @@ static void calc_nnr (NNR a)
 		a->prime, a->delay, 1000.0 * (double)a->delay / (double)a->rate);
 }
 
+/** @brief Deinitialize the neural network parameters.
+ * @param a Pointer to the neural network.
+ */
 static void decalc_nnr (NNR a)
 {
 	int k;
@@ -543,6 +593,17 @@ static void decalc_nnr (NNR a)
 	_aligned_free (a->proto);
 }
 
+/** @brief Create a new neural network instance.
+ * @param run Run flag.
+ * @param position Position flag.
+ * @param size Buffer size.
+ * @param in_buff Input buffer.
+ * @param out_buff Output buffer.
+ * @param rate Sampling rate.
+ * @param mask_floor Mask floor value.
+ * @param cmode Channel mode.
+ * @return Pointer to the created neural network instance, or 0 on error.
+ */
 NNR create_nnr
 	(
 	int run,
@@ -575,17 +636,27 @@ NNR create_nnr
 	return a;
 }
 
+/** @brief Destroy a neural network instance.
+ * @param a Pointer to the neural network instance.
+ */
 void destroy_nnr (NNR a)
 {
 	decalc_nnr (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush the neural network buffer.
+ * @param a Pointer to the neural network instance.
+ */
 void flush_nnr (NNR a)
 {
 	nnr_reset_state (a);
 }
 
+/** @brief Process a frame for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @param pos Position flag.
+ */
 void xnnr (NNR a, int pos)
 {
 	if (a->run && a->position == pos)
@@ -615,12 +686,21 @@ void xnnr (NNR a, int pos)
 		memcpy (a->out_buff, a->in_buff, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @param in Input buffer.
+ * @param out Output buffer.
+ */
 void setBuffers_nnr (NNR a, double* in, double* out)
 {
 	a->in_buff  = in;
 	a->out_buff = out;
 }
 
+/** @brief Set the sampling rate for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @param rate Sampling rate.
+ */
 void setSamplerate_nnr (NNR a, int rate)
 {
 	int keep = a->model;
@@ -630,6 +710,10 @@ void setSamplerate_nnr (NNR a, int rate)
 	setModel_nnr (a, keep);
 }
 
+/** @brief Set the buffer size for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @param size Buffer size.
+ */
 void setSize_nnr (NNR a, int size)
 {
 	int keep = a->model;
@@ -639,6 +723,10 @@ void setSize_nnr (NNR a, int size)
 	setModel_nnr (a, keep);
 }
 
+/** @brief Call a function on all loaded models.
+ * @param a Pointer to the neural network instance.
+ * @param call Function to call.
+ */
 #define NNR_ALL_MODELS(a, call)                                            \
 	do {                                                                   \
 		int _k;                                                            \
@@ -671,26 +759,48 @@ int setModel_nnr (NNR a, int slot)
 	return a->model;
 }
 
+/** @brief Get the current model slot for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @return Current model slot.
+ */
 int getModel_nnr (NNR a)
 {
 	return a->model;
 }
 
+/** @brief Get the delay for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @return Delay.
+ */
 int getDelay_nnr (NNR a)
 {
 	return a->delay;
 }
 
+/** @brief Get the run flag for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @return Run flag.
+ */
 int getRun_nnr (NNR a)
 {
 	return a->run;
 }
 
+/** @brief Get the position flag for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @return Position flag.
+ */
 int getPosition_nnr (NNR a)
 {
 	return a->position;
 }
 
+/** @brief Get the training band for the neural network.
+ * @param a Pointer to the neural network instance.
+ * @param band_low Pointer to the lower band edge.
+ * @param band_high Pointer to the upper band edge.
+ * @return 1 if successful, 0 otherwise.
+ */
 int getNNRTrainingBand (NNR a, double* band_low, double* band_high)
 {
 	NNET n = a->nets[a->model];
@@ -705,7 +815,9 @@ int getNNRTrainingBand (NNR a, double* band_low, double* band_high)
 *																										*
 ********************************************************************************************************/
 
-
+/** @brief Set the bypass run flag for the neural network.
+ * @param channel Channel number.
+ */
 void setNNRbypassRun (int channel)
 {
 	double band_low = 0.0, band_high = 0.0;
@@ -767,6 +879,10 @@ void setNNRbypassRun (int channel)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run flag for the neural network.
+ * @param channel Channel number.
+ * @param setit Run flag value.
+ */
 PORT void
 SetRXANNRRun (int channel, int setit)
 {
@@ -780,6 +896,10 @@ SetRXANNRRun (int channel, int setit)
 	}
 }
 
+/** @brief Set the position flag for the neural network.
+ * @param channel Channel number.
+ * @param position Position flag value.
+ */
 PORT void
 SetRXANNRPosition (int channel, int position)
 {
@@ -787,8 +907,12 @@ SetRXANNRPosition (int channel, int position)
 	(void)position;
 }
 
-// Major user control - Sets the minimum gain which effectively sets
-//    the amount of pass-through signal/noise for user comfort.
+/** @brief Set the mask floor for the neural network.
+ * @param channel Channel number.
+ * @param floor_db Mask floor value.
+ * @note Major user control - Sets the minimum gain which effectively sets
+ * the amount of pass-through signal/noise for user comfort.
+ */
 PORT void
 SetRXANNRMaskFloor (int channel, double floor_db)
 {
@@ -798,7 +922,12 @@ SetRXANNRMaskFloor (int channel, double floor_db)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Select which model to use -- selects the 'slot'.
+/** @brief Set the model for the neural network.
+ * @param channel Channel number.
+ * @param slot Model slot.
+ * @return Current model slot.
+ * @note Select which model to use -- selects the 'slot'.
+ */
 PORT int
 SetRXANNRModel (int channel, int slot)
 {
@@ -810,7 +939,11 @@ SetRXANNRModel (int channel, int slot)
 	return now;
 }
 
-// Returns the model currently in use.
+/** @brief Get the model for the neural network.
+ * @param channel Channel number.
+ * @return Current model slot.
+ * @note Returns the model currently in use.
+ */
 PORT int
 GetRXANNRModel (int channel)
 {
@@ -821,8 +954,12 @@ GetRXANNRModel (int channel)
 	return now;
 }
 
-// 'cmode == 0' returns audio in both I and Q.
-// 'cmode != 0' returns audio in I and '0.0' in Q.
+/** @brief Set the cmode for the neural network.
+ * @param channel Channel number.
+ * @param cmode Cmode value.
+ * @note 'cmode == 0' returns audio in both I and Q.
+ * @note 'cmode != 0' returns audio in I and '0.0' in Q.
+ */
 PORT void
 SetRXANNRcmode (int channel, int cmode)
 {
@@ -831,7 +968,11 @@ SetRXANNRcmode (int channel, int cmode)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+/** @brief Set the test mode for the neural network.
+ * @param channel Channel number.
+ * @param mode Test mode value.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRTestMode (int channel, int mode)
 {
@@ -841,7 +982,12 @@ SetRXANNRTestMode (int channel, int mode)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+/** @brief Set the alpha parameter for the neural network.
+ * @param channel Channel number.
+ * @param alpha Alpha value.
+ * @note Used in testing; not intended as a user control.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRAlpha (int channel, double alpha)
 {
@@ -850,7 +996,11 @@ SetRXANNRAlpha (int channel, double alpha)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+/** @brief Set the alpha knee parameter for the neural network.
+ * @param channel Channel number.
+ * @param knee_db Knee value in dB.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRAlphaKnee (int channel, double knee_db)
 {
@@ -859,7 +1009,11 @@ SetRXANNRAlphaKnee (int channel, double knee_db)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+    /** @brief Set the tau parameter for the neural network.
+ * @param channel Channel number.
+ * @param tau Tau value.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRTau (int channel, double tau)
 {
@@ -868,7 +1022,11 @@ SetRXANNRTau (int channel, double tau)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+/** @brief Set the maximum gain parameter for the neural network.
+ * @param channel Channel number.
+ * @param gmax_db Maximum gain value in dB.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRMaxGain (int channel, double gmax_db)
 {
@@ -877,7 +1035,12 @@ SetRXANNRMaxGain (int channel, double gmax_db)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
-// Used in testing; not intended as a user control.
+/** @brief Set the smoothing parameters for the neural network.
+ * @param channel Channel number.
+ * @param att_ms Attack time in milliseconds.
+ * @param rel_ms Release time in milliseconds.
+ * @note Used in testing; not intended as a user control.
+ */
 PORT void
 SetRXANNRSmooth (int channel, double att_ms, double rel_ms)
 {

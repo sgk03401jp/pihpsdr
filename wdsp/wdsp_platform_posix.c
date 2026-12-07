@@ -34,23 +34,25 @@ warren@wpratt.com
 
 #if !defined(_WIN32) && !defined(_WIN64)
 
-// [Feature-test macros must come before any system header.  POSIX.1-2008 covers
-// everything here on Linux.  macOS needs _DARWIN_C_SOURCE instead, for
-// pthread_cond_timedwait_relative_np ().]
+/* [Feature-test macros must come before any system header.  POSIX.1-2008 covers
+ * everything here on Linux.  macOS needs _DARWIN_C_SOURCE instead, for
+ * pthread_cond_timedwait_relative_np ().]
+ */
 #if defined(__APPLE__)
     #define _DARWIN_C_SOURCE
 #elif !defined(_GNU_SOURCE) && !defined(_POSIX_C_SOURCE)
     #define _POSIX_C_SOURCE 200809L
 #endif
 
-// [Before wdsp_platform.h, so that its min/max and __declspec macros can't reach
-// into a system header.]
+/* [Before wdsp_platform.h, so that its min/max and __declspec macros can't reach
+ * into a system header.]
+ */
 #if defined(__x86_64__) || (defined(__i386__) && defined(__SSE__))
-    #include <xmmintrin.h>                              // _mm_getcsr (), _mm_setcsr ()
+    #include <xmmintrin.h>                              /* _mm_getcsr (), _mm_setcsr () */
 #endif
 #include <errno.h>
 #include <sched.h>
-#include <strings.h>                                    // strcasecmp ()
+#include <strings.h>                                    /* strcasecmp () */
 
 #include "wdsp_platform.h"
 
@@ -64,14 +66,14 @@ void wdsp_InitializeCriticalSection (CRITICAL_SECTION* cs)
 {
     pthread_mutexattr_t at;
     pthread_mutexattr_init (&at);
-    pthread_mutexattr_settype (&at, PTHREAD_MUTEX_RECURSIVE);   // [Win32 critical sections are recursive]
+    pthread_mutexattr_settype (&at, PTHREAD_MUTEX_RECURSIVE);   /* [Win32 critical sections are recursive] */
     pthread_mutex_init (cs, &at);
     pthread_mutexattr_destroy (&at);
 }
 
 BOOL wdsp_InitializeCriticalSectionAndSpinCount (CRITICAL_SECTION* cs, DWORD spin)
 {
-    (void)spin;                                 // [a Windows tuning hint]
+    (void)spin;                                 /* [a Windows tuning hint] */
     wdsp_InitializeCriticalSection (cs);
     return TRUE;
 }
@@ -98,14 +100,14 @@ BOOL wdsp_InitializeCriticalSectionAndSpinCount (CRITICAL_SECTION* cs, DWORD spi
     Lock order is always object, then waiter.
 */
 
-typedef struct _waiter                          // one thread inside WaitForMultipleObjects ()
+typedef struct _waiter                          /* one thread inside WaitForMultipleObjects () */
 {
     pthread_mutex_t m;
     pthread_cond_t c;
-    int fired;                                  // set by a release or set of any registered object
+    int fired;                                  /* set by a release or set of any registered object */
 } waiter;
 
-typedef struct _wlink                           // registers a waiter with one of the objects it waits on
+typedef struct _wlink                           /* registers a waiter with one of the objects it waits on */
 {
     waiter* w;
     struct _wlink* next;
@@ -115,20 +117,20 @@ typedef struct _wdsp_sync
 {
     pthread_mutex_t m;
     pthread_cond_t c;
-    long count;                                 // semaphore count;  1 or 0 for an event
-    long max;                                   // semaphore maximum count;  1 for an event
+    long count;                                 /* semaphore count;  1 or 0 for an event */
+    long max;                                   /* semaphore maximum count;  1 for an event */
     int is_event;
-    int manual;                                 // manual-reset event:  a satisfied wait doesn't reset it
-    int nwait;                                  // threads blocked in WaitForSingleObject () on this object
-    wlink* multi;                               // threads blocked in WaitForMultipleObjects () on this object
+    int manual;                                 /* manual-reset event:  a satisfied wait doesn't reset it */
+    int nwait;                                  /* threads blocked in WaitForSingleObject () on this object */
+    wlink* multi;                               /* threads blocked in WaitForMultipleObjects () on this object */
 } wdsp_sync;
 
-#define WDSP_MAXIMUM_WAIT_OBJECTS       64      // [as Win32's MAXIMUM_WAIT_OBJECTS]
+#define WDSP_MAXIMUM_WAIT_OBJECTS       64      /* [as Win32's MAXIMUM_WAIT_OBJECTS] */
 
 static void cond_init (pthread_cond_t* c)
 {
 #if defined(__APPLE__)
-    pthread_cond_init (c, NULL);                // [macOS can't set the clock;  relative timed waits are used instead]
+    pthread_cond_init (c, NULL);                /* [macOS can't set the clock;  relative timed waits are used instead] */
 #else
     pthread_condattr_t a;
     pthread_condattr_init (&a);
@@ -152,8 +154,9 @@ static struct timespec deadline_after (DWORD ms)
     return t;
 }
 
-// Returns ETIMEDOUT once the deadline has passed.  Any other return is a wake-up,
-// possibly a spurious one.
+/* Returns ETIMEDOUT once the deadline has passed.  Any other return is a wake-up,
+ * possibly a spurious one.
+ */
 static int cond_wait_until (pthread_cond_t* c, pthread_mutex_t* m, const struct timespec* deadline)
 {
 #if defined(__APPLE__)
@@ -173,8 +176,9 @@ static int cond_wait_until (pthread_cond_t* c, pthread_mutex_t* m, const struct 
 #endif
 }
 
-// Called with s->m held.  Takes one count (or, for an auto-reset event, resets it)
-// if the object is signaled, and returns 1;  returns 0 if it isn't signaled.
+/* Called with s->m held.  Takes one count (or, for an auto-reset event, resets it)
+ * if the object is signaled, and returns 1;  returns 0 if it isn't signaled.
+ */
 static int try_take (wdsp_sync* s)
 {
     if (s->count <= 0) return 0;
@@ -182,7 +186,7 @@ static int try_take (wdsp_sync* s)
     return 1;
 }
 
-// Called with s->m held, after the count has been raised by n.
+/* Called with s->m held, after the count has been raised by n. */
 static void wake (wdsp_sync* s, long n)
 {
     wlink* l;
@@ -229,7 +233,7 @@ BOOL wdsp_ReleaseSemaphore (HANDLE h, long release_count, long* previous_count)
     wdsp_sync* s = (wdsp_sync*) h;
     if (!s || s->is_event || release_count <= 0) return FALSE;
     pthread_mutex_lock (&s->m);
-    if (s->count > s->max - release_count)      // [as Win32:  it fails, and the count is unchanged]
+    if (s->count > s->max - release_count)      /* [as Win32:  it fails, and the count is unchanged] */
     {
         pthread_mutex_unlock (&s->m);
         return FALSE;
@@ -265,7 +269,7 @@ BOOL wdsp_ResetEvent (HANDLE h)
     return TRUE;
 }
 
-// [As on Windows, no thread may still be waiting on h.]
+/* [As on Windows, no thread may still be waiting on h.] */
 BOOL wdsp_CloseHandle (HANDLE h)
 {
     wdsp_sync* s = (wdsp_sync*) h;
@@ -309,9 +313,9 @@ DWORD wdsp_WaitForSingleObject (HANDLE h, DWORD ms)
     return WAIT_OBJECT_0;
 }
 
-// Wait-any, the only form WDSP uses (wait_all must be FALSE).  Returns WAIT_OBJECT_0
-// plus the index of the object taken;  if several are signaled, the lowest-numbered
-// one, as on Windows.
+/* Wait-any, the only form WDSP uses (wait_all must be FALSE).  Returns WAIT_OBJECT_0
+ * plus the index of the object taken;  if several are signaled, the lowest-numbered
+ */ one, as on Windows.
 DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, DWORD ms)
 {
     wdsp_sync* const* s = (wdsp_sync* const*) h;
@@ -324,7 +328,7 @@ DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, 
     for (i = 0; i < count; i++)
         if (!s[i]) return WAIT_FAILED;
 
-    for (i = 0; i < count; i++)                 // fast path:  something is already signaled
+    for (i = 0; i < count; i++)                 /* fast path:  something is already signaled */
     {
         int got;
         pthread_mutex_lock (&s[i]->m);
@@ -338,7 +342,7 @@ DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, 
     cond_init (&w.c);
     w.fired = 0;
     if (ms != INFINITE) deadline = deadline_after (ms);
-    for (i = 0; i < count; i++)                 // register with every object
+    for (i = 0; i < count; i++)                 /* register with every object */
     {
         pthread_mutex_lock (&s[i]->m);
         lk[i].w = &w;
@@ -350,7 +354,7 @@ DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, 
     for (;;)
     {
         int timed_out = 0;
-        for (i = 0; i < count; i++)             // anything released before (or while) we registered is seen here
+        for (i = 0; i < count; i++)             /* anything released before (or while) we registered is seen here */
         {
             int got;
             pthread_mutex_lock (&s[i]->m);
@@ -369,12 +373,12 @@ DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, 
                                       : cond_wait_until (&w.c, &w.m, &deadline);
             if (rc == ETIMEDOUT) timed_out = 1;
         }
-        if (w.fired) timed_out = 0;             // [a release that raced the timeout still counts]
+        if (w.fired) timed_out = 0;             /* [a release that raced the timeout still counts] */
         w.fired = 0;
         pthread_mutex_unlock (&w.m);
         if (timed_out)
         {
-            for (i = 0; i < count; i++)         // a last look before reporting the timeout
+            for (i = 0; i < count; i++)         /* a last look before reporting the timeout */
             {
                 int got;
                 pthread_mutex_lock (&s[i]->m);
@@ -392,7 +396,7 @@ DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, 
     }
 
 done:
-    for (i = 0; i < count; i++)                 // unregister;  no release can reach w after this
+    for (i = 0; i < count; i++)                 /* unregister;  no release can reach w after this */
     {
         wlink** pp;
         pthread_mutex_lock (&s[i]->m);
@@ -422,20 +426,20 @@ static void* thread_trampoline (void* p)
     thread_start ts = *(thread_start*)p;
     free (p);
 #if defined(__APPLE__) || defined(__linux__)
-    //
-    // Name threads for debugging/analysis purposes
-    //
+    /*
+     * Name threads for debugging/analysis purposes
+     */
     extern void wdspmain (void *arg);
     extern void flushChannel (void *arg);
     extern void syncb_main (void *arg);
     extern void doPSCorrChange (void *arg);
-    //
-    // name to give to THIS thread
-    //
+    /*
+     * name to give to THIS thread
+     */
     char tname[16];
-    //
-    // Guess thread name from address
-    //
+     **
+     * Guess thread name from address
+     */
     if (ts.fn == &wdspmain) {
         snprintf(tname, sizeof(tname), "Wchan%d", (int)(uintptr_t)ts.arg);
     } else if (ts.fn == &flushChannel) {
@@ -445,14 +449,14 @@ static void* thread_trampoline (void* p)
     } else if (ts.fn == &doPSCorrChange) {
         snprintf(tname, sizeof(tname), "PSCalcCorr");
     } else {
-        // unknown worker, do not name
+        /* unknown worker, do not name */
         tname[0]=0;
     }
     if (tname[0] != 0) {
-      //
-      // Set thread name using the NON-PORTABLE pthread_setname_np. Other Unix
-      // variants may be different!
-      //
+      /*
+       * Set thread name using the NON-PORTABLE pthread_setname_np. Other Unix
+       * variants may be different!
+      */
 #ifdef __APPLE__
       pthread_setname_np(tname);
 #endif
@@ -467,7 +471,7 @@ static void* thread_trampoline (void* p)
 
 uintptr_t wdsp_beginthread (void (*start) (void*), unsigned stack_size, void* arg)
 {
-    const size_t min_stack = 1024 * 1024;       // [the Windows default]
+    const size_t min_stack = 1024 * 1024;       /* [the Windows default] */
     pthread_t t;
     pthread_attr_t at;
     size_t size = 0;
@@ -478,7 +482,7 @@ uintptr_t wdsp_beginthread (void (*start) (void*), unsigned stack_size, void* ar
     pthread_attr_init (&at);
     pthread_attr_setdetachstate (&at, PTHREAD_CREATE_DETACHED);
     if (stack_size)
-        pthread_attr_setstacksize (&at, stack_size);        // [if it's too small, it fails and the default is used]
+        pthread_attr_setstacksize (&at, stack_size);        /* [if it's too small, it fails and the default is used] */
     else if (pthread_attr_getstacksize (&at, &size) == 0 && size < min_stack)
         pthread_attr_setstacksize (&at, min_stack);
     if (pthread_create (&t, &at, thread_trampoline, ts) != 0)
@@ -491,9 +495,10 @@ uintptr_t wdsp_beginthread (void (*start) (void*), unsigned stack_size, void* ar
     return (uintptr_t)t;
 }
 
-// Thread priority is left to the operating system;  see wdsp_platform.h.  [main.c
-// asks for "Pro Audio" first, and falls back to SetThreadPriority () when that
-// returns NULL.]
+/* Thread priority is left to the operating system;  see wdsp_platform.h.  [main.c
+ * asks for "Pro Audio" first, and falls back to SetThreadPriority () when that
+ * returns NULL.]
+ */
 BOOL wdsp_SetThreadPriority (HANDLE thread, int priority)
 {
     (void)thread;
@@ -534,7 +539,7 @@ static void work_trampoline (void* p)
     wi.fn (wi.context);
 }
 
-// Each work item runs on a new, detached thread.  [Windows uses a thread pool.]
+/* Each work item runs on a new, detached thread.  [Windows uses a thread pool.] */
 BOOL wdsp_QueueUserWorkItem (DWORD (*fn) (void*), void* context, unsigned long flags)
 {
     work_item* wi = (work_item*) malloc (sizeof (work_item));
@@ -559,7 +564,7 @@ BOOL wdsp_QueueUserWorkItem (DWORD (*fn) (void*), void* context, unsigned long f
 void wdsp_Sleep (DWORD ms)
 {
     struct timespec ts;
-    if (ms == 0)                                // [as Windows:  give up the rest of the time slice]
+    if (ms == 0)                                /* [as Windows:  give up the rest of the time slice] */
     {
         sched_yield ();
         return;
@@ -569,15 +574,16 @@ void wdsp_Sleep (DWORD ms)
     while (nanosleep (&ts, &ts) == -1 && errno == EINTR) ;
 }
 
-// To stderr, only when WDSP_DEBUG is set;  see wdsp_platform.h.  [Windows shows these
-// messages only to a debugger.]
+/* To stderr, only when WDSP_DEBUG is set;  see wdsp_platform.h.  [Windows shows these
+ * messages only to a debugger.]
+ */
 void wdsp_OutputDebugStringA (const char* s)
 {
     if (getenv ("WDSP_DEBUG"))
         fputs (s, stderr);
 }
 
-// [Windows opens a console window here;  stdout already goes to the terminal.]
+/* [Windows opens a console window here;  stdout already goes to the terminal.] */
 BOOL wdsp_AllocConsole (void)
 {
     return TRUE;
@@ -588,9 +594,10 @@ BOOL wdsp_FreeConsole (void)
     return TRUE;
 }
 
-// "conout$" is the Windows console.  [wisdom.c opens a console window for its
-// progress messages and points stdout at it.  Here stdout already goes to the
-// terminal, so it is left alone.  Any other name is opened as a file, as usual.]
+/* "conout$" is the Windows console.  [wisdom.c opens a console window for its
+ * progress messages and points stdout at it.  Here stdout already goes to the
+ * terminal, so it is left alone.  Any other name is opened as a file, as usual.]
+*/
 int wdsp_freopen_s (FILE** pf, const char* name, const char* mode, FILE* stream)
 {
     if (strcasecmp (name, "conout$") == 0)
@@ -608,8 +615,9 @@ int wdsp_freopen_s (FILE** pf, const char* name, const char* mode, FILE* stream)
 *                                                                                                       *
 ********************************************************************************************************/
 
-// [See wdsp_platform.h.  These are the same bits that the Windows versions set:
-// MXCSR bit 15 (FTZ) on x86/x64, and the FZ bit, bit 24, of FPCR or FPSCR on ARM.]
+/* [See wdsp_platform.h.  These are the same bits that the Windows versions set:
+ *MXCSR bit 15 (FTZ) on x86/x64, and the FZ bit, bit 24, of FPCR or FPSCR on ARM.]
+ */
 
 int wdsp_flush_to_zero_on (void)
 {
@@ -628,7 +636,7 @@ int wdsp_flush_to_zero_on (void)
     __asm__ __volatile__ ("vmsr fpscr, %0" : : "r" (fpscr | (1u << 24)));
     return (fpscr & (1u << 24)) != 0;
 #else
-    return 1;                                   // [no flush-to-zero mode here;  nothing to restore]
+    return 1;                                   /* [no flush-to-zero mode here;  nothing to restore] */
 #endif
 }
 

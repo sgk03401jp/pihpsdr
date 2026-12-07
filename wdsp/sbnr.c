@@ -29,7 +29,7 @@ This code is based on code and ideas from  : https://github.com/vu3rdd/wdsp
 and and uses libspecbleach
 https://github.com/lucianodato/libspecbleach
 */
-//
+/*
 //============================================================================================//
 // Dual-Licensing Statement (Applies Only to Author's Contributions, Richard Samphire MW0LGE) //
 // ------------------------------------------------------------------------------------------ //
@@ -41,7 +41,7 @@ https://github.com/lucianodato/libspecbleach
 // the GNU GPL. Code contributed by others (not Richard Samphire) remains licensed under	  //
 // its original terms and is not affected by this dual-licensing statement in any way.		  //
 // Richard Samphire can be reached by email at :  mw0lge@grange-lane.co.uk					  //
-//============================================================================================//
+//============================================================================================*/
 
 #define _CRT_SECURE_NO_WARNINGS
 

@@ -181,10 +181,11 @@ extern void setDSPSamplerate_txa (int channel);
 
 extern void setDSPBuffsize_txa (int channel);
 
-// TXA Properties
+/* TXA Properties */
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.]
+ */
 
 extern void TXAResCheck (int channel);
 

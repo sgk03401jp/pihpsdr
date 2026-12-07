@@ -26,8 +26,17 @@
 #include <stdio.h>
 #include <string.h>
 
+/** @brief Trim whitespace and comments from a line.
+ * @param line The line to trim.
+ * @param maxlen The maximum length of the line.
+ */
 void trimm(char *line, size_t maxlen);
 
+/** @brief Main function for generating interface declarations.
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @return 0 on success, error code on failure.
+ */
 int main(int argc, char **argv)
 {
 	FILE *infile;
@@ -94,6 +103,10 @@ int main(int argc, char **argv)
 	return 0;
 }
 
+/** @brief Trim whitespace and comments from a line.
+ * @param line The line to trim.
+ * @param maxlen The maximum length of the line.
+ */
 void trimm(char *line, size_t maxlen) {
   int len;
 

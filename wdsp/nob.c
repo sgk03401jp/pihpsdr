@@ -30,6 +30,9 @@ warren@wpratt.com
 #define MAX_ADVTIME		(0.002)		// maximum deadtime (zero output) in advance of detected noise
 #define MAX_SAMPLERATE  (1536000)
 
+/** @brief Initialize the blanker.
+ * @param a Pointer to the blanker instance.
+ */
 void initBlanker(ANB a)
 {
     int i;
@@ -82,20 +85,26 @@ ANB create_anb	(
 	a->dline = (double *) malloc0 (a->dline_size * sizeof(complex));
 	InitializeCriticalSectionAndSpinCount (&a->cs_update, 2500);
 	initBlanker(a);
-	a->legacy = (double *) malloc0 (2048 * sizeof (complex));														/////////////// legacy interface - remove
+	a->legacy = (double *) malloc0 (2048 * sizeof (complex));														/* legacy interface - remove */
 	return a;
 }
 
+/** @brief Destroy the blanker instance.
+ * @param a Pointer to the blanker instance.
+ */
 PORT
 void destroy_anb (ANB a)
 {
 	DeleteCriticalSection (&a->cs_update);
-	_aligned_free (a->legacy);																						/////////////// legacy interface - remove
+	_aligned_free (a->legacy);																						/* legacy interface - remove */
 	_aligned_free (a->dline);
 	_aligned_free (a->wave);
 	_aligned_free (a);
 }
 
+/** @brief Flush the blanker instance.
+ * @param a Pointer to the blanker instance.
+ */
 PORT
 void flush_anb (ANB a)
 {
@@ -104,6 +113,9 @@ void flush_anb (ANB a)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Process input signal for the blanker.
+ * @param a Pointer to the blanker instance.
+ */
 PORT
 void xanb (ANB a)
 {
@@ -186,18 +198,31 @@ void xanb (ANB a)
 		memcpy (a->out, a->in, a->buffsize * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param in Pointer to the input buffer.
+ * @param out Pointer to the output buffer.
+ */
 void setBuffers_anb (ANB a, double* in, double* out)
 {
 	a->in = in;
 	a->out = out;
 }
 
+/** @brief Set the sample rate for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param rate Sample rate (samples/sec).
+ */
 void setSamplerate_anb (ANB a, int rate)
 {
 	a->samplerate = rate;
 	initBlanker (a);
 }
 
+/** @brief Set the size of the blanker instance.
+ * @param a Pointer to the blanker instance.
+ * @param size Size of the input/output buffer.
+ */
 void setSize_anb (ANB a, int size)
 {
 	a->buffsize = size;
@@ -229,6 +254,10 @@ void setSize_anb (ANB a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run state for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param run Run state.
+ */
 PORT
 void pSetRCVRANBRun (ANB a, int run)
 {
@@ -237,6 +266,10 @@ void pSetRCVRANBRun (ANB a, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the buffer size for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param size Buffer size.
+ */
 PORT
 void pSetRCVRANBBuffsize (ANB a, int size)
 {
@@ -245,6 +278,10 @@ void pSetRCVRANBBuffsize (ANB a, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param rate Sample rate (samples/sec).
+ */
 PORT
 void pSetRCVRANBSamplerate (ANB a, int rate)
 {
@@ -254,6 +291,10 @@ void pSetRCVRANBSamplerate (ANB a, int rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the time constant for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param tau Time constant.
+ */
 PORT
 void pSetRCVRANBTau (ANB a, double tau)
 {
@@ -263,6 +304,10 @@ void pSetRCVRANBTau (ANB a, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hang time for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param time Hang time.
+ */
 PORT
 void pSetRCVRANBHangtime (ANB a, double time)
 {
@@ -272,6 +317,10 @@ void pSetRCVRANBHangtime (ANB a, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the advance time for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param time Advance time.
+ */
 PORT
 void pSetRCVRANBAdvtime (ANB a, double time)
 {
@@ -281,6 +330,10 @@ void pSetRCVRANBAdvtime (ANB a, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the background time constant for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param tau Time constant.
+ */
 PORT
 void pSetRCVRANBBacktau (ANB a, double tau)
 {
@@ -290,6 +343,10 @@ void pSetRCVRANBBacktau (ANB a, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the threshold for the blanker.
+ * @param a Pointer to the blanker instance.
+ * @param thresh Threshold value.
+ */
 PORT
 void pSetRCVRANBThreshold (ANB a, double thresh)
 {
@@ -307,6 +364,17 @@ void pSetRCVRANBThreshold (ANB a, double thresh)
 #define MAX_EXT_ANBS	(32)						// maximum number of NOBs called from outside wdsp
 __declspec (align (16)) ANB panb[MAX_EXT_ANBS];		// array of pointers for NOBs used EXTERNAL to wdsp
 
+/** @brief Create a blanker instance for external use.
+ * @param id Instance ID.
+ * @param run Run state.
+ * @param buffsize Buffer size.
+ * @param samplerate Sample rate (samples/sec).
+ * @param tau Time constant.
+ * @param hangtime Hang time.
+ * @param advtime Advance time.
+ * @param backtau Background time constant.
+ * @param threshold Threshold value.
+ */
 PORT
 void create_anbEXT	(
 	int id,
@@ -323,18 +391,29 @@ void create_anbEXT	(
 	panb[id] = create_anb (run, buffsize, 0, 0,samplerate, tau, hangtime, advtime, backtau, threshold);
 }
 
+/** @brief Destroy a blanker instance for external use.
+ * @param id Instance ID.
+ */
 PORT
 void destroy_anbEXT (int id)
 {
 	destroy_anb (panb[id]);
 }
 
+/** @brief Flush a blanker instance for external use.
+ * @param id Instance ID.
+ */
 PORT
 void flush_anbEXT (int id)
 {
 	flush_anb (panb[id]);
 }
 
+/** @brief Process input signal for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 PORT
 void xanbEXT (int id, double* in, double* out)
 {
@@ -344,6 +423,10 @@ void xanbEXT (int id, double* in, double* out)
 	xanb (a);
 }
 
+/** @brief Set the run state for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param run Run state.
+ */
 PORT
 void SetEXTANBRun (int id, int run)
 {
@@ -353,6 +436,10 @@ void SetEXTANBRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the buffer size for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param size Buffer size.
+ */
 PORT
 void SetEXTANBBuffsize (int id, int size)
 {
@@ -362,6 +449,10 @@ void SetEXTANBBuffsize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param rate Sample rate (samples/sec).
+ */
 PORT
 void SetEXTANBSamplerate (int id, int rate)
 {
@@ -372,6 +463,10 @@ void SetEXTANBSamplerate (int id, int rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the time constant for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param tau Time constant.
+ */
 PORT
 void SetEXTANBTau (int id, double tau)
 {
@@ -382,6 +477,10 @@ void SetEXTANBTau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hang time for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param time Hang time.
+ */
 PORT
 void SetEXTANBHangtime (int id, double time)
 {
@@ -392,6 +491,10 @@ void SetEXTANBHangtime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the advance time for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param time Advance time.
+ */
 PORT
 void SetEXTANBAdvtime (int id, double time)
 {
@@ -402,6 +505,10 @@ void SetEXTANBAdvtime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the background time constant for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param tau Background time constant.
+ */
 PORT
 void SetEXTANBBacktau (int id, double tau)
 {
@@ -412,6 +519,10 @@ void SetEXTANBBacktau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the threshold for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param thresh Threshold value.
+ */
 PORT
 void SetEXTANBThreshold (int id, double thresh)
 {
@@ -427,6 +538,11 @@ void SetEXTANBThreshold (int id, double thresh)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Process input signal for the blanker instance for external use.
+ * @param id Instance ID.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 PORT
 void xanbEXTF (int id, float *I, float *Q)
 {

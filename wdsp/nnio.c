@@ -36,6 +36,7 @@ warren@pratt.one
 #define NNIO_DT_F32		0
 #define NNIO_DT_F64		1
 
+/** @brief Structure for a neural network tensor entry. */
 typedef struct _nnio_ent
 {
 	char name[NNIO_NAMELEN + 1];
@@ -45,6 +46,7 @@ typedef struct _nnio_ent
 	double* data;
 } nnio_ent;
 
+/** @brief Structure for a neural network I/O object. */
 typedef struct _nnio
 {
 	int ntensors;
@@ -53,6 +55,12 @@ typedef struct _nnio
 	int nblob;
 } nnio, * NNIO;
 
+/** @brief Parse a neural network I/O file.
+ * @param raw Pointer to the raw data.
+ * @param nbytes Number of bytes in the raw data.
+ * @param what Description of the file.
+ * @return Pointer to the parsed neural network I/O object, or 0 on error.
+ */
 static unsigned int nnio_u32 (const unsigned char* p)
 {
 	return  (unsigned int)p[0]
@@ -61,12 +69,20 @@ static unsigned int nnio_u32 (const unsigned char* p)
 		 | ((unsigned int)p[3] << 24);
 }
 
+/** @brief Convert a 64-bit unsigned integer from raw data.
+ * @param p Pointer to the raw data.
+ * @return The converted integer.
+ */
 static unsigned long long nnio_u64 (const unsigned char* p)
 {
 	return  (unsigned long long)nnio_u32 (p)
 		 | ((unsigned long long)nnio_u32 (p + 4) << 32);
 }
 
+/** @brief Convert a 32-bit float from raw data.
+ * @param p Pointer to the raw data.
+ * @return The converted float.
+ */
 static float nnio_f32 (const unsigned char* p)
 {
 	union { unsigned int u; float f; } v;
@@ -74,6 +90,10 @@ static float nnio_f32 (const unsigned char* p)
 	return v.f;
 }
 
+/** @brief Convert a 64-bit double from raw data.
+ * @param p Pointer to the raw data.
+ * @return The converted double.
+ */
 static double nnio_f64 (const unsigned char* p)
 {
 	union { unsigned long long u; double d; } v;
@@ -81,6 +101,12 @@ static double nnio_f64 (const unsigned char* p)
 	return v.d;
 }
 
+/** @brief Parse a neural network I/O file.
+ * @param raw Pointer to the raw data.
+ * @param nbytes Number of bytes in the raw data.
+ * @param what Description of the file.
+ * @return Pointer to the parsed neural network I/O object, or 0 on error.
+ */
 static NNIO nnio_parse (const unsigned char* raw, size_t nbytes,
 	const char* what)
 {
@@ -208,6 +234,10 @@ fail:
 	return 0;
 }
 
+/** @brief Open a neural network I/O file.
+ * @param path Path to the file.
+ * @return Pointer to the opened neural network I/O object, or 0 on error.
+ */
 NNIO nnio_open (const char* path)
 {
 	FILE* fp;
@@ -247,12 +277,21 @@ NNIO nnio_open (const char* path)
 	return f;
 }
 
+/** @brief Open a neural network I/O file from memory.
+ * @param buf Pointer to the raw data.
+ * @param nbytes Number of bytes in the raw data.
+ * @param what Description of the file.
+ * @return Pointer to the opened neural network I/O object, or 0 on error.
+ */
 NNIO nnio_open_mem (const unsigned char* buf, size_t nbytes,
 	const char* what)
 {
 	return nnio_parse (buf, nbytes, what ? what : "<built-in>");
 }
 
+/** @brief Close a neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ */
 void nnio_close (NNIO f)
 {
 	if (f == 0) return;
@@ -267,17 +306,31 @@ void nnio_close (NNIO f)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Get the number of tensors in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @return Number of tensors.
+ */
 int nnio_count (NNIO f)
 {
 	return f->ntensors;
 }
 
+/** @brief Get the name of a tensor in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param idx Index of the tensor.
+ * @return Pointer to the tensor name, or an empty string if the index is invalid.
+ */
 const char* nnio_name (NNIO f, int idx)
 {
 	if (idx < 0 || idx >= f->ntensors) return "";
 	return f->ent[idx].name;
 }
 
+/** @brief Find a tensor by name in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param name Name of the tensor to find.
+ * @return Index of the tensor, or -1 if not found.
+ */
 int nnio_find (NNIO f, const char* name)
 {
 	int i;
@@ -286,30 +339,60 @@ int nnio_find (NNIO f, const char* name)
 	return -1;
 }
 
+/** @brief Get the number of dimensions for a tensor in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param idx Index of the tensor.
+ * @return Number of dimensions.
+ */
 int nnio_ndim (NNIO f, int idx)
 {
 	if (idx < 0 || idx >= f->ntensors) return 0;
 	return f->ent[idx].ndim;
 }
 
+/** @brief Get the size of a dimension for a tensor in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param idx Index of the tensor.
+ * @param d Dimension index.
+ * @return Size of the dimension.
+ */
 int nnio_dim (NNIO f, int idx, int d)
 {
 	if (idx < 0 || idx >= f->ntensors || d < 0 || d >= NNIO_MAXDIM) return 0;
 	return f->ent[idx].dims[d];
 }
 
+/** @brief Get the number of elements in a tensor in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param idx Index of the tensor.
+ * @return Number of elements.
+ */
 int nnio_numel (NNIO f, int idx)
 {
 	if (idx < 0 || idx >= f->ntensors) return 0;
 	return f->ent[idx].numel;
 }
 
+/** @brief Get a pointer to the data of a tensor in the neural network I/O object.
+ * @param f Pointer to the neural network I/O object.
+ * @param idx Index of the tensor.
+ * @return Pointer to the tensor data, or 0 if the index is invalid.
+ */
 const double* nnio_data (NNIO f, int idx)
 {
 	if (idx < 0 || idx >= f->ntensors) return 0;
 	return f->ent[idx].data;
 }
 
+/** @brief Get a pointer to the data of a tensor in the neural network I/O object by name.
+ * @param f Pointer to the neural network I/O object.
+ * @param name Name of the tensor.
+ * @param d0 First dimension size.
+ * @param d1 Second dimension size.
+ * @param d2 Third dimension size.
+ * @param d3 Fourth dimension size.
+ * @return Pointer to the tensor data, or 0 if not found or dimensions don't match.
+ */
 const double* nnio_get (NNIO f, const char* name, int d0, int d1, int d2, int d3)
 {
 	int want[NNIO_MAXDIM];

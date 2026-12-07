@@ -138,10 +138,11 @@ extern void setSamplerate_wcpagc (WCPAGC a, int rate);
 
 extern void setSize_wcpagc (WCPAGC a, int size);
 
-// RXA Properties
+/* RXA Properties */
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.]
+ */
 
 #endif
 

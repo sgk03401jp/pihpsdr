@@ -144,7 +144,7 @@ void calc_rmatch (RMATCH a)
 		a->fc_high, a->fc_low, a->R, a->gain, a->var, a->varmode);
 	a->ffmav = create_aamav (a->ff_ringmin, a->ff_ringmax, a->nom_ratio);
 	a->propmav = create_mav (a->prop_ringmin, a->prop_ringmax, 0.0);
-	a->pr_gain = a->prop_gain * 48000.0 / (double)a->nom_outrate;	// adjust gain for rate
+	a->pr_gain = a->prop_gain * 48000.0 / (double)a->nom_outrate;	/* adjust gain for rate */
 	a->inv_nom_ratio = (double)a->nom_inrate / (double)a->nom_outrate;
 	a->feed_forward = 1.0;
 	a->av_deviation = 0.0;
@@ -166,7 +166,7 @@ void calc_rmatch (RMATCH a)
 	a->read_startup = (unsigned int)((double)a->nom_outrate * a->startup_delay);
 	a->write_startup = (unsigned int)((double)a->nom_inrate * a->startup_delay);
 	a->control_flag = 0;
-	// diagnostics
+	/* diagnostics */
 	a->underflows = 0;
 	a->overflows = 0;
 }
@@ -185,29 +185,29 @@ void decalc_rmatch (RMATCH a)
 }
 
 RMATCH create_rmatch (
-	int run,				// 0 - input and output calls do nothing; 1 - operates normally
-	double* in,				// pointer to input buffer
-	double* out,			// pointer to output buffer
-	int insize,				// size of input buffer
-	int outsize,			// size of output buffer
-	int nom_inrate,			// nominal input samplerate
-	int nom_outrate,		// nominal output samplerate
-	double fc_high,			// high cutoff frequency if lower than max
-	double fc_low,			// low cutoff frequency if higher than zero
-	double gain,			// gain to be applied during this process
-	double startup_delay,	// time (seconds) to delay before beginning measurements to control variable resampler
-	int auto_ringsize,		// 0 specified ringsize is used; 1 ringsize is auto-optimized - FEATURE NOT IMPLEMENTED!!
-	int ringsize,			// specified ringsize; max ringsize if 'auto' is enabled
-	int R,					// density factor for varsamp coefficients
-	double var,				// initial value of variable resampler ratio (value of ~1.0)
-	int ffmav_min,			// minimum feed-forward moving average size to put full weight on data in the ring
-	int ffmav_max,			// maximum feed-forward moving average size - MUST BE A POWER OF TWO!
-	double ff_alpha,		// feed-forward exponential averaging multiplier
-	int prop_ringmin,		// proportional feedback min moving average ringsize
-	int prop_ringmax,		// proportional feedback max moving average ringsize - MUST BE A POWER OF TWO!
-	double prop_gain,		// proportional feedback gain factor
-	int varmode,			// 0 - use same var for all samples of the buffer; 1 - interpolate from old_var to this var
-	double tslew			// slew/blend time (seconds)
+	int run,				/* 0 - input and output calls do nothing; 1 - operates normally */
+	double* in,				/* pointer to input buffer */
+	double* out,			/* pointer to output buffer */
+	int insize,				/* size of input buffer */
+	int outsize,			/* size of output buffer */
+	int nom_inrate,			/* nominal input samplerate */
+	int nom_outrate,		/* nominal output samplerate */
+	double fc_high,			/* high cutoff frequency if lower than max */
+	double fc_low,			/* low cutoff frequency if higher than zero */
+	double gain,			/* gain to be applied during this process */
+	double startup_delay,	/* time (seconds) to delay before beginning measurements to control variable resampler */
+	int auto_ringsize,		/* 0 specified ringsize is used; 1 ringsize is auto-optimized - FEATURE NOT IMPLEMENTED!! */
+	int ringsize,			/* specified ringsize; max ringsize if 'auto' is enabled */
+	int R,					/* density factor for varsamp coefficients */
+	double var,				/* initial value of variable resampler ratio (value of ~1.0) */
+	int ffmav_min,			/* minimum feed-forward moving average size to put full weight on data in the ring */
+	int ffmav_max,			/* maximum feed-forward moving average size - MUST BE A POWER OF TWO! */
+	double ff_alpha,		/* feed-forward exponential averaging multiplier */
+	int prop_ringmin,		/* proportional feedback min moving average ringsize */
+	int prop_ringmax,		/* proportional feedback max moving average ringsize - MUST BE A POWER OF TWO! */
+	double prop_gain,		/* proportional feedback gain factor */
+	int varmode,			/* 0 - use same var for all samples of the buffer; 1 - interpolate from old_var to this var */
+	double tslew			/* slew/blend time (seconds) */
 	)
 {
 	RMATCH a = (RMATCH) malloc0 (sizeof (rmatch));
@@ -227,10 +227,10 @@ RMATCH create_rmatch (
 	a->R = R;
 	a->var = var;
 	a->ff_ringmin = ffmav_min;
-	a->ff_ringmax = ffmav_max;		// must be a power of two
+	a->ff_ringmax = ffmav_max;		/* must be a power of two */
 	a->ff_alpha = ff_alpha;
 	a->prop_ringmin = prop_ringmin;
-	a->prop_ringmax = prop_ringmax;	// must be a power of two
+	a->prop_ringmax = prop_ringmax;	/* must be a power of two */
 	a->prop_gain = prop_gain;
 	a->varmode = varmode;
 	a->tslew = tslew;
@@ -501,29 +501,29 @@ PORT
 void* create_rmatchV(int in_size, int out_size, int nom_inrate, int nom_outrate, int ringsize, double var)
 {
 	return (void*)create_rmatch (
-		1,						// run
-		0,						// input buffer, stuffed in other calls
-		0,						// output buffer, stuffed in other calls
-		in_size,				// input buffer size (complex samples)
-		out_size,				// output buffer size (complex samples)
-		nom_inrate,				// nominal input sample-rate
-		nom_outrate,			// nominal output sample-rate
-		0.0,					// fc_high (0.0 -> automatic)
-		-1.0,					// fc_low  (-1.0 -> no low cutoff)
-		1.0,					// gain
-		3.0,					// startup delay (seconds)
-		1,						// automatic ring-size [not implemented yet]
-		ringsize,				// ringsize
-		1024,					// R, coefficient density
-		var,					// initial variable ratio
-		4096,					// feed-forward moving average min size
-		262144,					// feed-forward moving average max size - POWER OF TWO!
-		0.01,					// feed-forward exponential smoothing
-		4096,					// proportional feedback min moving av ringsize
-		16384,					// proportional feedback max moving av ringsize - POWER OF TWO!
-		4.0e-06,				// proportional feedback gain
-		1,						// linearly interpolate cvar by sample
-		0.003 );				// slew time (seconds)
+		1,						/* run */
+		0,						/* input buffer, stuffed in other calls */
+		0,						/* output buffer, stuffed in other calls */
+		in_size,				/* input buffer size (complex samples) */
+		out_size,				/* output buffer size (complex samples) */
+		nom_inrate,				/* nominal input sample-rate */
+		nom_outrate,			/* nominal output sample-rate */
+		0.0,					/* fc_high (0.0 -> automatic) */
+		-1.0,					/* fc_low  (-1.0 -> no low cutoff) */
+		1.0,					/* gain */
+		3.0,					/* startup delay (seconds) */
+		1,						/* automatic ring-size [not implemented yet] */
+		ringsize,				/* ringsize */
+		1024,					/* R, coefficient density */
+		var,					/* initial variable ratio */
+		4096,					/* feed-forward moving average min size */
+		262144,					/* feed-forward moving average max size - POWER OF TWO! */
+		0.01,					/* feed-forward exponential smoothing */
+		4096,					/* proportional feedback min moving av ringsize */
+		16384,					/* proportional feedback max moving av ringsize - POWER OF TWO! */
+		4.0e-06,				/* proportional feedback gain */
+		1,						/* linearly interpolate cvar by sample */
+		0.003 );				/* slew time (seconds) */
 }
 
 PORT
@@ -607,12 +607,12 @@ PORT
 void setRMatchSlewTime (void* b, double slew_time)
 {
 	RMATCH a = (RMATCH)b;
-	InterlockedBitTestAndReset(&a->run, 0);		// turn OFF new data coming into the rmatch
-	Sleep(10);									// wait for processing to cease
-	decalc_rmatch(a);							// deallocate all memory EXCEPT the data structure holding all current parameters
-	a->tslew = slew_time;						// change the value of 'slew_time'
-	calc_rmatch(a);								// recalculate/reallocate everything in the RMATCH
-	InterlockedBitTestAndSet(&a->run, 0);		// turn ON the dataflow
+	InterlockedBitTestAndReset(&a->run, 0);		/* turn OFF new data coming into the rmatch */
+	Sleep(10);									/* wait for processing to cease */
+	decalc_rmatch(a);							/* deallocate all memory EXCEPT the data structure holding all current parameters */
+	a->tslew = slew_time;						/* change the value of 'slew_time' */
+	calc_rmatch(a);								/* recalculate/reallocate everything in the RMATCH */
+	InterlockedBitTestAndSet(&a->run, 0);		/* turn ON the dataflow */
 }
 
 PORT
@@ -657,7 +657,7 @@ void setRMatchPropRingMax(void* ptr, int prop_max)
 	InterlockedBitTestAndReset(&a->run, 0);
 	Sleep(10);
 	decalc_rmatch(a);
-	a->prop_ringmax = prop_max;	// must be a power of two
+	a->prop_ringmax = prop_max;	/* must be a power of two */
 	calc_rmatch(a);
 	InterlockedBitTestAndSet(&a->run, 0);
 }
@@ -681,7 +681,7 @@ void setRMatchFFRingMax(void* ptr, int ff_ringmax)
 	InterlockedBitTestAndReset(&a->run, 0);
 	Sleep(10);
 	decalc_rmatch(a);
-	a->ff_ringmax = ff_ringmax; // must be a power of two
+	a->ff_ringmax = ff_ringmax; /* must be a power of two */
 	calc_rmatch(a);
 	InterlockedBitTestAndSet(&a->run, 0);
 }
@@ -705,33 +705,34 @@ void getControlFlag(void* ptr, int* control_flag)
 	LeaveCriticalSection(&a->cs_ring);
 }
 
-// the following function is DEPRECATED
-// it is intended for Legacy PowerSDR use only
+/* the following function is DEPRECATED
+ * it is intended for Legacy PowerSDR use only
+ */
 PORT
 void* create_rmatchLegacyV(int in_size, int out_size, int nom_inrate, int nom_outrate, int ringsize)
 {
 	return (void*)create_rmatch(
-		1,						// run
-		0,						// input buffer, stuffed in other calls
-		0,						// output buffer, stuffed in other calls
-		in_size,				// input buffer size (complex samples)
-		out_size,				// output buffer size (complex samples)
-		nom_inrate,				// nominal input sample-rate
-		nom_outrate,			// nominal output sample-rate
-		0.0,					// fc_high (0.0 -> automatic)
-		-1.0,					// fc_low  (-1.0 -> no low cutoff)
-		1.0,					// gain
-		3.0,					// startup delay (seconds)
-		1,						// automatic ring-size [not implemented yet]
-		ringsize,				// ringsize
-		1024,					// R, coefficient density
-		1.0,					// initial variable ratio
-		4096,					// feed-forward moving average min size
-		262144,					// feed-forward moving average max size - POWER OF TWO!
-		0.01,					// feed-forward exponential smoothing
-		4096,					// proportional feedback min moving av ringsize
-		16384,					// proportional feedback max moving av ringsize - POWER OF TWO!
-		1.0e-06,				// proportional feedback gain  ***W4WMT - reduce loop gain a bit for PowerSDR to help Primary buffers > 512
-		0,						// linearly interpolate cvar by sample  ***W4WMT - set varmode = 0 for PowerSDR (doesn't work otherwise!?!)
-		0.003);					// slew time (seconds)
+		1,						/* run */
+		0,						/* input buffer, stuffed in other calls */
+		0,						/* output buffer, stuffed in other calls */
+		in_size,				/* input buffer size (complex samples) */
+		out_size,				/* output buffer size (complex samples) */
+		nom_inrate,				/* nominal input sample-rate */
+		nom_outrate,			/* nominal output sample-rate */
+		0.0,					/* fc_high (0.0 -> automatic) */
+		-1.0,					/* fc_low  (-1.0 -> no low cutoff) */
+		1.0,					/* gain */
+		3.0,					/* startup delay (seconds) */
+		1,						/* automatic ring-size [not implemented yet] */
+		ringsize,				/* ringsize */
+		1024,					/* R, coefficient density */
+		1.0,					/* initial variable ratio */
+		4096,					/* feed-forward moving average min size */
+		262144,					/* feed-forward moving average max size - POWER OF TWO! */
+		0.01,					/* feed-forward exponential smoothing */
+		4096,					/* proportional feedback min moving av ringsize */
+		16384,					/* proportional feedback max moving av ringsize - POWER OF TWO! */
+		1.0e-06,				/* proportional feedback gain  ***W4WMT - reduce loop gain a bit for PowerSDR to help Primary buffers > 512 */
+		0,						/* linearly interpolate cvar by sample  ***W4WMT - set varmode = 0 for PowerSDR (doesn't work otherwise!?!)
+		0.003);					/* slew time (seconds) */
 }

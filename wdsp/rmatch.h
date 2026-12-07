@@ -32,7 +32,7 @@ warren@wpratt.com
 typedef struct _mav
 {
 	int ringmin;
-	int ringmax;		// must be a power of two
+	int ringmax;		/* must be a power of two */
 	int* ring;
 	int mask;
 	int i;
@@ -44,7 +44,7 @@ typedef struct _mav
 typedef struct _aamav
 {
 	int ringmin;
-	int ringmax;		// must be a power of two
+	int ringmax;		/* must be a power of two */
 	int* ring;
 	int mask;
 	int i;
@@ -82,11 +82,11 @@ typedef struct _rmatch
 	AAMAV ffmav;
 	MAV propmav;
 	int ff_ringmin;
-	int ff_ringmax;			// must be a power of two
+	int ff_ringmax;			/* must be a power of two */
 	double ff_alpha;
 	double feed_forward;
 	int prop_ringmin;
-	int prop_ringmax;		// must be a power of two
+	int prop_ringmax;		/* must be a power of two */
 	double prop_gain;
 	double pr_gain;
 	double av_deviation;
@@ -94,31 +94,32 @@ typedef struct _rmatch
 	int varmode;
 	CRITICAL_SECTION cs_ring;
 	CRITICAL_SECTION cs_var;
-	// blend / slew
+	/* blend / slew */
 	double tslew;
 	int ntslew;
 	double* cslew;
 	double* baux;
 	double dlast[2];
 	int ucnt;
-	// variables to check start-up time for control to become active
+	/* variables to check start-up time for control to become active */
 	unsigned int readsamps;
 	unsigned int writesamps;
 	unsigned int read_startup;
 	unsigned int write_startup;
 	int control_flag;
-	// diagnostics
+	/* diagnostics */
 	volatile long underflows;
 	volatile long overflows;
 	int force;
 	double fvar;
 } rmatch, *RMATCH;
 
-// [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
-// headers.  Some WDSP headers are also included on their own, ahead of comm.h
-// (ChannelMaster includes resample.h this way), so a header that uses PORT
-// includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
-// and HANDLE, that some of these headers use.]
+/* [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
+ * headers.  Some WDSP headers are also included on their own, ahead of comm.h
+ * (ChannelMaster includes resample.h this way), so a header that uses PORT
+ * includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
+ * and HANDLE, that some of these headers use.]
+ */
 #include "wdsp_platform.h"
 
 extern PORT void* create_rmatchV(int in_size, int out_size, int nom_inrate, int nom_outrate, int ringsize, double var);
@@ -129,9 +130,10 @@ extern PORT void xrmatchOUT (void* b, double* out);
 
 extern PORT void xrmatchIN (void* b, double* in);
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
-// declared here are called by other modules or by ChannelMaster.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
+ * declared here are called by other modules or by ChannelMaster.]
+ */
 
 extern PORT void getRMatchDiags (void* b, int* underflows, int* overflows, double* var, int* ringsize, int* nring);
 

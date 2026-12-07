@@ -109,7 +109,7 @@ typedef float  dOUTREAL;
 	all.  They are declared here so a console does not have to
 	include a WDSP internal header to name a mode or a meter.     */
 
-// analyzer
+/* analyzer */
 #define DETECTOR_MODE_PEAK         0
 #define DETECTOR_MODE_ROSENFELL    1
 #define DETECTOR_MODE_AVERAGE      2
@@ -915,16 +915,16 @@ WDSP_API void SetTXALevelerTop (int channel, double maxgain);
 WDSP_API int WDSPwisdom (char* directory);
 WDSP_API char* wisdom_get_status (void);
 
-/*  ---- wisdom.c ---------------------------------------------------------- */   // NR4
-                                                                                  // NR4
-extern void SetRXASBNRRun (int channel, int run);                                 // NR4
-extern void SetRXASBNRreductionAmount (int channel, float amount);                // NR4
-extern void SetRXASBNRsmoothingFactor (int channel, float factor);                // NR4
-extern void SetRXASBNRwhiteningFactor (int channel, float factor);                // NR4
-extern void SetRXASBNRnoiseRescale (int channel, float factor);                   // NR4
-extern void SetRXASBNRpostFilterThreshold (int channel, float threshold);         // NR4
-extern void SetRXASBNRnoiseScalingType(int channel, int noise_scaling_type);      // NR4
-extern void SetRXASBNRPosition(int channel, int position);                        // NR4
+/*  ---- wisdom.c ---------------------------------------------------------- */   /* NR4 */
+                                                                                  /* NR4 */
+extern void SetRXASBNRRun (int channel, int run);                                 /* NR4 */
+extern void SetRXASBNRreductionAmount (int channel, float amount);                /* NR4 */
+extern void SetRXASBNRsmoothingFactor (int channel, float factor);                /* NR4 */
+extern void SetRXASBNRwhiteningFactor (int channel, float factor);                /* NR4 */
+extern void SetRXASBNRnoiseRescale (int channel, float factor);                   /* NR4 */
+extern void SetRXASBNRpostFilterThreshold (int channel, float threshold);         /* NR4 */
+extern void SetRXASBNRnoiseScalingType(int channel, int noise_scaling_type);      /* NR4 */
+extern void SetRXASBNRPosition(int channel, int position);                        /* NR4 */
 
 #ifdef __cplusplus
 }

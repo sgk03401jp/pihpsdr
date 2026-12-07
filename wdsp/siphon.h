@@ -24,8 +24,9 @@ warren@pratt.one
 
 */
 
-// 'siphon' collects samples in a buffer.  These samples can then be PULLED from the buffer
-//	in either raw or FFT'd form.
+/* 'siphon' collects samples in a buffer.  These samples can then be PULLED from the buffer
+ *	in either raw or FFT'd form.
+ */
 
 #ifndef _siphon_h
 #define _siphon_h
@@ -38,7 +39,7 @@ typedef struct _siphon
 	int disp;
 	int insize;
 	double* in;
-	int sipsize;	// NOTE:  sipsize MUST BE A POWER OF TWO!!
+	int sipsize;	/* NOTE:  sipsize MUST BE A POWER OF TWO!! */
 	double* sipbuff;
 	int outsize;
 	int idx;
@@ -49,9 +50,9 @@ typedef struct _siphon
 	fftw_plan sipplan;
 	double* window;
 	CRITICAL_SECTION update;
-	int n_alloc_disps;			// number of additional allocated displays for this channel
-	int* alloc_run;				// vector of corresponding 'run' variables for the additional allocated disps
-	int* alloc_disp;			// vector of 'disp' identifiers for the additional allocated disps
+	int n_alloc_disps;			/* number of additional allocated displays for this channel */
+	int* alloc_run;				/* vector of corresponding 'run' variables for the additional allocated disps */
+	int* alloc_disp;			/* vector of 'disp' identifiers for the additional allocated disps */
 } siphon, *SIPHON;
 
 extern SIPHON create_siphon (int run, int position, int mode, int disp, int insize, double* in, int sipsize, 
@@ -69,22 +70,24 @@ extern void setSamplerate_siphon (SIPHON a, int rate);
 
 extern void setSize_siphon (SIPHON a, int size);
 
-// [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
-// headers.  Some WDSP headers are also included on their own, ahead of comm.h
-// (ChannelMaster includes resample.h this way), so a header that uses PORT
-// includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
-// and HANDLE, that some of these headers use.]
+/* [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
+ * headers.  Some WDSP headers are also included on their own, ahead of comm.h
+ * (ChannelMaster includes resample.h this way), so a header that uses PORT
+ * includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
+ * and HANDLE, that some of these headers use.]
+ */
 #include "wdsp_platform.h"
 
 extern PORT void TXASetSipAllocDisps (int channel, int n_alloc_disps, int* alloc_run, int* alloc_disp);
 
-// RXA Properties
+/* RXA Properties */
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
-// declared here are called by other modules or by ChannelMaster.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
+ * declared here are called by other modules or by ChannelMaster.]
+ */
 
-// Calls for External Use
+/* Calls for External Use */
 
 extern PORT void create_siphonEXT (int id, int run, int insize, int sipsize, int fftsize, int specmode);
 

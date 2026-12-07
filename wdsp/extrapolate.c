@@ -54,6 +54,7 @@ warren@pratt.one
 #define TAIL_X_MIN         0.90
 #define AGREE_TOL_FRAC     0.05
 
+/** @brief Structure for LOWESS smoothing */
 typedef struct _stlowess
 {
     double* rw;
@@ -61,11 +62,13 @@ typedef struct _stlowess
     double* resid_sorted;
 }stlowess, *STLOWESS;
 
+/** @brief Structure for a data point */
 typedef struct _point
 {
     double x, y;
 } Point;
 
+/** @brief Structure for extrapolation */
 typedef struct _extrap1
 {
     STLOWESS stl;
@@ -76,6 +79,7 @@ typedef struct _extrap1
     double* tw;
 }extrap1, *EXTRAP1;
 
+/** @brief Structure for initial extrapolation */
 typedef struct _extrap0
 {
     STLOWESS stl;
@@ -86,6 +90,10 @@ typedef struct _extrap0
     double* hw;
 }extrap0, *EXTRAP0;
 
+/** @brief Allocate aligned memory
+ * @param size The size of the memory block to allocate
+ * @return A pointer to the allocated memory block
+ */
 static void* zmalloc(int size)
 {
     const int alignment = 16;
@@ -94,6 +102,10 @@ static void* zmalloc(int size)
     return p;
 }
 
+/** @brief Build a LOWESS smoothing structure
+ * @param n The number of data points
+ * @return A pointer to the built LOWESS structure
+ */
 STLOWESS build_lowess(int n)
 {
     STLOWESS s = (STLOWESS)zmalloc(sizeof(stlowess));
@@ -103,6 +115,10 @@ STLOWESS build_lowess(int n)
     return s;
 }
 
+/** @brief Build an extrapolation structure
+ * @param n The number of data points
+ * @return A pointer to the built extrapolation structure
+ */
 EXTRAP1 build_extrap1(int n)
 {
     EXTRAP1 a = (EXTRAP1)zmalloc(sizeof(extrap1));
@@ -115,6 +131,10 @@ EXTRAP1 build_extrap1(int n)
     return a;
 }
 
+/** @brief Build an initial extrapolation structure
+ * @param n The number of data points
+ * @return A pointer to the built initial extrapolation structure
+ */
 EXTRAP0 build_extrap0(int n)
 {
     EXTRAP0 a = (EXTRAP0)zmalloc(sizeof(extrap0));
@@ -127,6 +147,9 @@ EXTRAP0 build_extrap0(int n)
     return a;
 }
 
+/** @brief Teardown a LOWESS smoothing structure
+ * @param s The LOWESS smoothing structure
+ */
 void teardown_lowess(STLOWESS s)
 {
     _aligned_free(s->resid_sorted);
@@ -135,6 +158,9 @@ void teardown_lowess(STLOWESS s)
     _aligned_free(s);
 }
 
+/** @brief Teardown an extrapolation structure
+ * @param a The extrapolation structure
+ */
 void teardown_extrap1(EXTRAP1 a)
 {
     _aligned_free(a->tw);
@@ -146,6 +172,9 @@ void teardown_extrap1(EXTRAP1 a)
     _aligned_free(a);
 }
 
+/** @brief Teardown an initial extrapolation structure
+ * @param a The initial extrapolation structure
+ */
 void teardown_extrap0(EXTRAP0 a)
 {
     _aligned_free(a->hw);
@@ -157,6 +186,10 @@ void teardown_extrap0(EXTRAP0 a)
     _aligned_free(a);
 }
 
+/** @brief Compute the tricube weight
+ * @param u The input value
+ * @return The tricube weight
+ */
 static double tricube(double u)
 {
     double au = fabs(u);
@@ -165,6 +198,10 @@ static double tricube(double u)
     return t * t * t;
 }
 
+/** @brief Compute the bisquare weight
+ * @param u The input value
+ * @return The bisquare weight
+ */
 static double bisquare(double u)
 {
     double au = fabs(u);
@@ -173,6 +210,11 @@ static double bisquare(double u)
     return t * t;
 }
 
+/** @brief Compute the median of an array
+ * @param arr The array of values
+ * @param n The number of values in the array
+ * @return The median value
+ */
 static double median_of(double *arr, int n)
 {
     for (int i = 1; i < n; i++)
@@ -186,6 +228,14 @@ static double median_of(double *arr, int n)
     return 0.5 * (arr[n/2 - 1] + arr[n/2]);
 }
 
+/** @brief Compute the weighted least squares degree 1 polynomial fit
+ * @param xv The array of x values
+ * @param yv The array of y values
+ * @param wv The array of weights
+ * @param n The number of data points
+ * @param x_eval The x value to evaluate the fit at
+ * @return The evaluated y value
+ */
 static double wls_degree1(const double *xv, const double *yv,
                            const double *wv, int n, double x_eval)
 {
@@ -206,6 +256,13 @@ static double wls_degree1(const double *xv, const double *yv,
     return c0 + c1 * x_eval;
 }
 
+/** @brief Solve a system of linear equations using Gaussian elimination
+ * @param A The coefficient matrix
+ * @param b The right-hand side vector
+ * @param x The solution vector
+ * @param sz The size of the system
+ * @return 0 on success, -1 on failure
+ */
 static int gauss_solve(double *A, double *b, double *x, int sz)
 {
     for (int col = 0; col < sz; col++)
@@ -248,6 +305,15 @@ static int gauss_solve(double *A, double *b, double *x, int sz)
     return 0;
 }
 
+/** @brief Compute the weighted least squares polynomial fit
+ * @param xv The array of x values
+ * @param yv The array of y values
+ * @param wv The array of weights
+ * @param n The number of data points
+ * @param deg The degree of the polynomial
+ * @param x_eval The x value to evaluate the fit at
+ * @return The evaluated y value
+ */
 static double wls_poly(const double *xv, const double *yv,
                         const double *wv, int n, int deg, double x_eval)
 {
@@ -277,6 +343,15 @@ static double wls_poly(const double *xv, const double *yv,
     return result;
 }
 
+/** @brief Perform LOWESS smoothing
+ * @param a The LOWESS smoothing structure
+ * @param xs The array of x values
+ * @param ys The array of y values
+ * @param n The number of data points
+ * @param bandwidth The bandwidth for the smoothing
+ * @param robust_iters The number of robust iterations
+ * @param smoothed The array of smoothed values
+ */
 static void lowess(STLOWESS a, const double *xs, const double *ys, int n,
                    double bandwidth, int robust_iters, double *smoothed)
 {
@@ -331,12 +406,24 @@ static void lowess(STLOWESS a, const double *xs, const double *ys, int n,
     }
 }
 
+/** @brief Compare two points by their x-coordinates
+ * @param a The first point
+ * @param b The second point
+ * @return The comparison result
+ */
 static int cmp_point_x(const void *a, const void *b)
 {
     double dx = ((const Point *)a)->x - ((const Point *)b)->x;
     return (dx > 0) - (dx < 0);
 }
 
+/** @brief Extrapolate the y value at x = 1
+ * @param a The extrapolation structure
+ * @param x The array of x values
+ * @param y The array of y values
+ * @param n The number of data points
+ * @return The extrapolated result
+ */
 ExtrapolationResult extrapolate_y_at_1(EXTRAP1 a, const double *x, const double *y, int n)
 {
     ExtrapolationResult result = {0.5, EXTRAP_LOW_CONFIDENCE, 0.5, 0.5, 0.5};
@@ -409,6 +496,15 @@ ExtrapolationResult extrapolate_y_at_1(EXTRAP1 a, const double *x, const double 
     return result;
 }
 
+/** @brief Extrapolate the y value at x = 0
+ * @param a The extrapolation structure
+ * @param x The array of x values
+ * @param y The array of y values
+ * @param n The number of data points
+ * @param x_lo The lower bound for x values
+ * @param x_head_max The upper bound for x values
+ * @return The extrapolated result
+ */
 ExtrapolationResult extrapolate_y_at_0(EXTRAP0 a, const double *x, const double *y,
                                           int n, double x_lo, double x_head_max)
 {

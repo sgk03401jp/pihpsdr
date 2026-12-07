@@ -35,6 +35,12 @@ typedef struct _fcimp
 	FSAMP pfsamp;
 }fcimp, *FCIMP;
 
+/**
+ * @brief Build an FCIMP structure
+ * @param nc The number of coefficients
+ * @param wintype The window type
+ * @return The built FCIMP structure
+ */
 FCIMP build_fcimp (int nc, int wintype)
 {
 	FCIMP a = (FCIMP)malloc0(sizeof(fcimp));
@@ -46,6 +52,10 @@ FCIMP build_fcimp (int nc, int wintype)
 	return a;
 }
 
+/**
+ * @brief Teardown an FCIMP structure
+ * @param a The FCIMP structure to teardown
+ */
 void teardown_fcimp (FCIMP a)
 {
 	destroy_fsamp(a->pfsamp);
@@ -54,11 +64,28 @@ void teardown_fcimp (FCIMP a)
 	_aligned_free(a);
 }
 
+/**
+ * @brief Get the pulse response from an FCIMP structure
+ * @param a The FCIMP structure
+ * @return The pulse response array
+ */
 double* get_pfcpulse(FCIMP a)
 {
 	return a->impulse;
 }
 
+/**
+ * @brief Execute the FCIMP process
+ * @param a The FCIMP structure
+ * @param f0 The lower frequency
+ * @param f1 The upper frequency
+ * @param g0 The lower gain
+ * @param g1 The upper gain
+ * @param curve The curve type
+ * @param samplerate The sampling rate
+ * @param scale The scale factor
+ * @param ctfmode The CTF mode
+ */
 void exec_fcimp (FCIMP a, double f0, double f1, double g0, double g1,
 	int curve, double samplerate, double scale, int ctfmode)
 {
@@ -171,6 +198,20 @@ void exec_fcimp (FCIMP a, double f0, double f1, double g0, double g1,
 	// if (samplerate == 48000) print_impulse ("emphr.txt", a->nc, a->impulse, 1, 0);
 }
 
+/**
+ * @brief Get the impulse response for a given set of parameters
+ * @param nc The number of coefficients
+ * @param f0 The lower frequency
+ * @param f1 The upper frequency
+ * @param g0 The lower gain
+ * @param g1 The upper gain
+ * @param curve The curve type
+ * @param samplerate The sampling rate
+ * @param scale The scale factor
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @return The impulse response array
+ */
 double* fc_impulse (int nc, double f0, double f1, double g0, double g1, int curve, double samplerate, double scale, int ctfmode, int wintype)
 {
 	// check for previous in the cache
@@ -326,7 +367,21 @@ double* fc_impulse (int nc, double f0, double f1, double g0, double g1, int curv
 	return impulse;
 }
 
-// generate mask for Overlap-Save Filter
+/**
+ * @brief Generate the frequency response for a given set of parameters
+ * @param size The size of the filter
+ * @param f0 The lower frequency
+ * @param f1 The upper frequency
+ * @param g0 The lower gain
+ * @param g1 The upper gain
+ * @param curve The curve type
+ * @param samplerate The sampling rate
+ * @param scale The scale factor
+ * @param ctfmode The CTF mode
+ * @param wintype The window type
+ * @return The frequency response array
+ * @note generate mask for Overlap-Save Filter
+ */
 double* fc_mults (int size, double f0, double f1, double g0, double g1, int curve, double samplerate, double scale, int ctfmode, int wintype)
 {
 	double* impulse = fc_impulse (size + 1, f0, f1, g0, g1, curve, samplerate, scale, ctfmode, wintype);

@@ -32,13 +32,13 @@ SNOOP create_snoop(double* inbuff, int size, int rate, int ringtime)
 	a->inptr = 0;
 	a->outptr = 0;
 	a->inbuff = inbuff;
-	a->ringsize = a->ringtime * a->rate;	// complex samples
+	a->ringsize = a->ringtime * a->rate;	/* complex samples */
 	a->ring = (double*)malloc0(a->ringsize * sizeof(complex));
 	a->buff[0] = (double*)malloc0(a->size * sizeof(complex));
 	a->buff[1] = (double*)malloc0(a->size * sizeof(complex));
 	a->buff_select = 0;
 	a->buff_count = 0;
-	a->beat_time = 10 * a->rate / a->size;	// 10 seconds
+	a->beat_time = 10 * a->rate / a->size;	/* 10 seconds */
 	a->beat_count = 0;
 	a->IQ_count = 0;
 	a->old_I = 0.0;
@@ -46,9 +46,10 @@ SNOOP create_snoop(double* inbuff, int size, int rate, int ringtime)
 	return a;
 }
 
-// [Through 2.11 the parameter was declared as 'xsnoop(channel)', an old-style
-// definition with an implicit int.  MSVC accepts that; C99 and later do not,
-// and Clang and GCC 14 reject it.]
+/* [Through 2.11 the parameter was declared as 'xsnoop(channel)', an old-style
+ * definition with an implicit int.  MSVC accepts that; C99 and later do not,
+ * and Clang and GCC 14 reject it.]
+ */
 void xsnoop(int channel)
 {
 	static int created;
@@ -58,7 +59,7 @@ void xsnoop(int channel)
 		created = 1;
 		a = create_snoop(txa[channel].midbuff, ch[channel].dsp_size, ch[channel].dsp_rate, 10);
 	}
-	// Heart Beat
+	/* Heart Beat */
 	int heartbeat = 0;
 	if (a->beat_count++ >= a->beat_time)
 	{
@@ -66,26 +67,26 @@ void xsnoop(int channel)
 		a->beat_count = 0;
 	}
 
-	// Detect Mode:  Detect Problem Buffers.
+	/* Detect Mode:  Detect Problem Buffers. */
 	if (a->detect_mode)
 	{
-		// check for repeated non-zero buffers
-		int buff_repeat = 1;	// assume repeated; disprove
-		int buffs_zero = 1;		// assume both buffs are zero; disprove
+		/* check for repeated non-zero buffers */
+		int buff_repeat = 1;	/* assume repeated; disprove */
+		int buffs_zero = 1;		/* assume both buffs are zero; disprove */
 		memcpy(a->buff[a->buff_select], a->inbuff, a->size * sizeof(complex));
 		a->buff_select = 1 - a->buff_select;
 		if (a->buff_count >= 1)
 		{
 			for (int i = 0; i < 2 * a->size; i++)
 			{
-				// not a repeated buffer if any entry != previous
+				/* not a repeated buffer if any entry != previous */
 				if (a->buff[0][i] != a->buff[1][i]) buff_repeat = 0;
-				// if either entry !=0.0, we're not comparing two zero buffers
+				/* if either entry !=0.0, we're not comparing two zero buffers */
 				if ((a->buff[0][i] != 0.0) || (a->buff[1][i] != 0.0)) buffs_zero = 0;
 			}
 		}
 		a->buff_count++;
-		// check for NaN, INF, Subnormals, Over-range values
+		/* check for NaN, INF, Subnormals, Over-range values */
 		int nan_count = 0;
 		int inf_count = 0;
 		int subnorm_count = 0;
@@ -98,7 +99,7 @@ void xsnoop(int channel)
 			if (fpclassify(a->inbuff[i]) == FP_SUBNORMAL) subnorm_count++;
 			if (fabs(a->inbuff[i]) > overrange) overrange_count++;
 		}
-		// check for magnitude discontinuities
+		/* check for magnitude discontinuities */
 		double discontinuity = 0.50;
 		int IQ_discontinuity = 0;
 		for (int i = 0; i < a->size; i++)
@@ -113,7 +114,7 @@ void xsnoop(int channel)
 			a->old_Q = Q;
 			a->IQ_count++;
 		}
-		// deliver results
+		/* deliver results */
 		if (heartbeat)
 			dprintf("***** Snoop Heartbeat! *****\n");
 		if (!buffs_zero && buff_repeat)

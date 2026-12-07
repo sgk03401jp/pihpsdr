@@ -26,6 +26,9 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/** @brief Calculate the meter parameters.
+ * @param a Pointer to the meter.
+ */
 void calc_meter (METER a)
 {
 	a->mult_average = exp(-1.0 / (a->rate * a->tau_average));
@@ -33,6 +36,22 @@ void calc_meter (METER a)
 	flush_meter(a);
 }
 
+/** @brief Create a meter.
+ * @param run Run flag.
+ * @param prun Pointer to the run flag.
+ * @param size Size of the meter.
+ * @param buff Buffer for the meter.
+ * @param rate Sample rate (samples/second).
+ * @param tau_av Average time constant.
+ * @param tau_decay Decay time constant.
+ * @param result Result array.
+ * @param pmtupdate Pointer to the critical section for the meter update.
+ * @param enum_av Average enum.
+ * @param enum_pk Peak enum.
+ * @param enum_gain Gain enum.
+ * @param pgain Pointer to the gain value.
+ * @return Pointer to the created meter.
+ */
 METER create_meter (int run, int* prun, int size, double* buff, int rate, double tau_av, double tau_decay, double* result, CRITICAL_SECTION** pmtupdate, int enum_av, int enum_pk, int enum_gain, double* pgain)
 {
 	METER a = (METER) malloc0 (sizeof (meter));
@@ -56,12 +75,18 @@ METER create_meter (int run, int* prun, int size, double* buff, int rate, double
 	return a;
 }
 
+/** @brief Destroy a meter.
+ * @param a Pointer to the meter to destroy.
+ */
 void destroy_meter (METER a)
 {
 	DeleteCriticalSection (&a->mtupdate);
 	_aligned_free (a);
 }
 
+/** @brief Flush the meter.
+ * @param a Pointer to the meter.
+ */
 void flush_meter (METER a)
 {
 	a->avg  = 0.0;
@@ -72,6 +97,9 @@ void flush_meter (METER a)
 		a->result[a->enum_gain] = -400.0;
 }
 
+/** @brief Update the meter.
+ * @param a Pointer to the meter.
+ */
 void xmeter (METER a)
 {
 	int srun;
@@ -107,17 +135,29 @@ void xmeter (METER a)
 	LeaveCriticalSection (&a->mtupdate);
 }
 
+/** @brief Set the buffer for the meter.
+ * @param a Pointer to the meter.
+ * @param in Pointer to the input buffer.
+ */
 void setBuffers_meter (METER a, double* in)
 {
 	a->buff = in;
 }
 
+/** @brief Set the sample rate for the meter.
+ * @param a Pointer to the meter.
+ * @param rate Sample rate (samples/second).
+ */
 void setSamplerate_meter (METER a, int rate)
 {
 	a->rate = rate;
 	calc_meter(a);
 }
 
+/** @brief Set the size for the meter.
+ * @param a Pointer to the meter.
+ * @param size Size of the meter.
+ */
 void setSize_meter (METER a, int size)
 {
 	a->size = size;
@@ -130,6 +170,11 @@ void setSize_meter (METER a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Get the value of an RXA meter.
+ * @param channel Channel number.
+ * @param mt Meter type.
+ * @return The meter value.
+ */
 PORT
 double GetRXAMeter (int channel, int mt)
 {
@@ -147,6 +192,11 @@ double GetRXAMeter (int channel, int mt)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Get the value of a TXA meter.
+ * @param channel Channel number.
+ * @param mt Meter type.
+ * @return The meter value.
+ */
 PORT
 double GetTXAMeter (int channel, int mt)
 {

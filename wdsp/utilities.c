@@ -42,11 +42,11 @@ void *malloc0 (int size)
 	return p;
 }
 
-// Exported calls
+/* Exported calls */
 
 PORT void
 *NewCriticalSection()
-{	// used by VAC
+{	/* used by VAC */
 	LPCRITICAL_SECTION cs_ptr;
 	cs_ptr = (LPCRITICAL_SECTION)calloc (1,sizeof (CRITICAL_SECTION));
 	return (void *)cs_ptr;
@@ -54,7 +54,7 @@ PORT void
 
 PORT void
 DestroyCriticalSection (LPCRITICAL_SECTION cs_ptr)
-{	// used by VAC
+{	/* used by VAC */
 	free ((char *)cs_ptr);
 }
 
@@ -277,7 +277,7 @@ void print_deviation (const char* filename, double dpmax, double rate)
 	}
 }
 
-// Audacity:  Import Raw Data, Signed 32-bit PCM, Little-endian, Mono/Stereo per mode selection, 48K rate
+/* Audacity:  Import Raw Data, Signed 32-bit PCM, Little-endian, Mono/Stereo per mode selection, 48K rate */
 
 int audiocount = 0;
 int* data = 0;
@@ -288,7 +288,7 @@ void WriteAudioFile(void* arg)
 {
 	byte* dat = (byte *)arg;
 	FILE* file;
-	// reverse bits of each byte (possibly needed on some platforms)
+	/* reverse bits of each byte (possibly needed on some platforms) */
 	// int i;
 	// byte b;
 	// for (i = 0; i < 4 * audiocount; i++)
@@ -312,10 +312,11 @@ void WriteAudioFile(void* arg)
 
 void WriteAudioWDSP (double seconds, int rate, int size, double* indata, int mode, double gain)
 {
-	// seconds - number of seconds of audio to record
-	// rate - sample rate
-	// size - number of complex samples
-	// indata - pointer to data
+	/* seconds - number of seconds of audio to record
+	 * rate - sample rate
+	 * size - number of complex samples
+	 * indata - pointer to data
+     */
 	static int n;
 	int i;
 	const double conv = 2147483647.0 * gain;
@@ -334,23 +335,23 @@ void WriteAudioWDSP (double seconds, int rate, int size, double* indata, int mod
 		{
 			switch (mode)
 			{
-			case 0:	// I only (mono)
+			case 0:	/* I only (mono) */
 				data[audiocount++] = (int)(conv * indata[2 * i + 0]);
 				break;
-			case 1: // Q only (mono)
+			case 1: /* Q only (mono) */
 				data[audiocount++] = (int)(conv * indata[2 * i + 1]);
 				break;
-			case 2: // envelope (mono)
+			case 2: /* envelope (mono) */
 				data[audiocount++] = (int)(conv * sqrt(indata[2 * i + 0] * indata[2 * i + 0] + indata[2 * i + 1] * indata[2 * i + 1]));
 				break;
-			case 3:	// complex samples (stereo)
+			case 3:	/* complex samples (stereo) */
 				data[audiocount++] = (int)(conv * indata[2 * i + 0]);
 				data[audiocount++] = (int)(conv * indata[2 * i + 1]);
 				break;
-			case 4: // double samples (mono)
+			case 4: /* double samples (mono) */
 				data[audiocount++] = (int)(conv * indata[i]);
 				break;
-			default:	// invalid mode/datatype
+			default:	/* invalid mode/datatype */
 				data[audiocount++] = 0;
 				break;
 			}
@@ -400,10 +401,10 @@ void WriteScaledAudioFile (void* arg)
 }
 
 void WriteScaledAudio (
-	double seconds,			// number of seconds of audio to record
-	int rate,				// sample rate
-	int size,				// incoming buffer size
-	double* indata )		// pointer to incoming data buffer
+	double seconds,			/* number of seconds of audio to record */
+	int rate,				/* sample rate */
+	int size,				/* incoming buffer size */
+	double* indata )		/* pointer to incoming data buffer */
 {
 	static int ready;
 	typedef struct
@@ -463,7 +464,7 @@ double* model_bandpass(int nc, double f_low, double f_high, double rate, int wty
 		else
 			mag[i] = -200.0;
 	}
-	// reverse normal-order
+	/* reverse normal-order */
 	double* magrev = (double*)malloc0(points * sizeof(double));
 	memcpy(magrev, &mag[points / 2], points / 2 * sizeof(double));
 	memcpy(&magrev[points / 2], mag, points / 2 * sizeof(double));
@@ -492,13 +493,14 @@ BFCU pbfcu[4];
 PORT
 int create_bfcu(int id, int min_size, int max_size, double rate, double corner, int points)
 {
-	// id - from 0 through 3
-	// min_size = minimum impulse response size for filters (power of two)
-	// max_size = maximum impulse response size for filters (power of two)
-	// rate = sample-rate at which filters run
-	// corner = -6dB corner frequency; bandpass filter is symmetrical about zero
-	//    two corners, one at +corner and the other at -corner
-	// points = number of points to generate for each filter response (power of two; >= max_size)
+	/* id - from 0 through 3
+	 * min_size = minimum impulse response size for filters (power of two)
+	 * max_size = maximum impulse response size for filters (power of two)
+	 * rate = sample-rate at which filters run
+	 * corner = -6dB corner frequency; bandpass filter is symmetrical about zero
+	 *    two corners, one at +corner and the other at -corner
+	 * points = number of points to generate for each filter response (power of two; >= max_size)
+     */
 	if (max_size > points) return -1;
 	BFCU a = (BFCU)malloc0(sizeof(bfcu));
 	int nc, i_wtype, i_dataset;
@@ -544,7 +546,7 @@ void destroy_bfcu(int id)
 PORT
 void getFilterCorners(int id, int* lower_index, int* upper_index)
 {
-	// stores the index of the lower corner and the index of the upper corner at the pointers given.
+	/* stores the index of the lower corner and the index of the upper corner at the pointers given. */
 	BFCU a = pbfcu[id];
 	*lower_index = a->i_lower_corner;
 	*upper_index = a->i_upper_corner;
@@ -553,11 +555,12 @@ void getFilterCorners(int id, int* lower_index, int* upper_index)
 PORT
 void getFilterCurve(int id, int size, int w_type, int index_low, int index_high, double* segment)
 {
-	// size = filter_size
-	// w_type = window_type (0 -> bh4; 1->bh7)
-	// index_low = lower index of the segment you want (range is 0 through points-1)
-	// index_high = upper index of the segment you want (range is 0 through points-1)
-	// segment = pointer to location where you want the result stored
+	/* size = filter_size
+	 * w_type = window_type (0 -> bh4; 1->bh7)
+	 * index_low = lower index of the segment you want (range is 0 through points-1)
+	 * index_high = upper index of the segment you want (range is 0 through points-1)
+	 * segment = pointer to location where you want the result stored
+     */
 	BFCU a = pbfcu[id];
 	int i_dataset = 2 * (int)log2(size / a->min_size) + w_type;
 	memcpy(segment, &a->dataset[i_dataset][index_low], (index_high - index_low + 1) * sizeof(double));
@@ -582,26 +585,27 @@ void test_bfcu()
 *																										*
 ********************************************************************************************************/
 
-// Prints to the Visual Studio Debug Window; works like printf(...)
+/* Prints to the Visual Studio Debug Window; works like printf(...) */
 #include <stdarg.h>
 void dprintf(const char* format, ...)
 {
 	char buffer[512];
 	va_list args;
 	va_start(args, format);
-	// Safely format the string
+	/* Safely format the string */
 	vsnprintf(buffer, sizeof(buffer), format, args);
 	va_end(args);
-	// Send to Visual Studio Output window
+	/* Send to Visual Studio Output window */
 	OutputDebugStringA(buffer);
 }
-// Usage example:
+/* Usage example: */
 // dprintf("Error Code: %d at %s\n", 404, "main.cpp");
 
-// Converts a uint32_t to a binary string representation; buf must have space for
-// at least 43 characters (3 for "0b ", 32 for bits, and 1 for null terminator, 7 for
-// spaces between groups of 4 bits).
-// The string can then be printed to the Visual Studio Debug Window using dprintf, e.g.:
+/* Converts a uint32_t to a binary string representation; buf must have space for
+ * at least 43 characters (3 for "0b ", 32 for bits, and 1 for null terminator, 7 for
+ * spaces between groups of 4 bits).
+ * The string can then be printed to the Visual Studio Debug Window using dprintf, e.g.:
+ */
 char* uint32_to_bitstr(uint32_t n, char* buf)
 {
 	int char_idx = 0;
@@ -613,7 +617,7 @@ char* uint32_to_bitstr(uint32_t n, char* buf)
 	{
 		buf[char_idx++] = ((n >> i) & 1) ? '1' : '0';
 
-		// Optional: Add spaces every 4 bits for readability
+		/* Optional: Add spaces every 4 bits for readability */
 		if (i > 0 && i % 4 == 0)
 		{
 			buf[char_idx++] = ' ';

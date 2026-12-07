@@ -63,13 +63,13 @@ static INDY create_indy(int size, double rate, double* pilot)
 	a->pilot = pilot;
 	a->phs_delta = TWOPI * 19000.0 / a->rate;
 	a->phs = 0.0;
-	a->filt_cutoff = 4.0;									// Tune this!
+	a->filt_cutoff = 4.0;									/* Tune this! */
 	a->alpha = (TWOPI * a->filt_cutoff) / a->rate;
 	a->oneMinusAlpha = 1.0 - a->alpha;
 	a->filtIstable = 0.0;
 	a->filtQstable = 0.0;
-	a->low_thresh  = 0.03;									// Tune this!
-	a->high_thresh = 0.06;									// Tune this!
+	a->low_thresh  = 0.03;									/* Tune this! */
+	a->high_thresh = 0.06;									/* Tune this! */
 	a->on_delay_frames  = (int)((0.5 * a->rate)/ a->size);
 	a->off_delay_frames = (int)((1.0 * a->rate)/ a->size);
 	a->consecutive_high_frames = 0;
@@ -148,7 +148,7 @@ typedef struct _dmph
 	int size;
 	double* in;
 	double* out;
-	double tau;				// de-emphasis time-constant
+	double tau;				/* de-emphasis time-constant */
 	double b[2];
 	double a[2];
 	double x_z1;
@@ -300,8 +300,8 @@ static void init_nopwr(double rate, int size, double* in, nopwr* npwr)
 	npwr->in = in;
 	npwr->buff = (double*)malloc0(npwr->size * sizeof(double));
 	calc_bqs(npwr->rate, 58000.0, 75000.0, npwr->bqsec);
-	npwr->alpha_attack  = exp(-1.0 / (rate * 0.050));	//  50 ms
-	npwr->alpha_release = exp(-1.0 / (rate * 0.500));	// 500 ms
+	npwr->alpha_attack  = exp(-1.0 / (rate * 0.050));	/*  50 ms */
+	npwr->alpha_release = exp(-1.0 / (rate * 0.500));	/* 500 ms */
 	npwr->pwr = 0.0;
 }
 
@@ -367,12 +367,12 @@ static WBSQL create_wbsquelch(double* in, double rate, int size)
 	init_nopwr(s->rate, s->size, s->in, &s->npwr);
 	s->mag19 = 0.0;
 	s->pwrNoise = 0.0;
-	s->pilot_true_thresh = 0.03;					// Tune this!
-	s->pilot_good_thresh = 0.06;					// Tune this!
-	s->noise_high_thresh = 0.50;					// Tune this!
-	s->noise_low_thresh  = 0.15;					// Tune this!
-	s->slew = (double)s->size / (0.05 * s->rate);	// 50ms
-	s->gain_min = 0.050;							// Tune this!
+	s->pilot_true_thresh = 0.03;					/* Tune this! */
+	s->pilot_good_thresh = 0.06;					/* Tune this! */
+	s->noise_high_thresh = 0.50;					/* Tune this! */
+	s->noise_low_thresh  = 0.15;					/* Tune this! */
+	s->slew = (double)s->size / (0.05 * s->rate);	/* 50ms */
+	s->gain_min = 0.050;							/* Tune this! */
 	s->gain = s->gain_min;
 	s->sqstate = 0;
 	return s;
@@ -444,7 +444,7 @@ static void calc_delay(SDELAY a)
 	a->buff = (double*)malloc0(a->size * sizeof(complex));
 }
 
-// for 'double', not 'complex' data
+/* for 'double', not 'complex' data */
 static SDELAY create_sdelay(uint32_t dl_size, uint32_t s_delay, uint32_t buff_size, double* in, double* out)
 {
 	SDELAY a = (SDELAY)malloc0(sizeof(sdelay));
@@ -582,7 +582,7 @@ static void calc_wbfm (WBFM a)
 {
 	double* impulse = NULL;
 
-	// internal buffers
+	/* internal buffers */
 	a->disc_out  = (double*)malloc0(    a->size * sizeof(complex));
 	a->fil19_out = (double*)malloc0(2 * a->size * sizeof(complex));
 	a->fil53_out = (double*)malloc0(2 * a->size * sizeof(complex));
@@ -591,14 +591,14 @@ static void calc_wbfm (WBFM a)
 	a->L         = (double*)malloc0(    a->size * sizeof(double));
 	a->R         = (double*)malloc0(    a->size * sizeof(double));
 
-	// discriminator & dcb
+	/* discriminator & dcb */
 	a->discSave_I = 0.0;
 	a->discSave_Q = 0.0;
 	a->dcbSave_x  = 0.0;
 	a->dcbSave_y  = 0.0;
 	a->disc_gain_comp = a->rate / (TWOPI * 75000.0);
 
-	// filter:  0-15 kHz
+	/* filter:  0-15 kHz */
 	a->flow_fil0_15 = 0.0;
 	a->fhigh_fil0_15 = 15200.0;
 	a->nc_fil0_15 = (4096 > a->size) ? 4096 : a->size;
@@ -606,7 +606,7 @@ static void calc_wbfm (WBFM a)
 	a->pfil0_15 = create_fircore(a->size, a->disc_out, a->LpR, a->nc_fil0_15, 0, 8, impulse);
 	_aligned_free(impulse);
 
-	// filter:  19 kHz
+	/* filter:  19 kHz */
 	a->flow_fil19 = 18975.0;
 	a->fhigh_fil19 = 19025.0;
 	a->nc_fil19 = (8192 > a->size) ? 8192 : a->size;
@@ -615,7 +615,7 @@ static void calc_wbfm (WBFM a)
 	a->pfil19 = create_fircore(a->size, a->disc_out, a->fil19_out, a->nc_fil19, 0, 8, impulse);
 	_aligned_free(impulse);
 
-	// filter:  23-53 kHz
+	/* filter:  23-53 kHz */
 	a->flow_fil23_53 = 22800.0;
 	a->fhigh_fil23_53 = 53200.0;
 	a->nc_fil23_53 = (4096 > a->size) ? 4096 : a->size;
@@ -623,48 +623,48 @@ static void calc_wbfm (WBFM a)
 	a->pfil23_53 = create_fircore(a->size, a->disc_out, a->fil53_out, a->nc_fil23_53, 0, 8, impulse);
 	_aligned_free(impulse);
 
-	// de-emphasis filters
+	/* de-emphasis filters */
 	a->dmphL = create_dmph(a->dmph, a->rate, a->dmph_type, a->size, a->L, a->L);
 	a->dmphR = create_dmph(a->dmph, a->rate, a->dmph_type, a->size, a->R, a->R);
 
-	// Pilot AGC
+	/* Pilot AGC */
 	a->tau_attack = 0.001;
 	a->n_tau = 4.0;
 	a->targ_mult = 0.9999;
 	a->out_targ = 1.0 / (a->targ_mult * (1.0 - exp(-a->n_tau)));
 	a->agc_delay = (int)ceil(a->rate * a->n_tau * a->tau_attack);
 	a->pAGC_Pilot = create_wcpagc(
-		1,											// run - always ON
-		5,											// mode
-		1,											// 0 for max(I,Q), 1 for envelope
-		a->fil19_out,								// input buff pointer
-		a->fil19_out,								// output buff pointer
-		a->size,									// io_buffsize
-		(int)a->rate,								// sample rate
-		a->tau_attack,								// tau_attack
-		2.000,										// tau_decay
-		(int)a->n_tau,								// n_tau
-		1000.0,										// max_gain (sets threshold, initial value)
-		1.0,										// var_gain / slope
-		1.0,										// fixed_gain
-		1.0,										// max_input
-		a->out_targ,								// out_targ
-		0.250,										// tau_fast_backaverage
-		0.004,										// tau_fast_decay
-		4.0,										// pop_ratio
-		0,											// hang_enable
-		0.500,										// tau_hang_backmult
-		0.500,										// hangtime
-		2.000,										// hang_thresh
-		0.100);										// tau_hang_decay
+		1,											/* run - always ON */
+		5,											/* mode */
+		1,											/* 0 for max(I,Q), 1 for envelope */
+		a->fil19_out,								/* input buff pointer */
+		a->fil19_out,								/* output buff pointer */
+		a->size,									/* io_buffsize */
+		(int)a->rate,								/* sample rate */
+		a->tau_attack,								/* tau_attack */
+		2.000,										/* tau_decay */
+		(int)a->n_tau,								/* n_tau */
+		1000.0,										/* max_gain (sets threshold, initial value) */
+		1.0,										/* var_gain / slope */
+		1.0,										/* fixed_gain */
+		1.0,										/* max_input */
+		a->out_targ,								/* out_targ */
+		0.250,										/* tau_fast_backaverage */
+		0.004,										/* tau_fast_decay */
+		4.0,										/* pop_ratio */
+		0,											/* hang_enable */
+		0.500,										/* tau_hang_backmult */
+		0.500,										/* hangtime */
+		2.000,										/* hang_thresh */
+		0.100);										/* tau_hang_decay */
 
-	// Indicator
+	/* Indicator */
 	a->pIndy = create_indy(a->size, a->rate, a->fil19_out);
 
-	// Squelch
+	/* Squelch */
 	a->psql = create_wbsquelch(a->disc_out, a->rate, a->size);
 
-	// Matching Delays
+	/* Matching Delays */
 	int delsamps15 = a->agc_delay + (a->nc_fil19 - a->nc_fil0_15) / 2;
 	int delsize15 = delsamps15 + a->size;
 	int delsamps53 = a->agc_delay + (a->nc_fil19 - a->nc_fil23_53) / 2;
@@ -697,7 +697,7 @@ static void decalc_wbfm (WBFM a)
 WBFM create_wbfm (int run, int size, double* in, double* out, double rate)
 {
 	WBFM a = (WBFM)malloc0(sizeof(wbfm));
-	// the basics
+	/* the basics */
 	a->run = run;
 	a->size = size;
 	a->in = in;
@@ -750,7 +750,7 @@ void xwbfm(WBFM a)
 		xfircore(a->pfil0_15);
 		xfircore(a->pfil19);
 		xfircore(a->pfil23_53);
-		xindy(a->pIndy, &a->stereo, &a->mag19);					// EXECUTE BEFORE AGC ADJUSTS AMPLITUDE!
+		xindy(a->pIndy, &a->stereo, &a->mag19);					/* EXECUTE BEFORE AGC ADJUSTS AMPLITUDE! */
 		xwbsquelch(a->psql, a->mag19, &a->sqgain);
 		xwcpagc(a->pAGC_Pilot);
 		xsdelay(a->del15);

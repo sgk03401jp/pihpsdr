@@ -97,7 +97,7 @@ static const struct
 #endif
 };
 
-
+/** @brief Structure for a Gated Recurrent Unit (GRU) */
 typedef struct _gru
 {
 	int nin;
@@ -111,6 +111,10 @@ typedef struct _gru
 	double* gh;
 } gru;				/* GRU is typedef'd in nnet.h */
 
+/** @brief Compute the sigmoid function for a given input.
+ * @param x Input value.
+ * @return Sigmoid of x.
+ */
 static double gru_sigmoid (double x)
 {
 	if (x >= 0.0) return 1.0 / (1.0 + exp (-x));
@@ -121,6 +125,15 @@ static double gru_sigmoid (double x)
 	}
 }
 
+/** @brief Create a Gated Recurrent Unit (GRU).
+ * @param nin Number of input units.
+ * @param nhidden Number of hidden units.
+ * @param w_ih Weight matrix for input to hidden.
+ * @param w_hh Weight matrix for hidden to hidden.
+ * @param b_ih Bias vector for input to hidden.
+ * @param b_hh Bias vector for hidden to hidden.
+ * @return Pointer to the created GRU.
+ */
 GRU create_gru
 	(
 	int nin,
@@ -144,6 +157,9 @@ GRU create_gru
 	return g;
 }
 
+/** @brief Destroy a Gated Recurrent Unit (GRU).
+ * @param g Pointer to the GRU to destroy.
+ */
 void destroy_gru (GRU g)
 {
 	_aligned_free (g->gh);
@@ -152,11 +168,22 @@ void destroy_gru (GRU g)
 	_aligned_free (g);
 }
 
+/** @brief Flush the hidden state of a Gated Recurrent Unit (GRU).
+ * @param g Pointer to the GRU to flush.
+ */
 void flush_gru (GRU g)
 {
 	memset (g->h, 0, g->nhidden * sizeof (double));
 }
 
+/** @brief Run the Gated Recurrent Unit (GRU) with debug output.
+ * @param g Pointer to the GRU.
+ * @param x Input vector.
+ * @param rout Pointer to the output vector for reset gate.
+ * @param zout Pointer to the output vector for update gate.
+ * @param nout Pointer to the output vector for candidate hidden state.
+ * @return Pointer to the output vector.
+ */
 const double* run_gru_dbg
 	(
 	GRU g,
@@ -210,21 +237,35 @@ const double* run_gru_dbg
 	return h;
 }
 
+/** @brief Run the Gated Recurrent Unit (GRU).
+ * @param g Pointer to the GRU.
+ * @param x Input vector.
+ * @return Pointer to the output vector.
+ */
 const double* run_gru (GRU g, const double* x)
 {
 	return run_gru_dbg (g, x, 0, 0, 0);
 }
 
+/** @brief Get the hidden state of a Gated Recurrent Unit (GRU).
+ * @param g Pointer to the GRU.
+ * @return Pointer to the hidden state vector.
+ */
 const double* getState_gru (GRU g)
 {
 	return g->h;
 }
 
+/** @brief Set the hidden state of a Gated Recurrent Unit (GRU).
+ * @param g Pointer to the GRU.
+ * @param h Pointer to the hidden state vector.
+ */
 void setState_gru (GRU g, const double* h)
 {
 	memcpy (g->h, h, g->nhidden * sizeof (double));
 }
 
+/** @brief Structure for a 2D Convolutional Layer */
 typedef struct _conv2d
 {
 	int cin;
@@ -243,6 +284,18 @@ typedef struct _conv2d
 	double* y;
 } conv2d;				/* CONV2D is typedef'd in nnet.h */
 
+/** @brief Create a 2D Convolutional Layer.
+ * @param cin Number of input channels.
+ * @param cout Number of output channels.
+ * @param fin Input feature map width.
+ * @param kt Kernel time.
+ * @param kf Kernel frequency.
+ * @param stride_f Stride for frequency dimension.
+ * @param pad_f Padding for frequency dimension.
+ * @param w Weight matrix.
+ * @param b Bias vector.
+ * @return Pointer to the created 2D Convolutional Layer.
+ */
 CONV2D create_conv2d
 	(
 	int cin,
@@ -280,6 +333,9 @@ CONV2D create_conv2d
 	return c;
 }
 
+/** @brief Destroy a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer to destroy.
+ */
 void destroy_conv2d (CONV2D c)
 {
 	_aligned_free (c->y);
@@ -287,12 +343,20 @@ void destroy_conv2d (CONV2D c)
 	_aligned_free (c);
 }
 
+/** @brief Flush the internal state of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer to flush.
+ */
 void flush_conv2d (CONV2D c)
 {
 	memset (c->ring, 0, (size_t)c->kt * c->cin * c->slotw * sizeof (double));
 	c->head = 0;
 }
 
+/** @brief Run a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @param x Input vector.
+ * @return Pointer to the output vector.
+ */
 const double* run_conv2d (CONV2D c, const double* x)
 {
 	const int Cin = c->cin, Cout = c->cout;
@@ -336,16 +400,30 @@ const double* run_conv2d (CONV2D c, const double* x)
 	return c->y;
 }
 
+/** @brief Get the output feature map width of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @return Output feature map width.
+ */
 int getFout_conv2d (CONV2D c)
 {
 	return c->fout;
 }
 
+/** @brief Get the number of output channels of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @return Number of output channels.
+ */
 int getCout_conv2d (CONV2D c)
 {
 	return c->cout;
 }
 
+/** @brief Run the Parametric ReLU activation function.
+ * @param x Input vector.
+ * @param slope Slope vector.
+ * @param nch Number of channels.
+ * @param nfreq Number of frequency bins.
+ */
 void run_prelu (double* x, const double* slope, int nch, int nfreq)
 {
 	int k, f;
@@ -358,6 +436,7 @@ void run_prelu (double* x, const double* slope, int nch, int nfreq)
 	}
 }
 
+/** @brief Structure for a 2D Convolutional Layer */
 typedef struct _convt2d
 {
 	int cin;
@@ -382,6 +461,18 @@ typedef struct _convt2d
 	double* y;
 } convt2d;				/* CONVT2D is typedef'd in nnet.h */
 
+/** @brief Create a 2D Convolutional Layer.
+ * @param cin Number of input channels.
+ * @param cout Number of output channels.
+ * @param fin Input feature map width.
+ * @param kt Kernel time.
+ * @param kf Kernel frequency.
+ * @param stride_f Stride for frequency dimension.
+ * @param pad_f Padding for frequency dimension.
+ * @param w Weight matrix.
+ * @param b Bias vector.
+ * @return Pointer to the created 2D Convolutional Layer.
+ */
 CONVT2D create_convt2d
 	(
 	int cin,
@@ -455,6 +546,9 @@ CONVT2D create_convt2d
 	return c;
 }
 
+/** @brief Destroy a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer to destroy.
+ */
 void destroy_convt2d (CONVT2D c)
 {
 	_aligned_free (c->y);
@@ -467,12 +561,20 @@ void destroy_convt2d (CONVT2D c)
 	_aligned_free (c);
 }
 
+/** @brief Flush the internal state of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer to flush.
+ */
 void flush_convt2d (CONVT2D c)
 {
 	memset (c->ring, 0, (size_t)c->kt * c->cin * c->fin * sizeof (double));
 	c->head = 0;
 }
 
+/** @brief Run a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @param x Input vector.
+ * @return Pointer to the output vector.
+ */
 const double* run_convt2d (CONVT2D c, const double* x)
 {
 	const int Cin = c->cin, Cout = c->cout;
@@ -515,16 +617,26 @@ const double* run_convt2d (CONVT2D c, const double* x)
 	return c->y;
 }
 
+/** @brief Get the output feature map width of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @return Output feature map width.
+ */
 int getFout_convt2d (CONVT2D c)
 {
 	return c->fout;
 }
 
+/** @brief Get the number of output channels of a 2D Convolutional Layer.
+ * @param c Pointer to the 2D Convolutional Layer.
+ * @return Number of output channels.
+ */
 int getCout_convt2d (CONVT2D c)
 {
 	return c->cout;
 }
 
+/** @brief Structure for a DFHEAD.
+ */
 typedef struct _dfhead
 {
 	int nbins;
@@ -541,6 +653,13 @@ typedef struct _dfhead
 	int head;
 } dfhead;				/* DFHEAD is typedef'd in nnet.h */
 
+/** @brief Create a DFHEAD.
+ * @param nbins Number of frequency bins.
+ * @param order Order of the DFHEAD.
+ * @param gmin_db Minimum gain in dB.
+ * @param gmax_db Maximum gain in dB.
+ * @return Pointer to the created DFHEAD.
+ */
 DFHEAD create_dfhead (int nbins, int order, double gmin_db, double gmax_db)
 {
 	int i;
@@ -561,6 +680,9 @@ DFHEAD create_dfhead (int nbins, int order, double gmin_db, double gmax_db)
 	return d;
 }
 
+/** @brief Destroy a DFHEAD.
+ * @param d Pointer to the DFHEAD to destroy.
+ */
 void destroy_dfhead (DFHEAD d)
 {
 	_aligned_free (d->gprev);
@@ -569,6 +691,9 @@ void destroy_dfhead (DFHEAD d)
 	_aligned_free (d);
 }
 
+/** @brief Flush the internal state of a DFHEAD.
+ * @param d Pointer to the DFHEAD to flush.
+ */
 void flush_dfhead (DFHEAD d)
 {
 	if (d->gprev)
@@ -581,6 +706,14 @@ void flush_dfhead (DFHEAD d)
 	d->head = 0;
 }
 
+/** @brief Run the DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @param xre Input real part.
+ * @param xim Input imaginary part.
+ * @param coef Coefficients.
+ * @param yre Output real part.
+ * @param yim Output imaginary part.
+ */
 void run_dfhead
 	(
 	DFHEAD d,
@@ -683,12 +816,21 @@ void run_dfhead
 	}
 }
 
+/** @brief Set the gains of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @param gmin_db Minimum gain in dB.
+ * @param gmax_db Maximum gain in dB.
+ */
 void setGains_dfhead (DFHEAD d, double gmin_db, double gmax_db)
 {
 	d->gmin = pow (10.0, gmin_db / 20.0);
 	d->gmax = pow (10.0, gmax_db / 20.0);
 }
 
+/** @brief Set the alpha parameter of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @param alpha Alpha parameter.
+ */
 void setAlpha_dfhead (DFHEAD d, double alpha)
 {
 	if (alpha < 0.0) alpha = 0.0;
@@ -696,11 +838,19 @@ void setAlpha_dfhead (DFHEAD d, double alpha)
 	d->alpha = alpha;
 }
 
+/** @brief Get the alpha parameter of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @return Alpha parameter.
+ */
 double getAlpha_dfhead (DFHEAD d)
 {
 	return d->alpha;
 }
 
+/** @brief Set the knee parameter of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @param knee_db Knee parameter in dB.
+ */
 void setKnee_dfhead (DFHEAD d, double knee_db)
 {
 	if (knee_db < 0.0)  knee_db = 0.0;
@@ -708,11 +858,21 @@ void setKnee_dfhead (DFHEAD d, double knee_db)
 	d->knee = pow (10.0, -knee_db / 20.0);
 }
 
+/** @brief Get the knee parameter of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @return Knee parameter in dB.
+ */
 double getKnee_dfhead (DFHEAD d)
 {
 	return -20.0 * log10 (d->knee);
 }
 
+/** @brief Set the smoothing parameters of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @param att_ms Attack time in milliseconds.
+ * @param rel_ms Release time in milliseconds.
+ * @param frame_rate Frame rate.
+ */
 void setSmooth_dfhead (DFHEAD d, double att_ms, double rel_ms,
 	double frame_rate)
 {
@@ -726,6 +886,10 @@ void setSmooth_dfhead (DFHEAD d, double att_ms, double rel_ms,
 		? exp (-1000.0 / (rel_ms * frame_rate)) : 0.0;
 }
 
+/** @brief Get the order of a DFHEAD.
+ * @param d Pointer to the DFHEAD.
+ * @return Order of the DFHEAD.
+ */
 int getOrder_dfhead (DFHEAD d)
 {
 	return d->order;
@@ -746,12 +910,23 @@ typedef struct _cond
 	double* out;
 } cond;				/* COND is typedef'd in nnet.h */
 
+/** @brief Calculate the internal parameters of a COND.
+ * @param c Pointer to the COND.
+ */
 static void calc_cond (COND c)
 {
 	c->pexp  = c->cexp - 1.0;
 	c->alpha = exp (-1.0 / (c->tau * c->frame_rate));
 }
 
+/** @brief Create a COND.
+ * @param nbins Number of frequency bins.
+ * @param cexp Compressor exponent.
+ * @param tau Time constant.
+ * @param frame_rate Frame rate.
+ * @param pfloor Power floor.
+ * @return Pointer to the created COND.
+ */
 COND create_cond
 	(
 	int nbins,
@@ -773,12 +948,18 @@ COND create_cond
 	return c;
 }
 
+/** @brief Destroy a COND.
+ * @param c Pointer to the COND to destroy.
+ */
 void destroy_cond (COND c)
 {
 	_aligned_free (c->out);
 	_aligned_free (c);
 }
 
+/** @brief Flush the internal state of a COND.
+ * @param c Pointer to the COND to flush.
+ */
 void flush_cond (COND c)
 {
 	c->pstate = 0.0;
@@ -787,6 +968,12 @@ void flush_cond (COND c)
 	memset (c->out, 0, 2 * (size_t)c->nbins * sizeof (double));
 }
 
+/** @brief Run the COND.
+ * @param c Pointer to the COND.
+ * @param xre Input real part.
+ * @param xim Input imaginary part.
+ * @return Pointer to the output.
+ */
 const double* run_cond (COND c, const double* xre, const double* xim)
 {
 	const int K = c->nbins;
@@ -832,11 +1019,19 @@ const double* run_cond (COND c, const double* xre, const double* xim)
 	return c->out;
 }
 
+/** @brief Get the gain of a COND.
+ * @param c Pointer to the COND.
+ * @return Gain of the COND.
+ */
 double getGain_cond (COND c)
 {
 	return c->gain;
 }
 
+/** @brief Set the time constant of a COND.
+ * @param c Pointer to the COND.
+ * @param tau Time constant.
+ */
 void setTau_cond (COND c, double tau)
 {
 	c->tau = tau;
@@ -865,6 +1060,14 @@ typedef struct _dprnn
 	double* y;
 } dprnn;				/* DPRNN is typedef'd in nnet.h */
 
+/** @brief Perform linear transformation.
+ * @param y Output vector.
+ * @param w Weight matrix.
+ * @param b Bias vector.
+ * @param x Input vector.
+ * @param nin Number of input units.
+ * @param nout Number of output units.
+ */
 static void dprnn_linear
 	(
 	double* y,
@@ -886,6 +1089,15 @@ static void dprnn_linear
 	}
 }
 
+/** @brief Get a tensor from the neural network I/O.
+ * @param f Pointer to the neural network I/O.
+ * @param prefix Tensor name prefix.
+ * @param suffix Tensor name suffix.
+ * @param d0 First dimension.
+ * @param d1 Second dimension.
+ * @param ok Pointer to the success flag.
+ * @return Pointer to the tensor.
+ */
 static const double* dp_get (NNIO f, const char* prefix, const char* suffix,
 	int d0, int d1, int* ok)
 {
@@ -897,6 +1109,14 @@ static const double* dp_get (NNIO f, const char* prefix, const char* suffix,
 	return p;
 }
 
+/** @brief Create a DPRNN.
+ * @param f Pointer to the neural network I/O.
+ * @param prefix Tensor name prefix.
+ * @param nch Number of channels.
+ * @param nfreq Number of frequency bins.
+ * @param hid Number of hidden units.
+ * @return Pointer to the created DPRNN.
+ */
 DPRNN create_dprnn (NNIO f, const char* prefix, int nch, int nfreq, int hid)
 {
 	DPRNN d = (DPRNN) malloc0 (sizeof (dprnn));
@@ -950,6 +1170,9 @@ DPRNN create_dprnn (NNIO f, const char* prefix, int nch, int nfreq, int hid)
 	return d;
 }
 
+/** @brief Destroy a DPRNN.
+ * @param d Pointer to the DPRNN to destroy.
+ */
 void destroy_dprnn (DPRNN d)
 {
 	int i;
@@ -967,6 +1190,9 @@ void destroy_dprnn (DPRNN d)
 	_aligned_free (d);
 }
 
+/** @brief Flush the internal state of a DPRNN.
+ * @param d Pointer to the DPRNN to flush.
+ */
 void flush_dprnn (DPRNN d)
 {
 	int i;
@@ -976,6 +1202,11 @@ void flush_dprnn (DPRNN d)
 	flush_gru (d->ibwd);
 }
 
+/** @brief Run the DPRNN.
+ * @param d Pointer to the DPRNN.
+ * @param x Input vector.
+ * @return Pointer to the output vector.
+ */
 const double* run_dprnn (DPRNN d, const double* x)
 {
 	const int C = d->nch;
@@ -1028,11 +1259,17 @@ const double* run_dprnn (DPRNN d, const double* x)
 	return d->y;
 }
 
+/** @brief Check if a DPRNN is valid.
+ * @param d Pointer to the DPRNN.
+ * @return 1 if the DPRNN is valid, 0 otherwise.
+ */
 int ok_dprnn (DPRNN d)
 {
 	return d->ok;
 }
 
+/** @brief Neural network structure.
+ */
 typedef struct _nnet
 {
 	int slot;
@@ -1072,6 +1309,11 @@ typedef struct _nnet
 	double band_high;
 } nnet;						/* NNET is typedef'd in nnet.h */
 
+/** @brief Open a model file.
+ * @param slot Slot number.
+ * @param verbose Verbose flag.
+ * @return Pointer to the opened model file.
+ */
 static NNIO nnet_open_model (int slot, int verbose)
 {
 	NNIO f;
@@ -1104,7 +1346,17 @@ static NNIO nnet_open_model (int slot, int verbose)
 	return 0;
 }
 
-
+/** @brief Probe a slot for its configuration.
+ * @param slot Slot number.
+ * @param nbins Pointer to the number of bins.
+ * @param nrate Pointer to the sampling rate.
+ * @param nfft Pointer to the FFT size.
+ * @param hop Pointer to the hop size.
+ * @param lookahead Pointer to the lookahead.
+ * @param band_lo Pointer to the lower band edge.
+ * @param band_hi Pointer to the upper band edge.
+ * @return 1 if successful, 0 otherwise.
+ */
 int nnet_probe_slot (int slot, int* nbins, int* nrate, int* nfft, int* hop,
 	int* lookahead, double* band_lo, double* band_hi)
 {
@@ -1165,7 +1417,10 @@ int nnet_probe_slot (int slot, int* nbins, int* nrate, int* nfft, int* hop,
 	return 1;
 }
 
-
+/** @brief Build the neural network.
+ * @param n Pointer to the neural network structure.
+ * @return 1 if successful, 0 otherwise.
+ */
 static int nnet_build (NNET n)
 {
 	const double* cfg;
@@ -1268,6 +1523,16 @@ static int nnet_build (NNET n)
 	return 1;
 }
 
+/** @brief Create a neural network for a specific slot.
+ * @param slot Slot number.
+ * @param nbins Number of frequency bins.
+ * @param lookahead Lookahead value.
+ * @param floor_db Floor value in dB.
+ * @param frame_rate Frame rate.
+ * @param band_low Lower band edge.
+ * @param band_high Upper band edge.
+ * @return Pointer to the created neural network.
+ */
 NNET create_nnet_slot (int slot, int nbins, int lookahead, double floor_db,
 	double frame_rate, double band_low, double band_high)
 {
@@ -1301,6 +1566,9 @@ NNET create_nnet_slot (int slot, int nbins, int lookahead, double floor_db,
 	return n;
 }
 
+/** @brief Destroy a neural network.
+ * @param n Pointer to the neural network to destroy.
+ */
 void destroy_nnet (NNET n)
 {
 	int i;
@@ -1329,6 +1597,9 @@ void destroy_nnet (NNET n)
 	_aligned_free (n);
 }
 
+/** @brief Flush the internal state of a neural network.
+ * @param n Pointer to the neural network to flush.
+ */
 void flush_nnet (NNET n)
 {
 	int i;
@@ -1340,6 +1611,14 @@ void flush_nnet (NNET n)
 	flush_dfhead (n->df);
 }
 
+/** @brief Concatenate two vectors.
+ * @param dst Destination vector.
+ * @param a First source vector.
+ * @param ca Number of elements in the first source vector.
+ * @param b Second source vector.
+ * @param cb Number of elements in the second source vector.
+ * @param nf Number of frequency bins.
+ */
 static void nnet_cat
 	(
 	double* dst,
@@ -1357,6 +1636,7 @@ static void nnet_cat
 double    nnp_sec[NNP_NSTAGE];
 long long nnp_cnt[NNP_NSTAGE];
 
+/** @brief Names of the profiling stages. */
 static const char* nnp_name[NNP_NSTAGE] = {
     "encoder 1", "encoder 2", "encoder 3", "encoder 4",
     "dual-path 1", "dual-path 2",
@@ -1364,6 +1644,9 @@ static const char* nnp_name[NNP_NSTAGE] = {
     "cond (normalizer)", "deep filter head", "TOTAL runCore"
 };
 
+/** @brief Get the current time for profiling.
+ * @return Current time in seconds.
+ */
 double nnp_now (void)
 {
 #if defined(_WIN32) || defined(_WIN64)
@@ -1381,6 +1664,9 @@ double nnp_now (void)
 static long long nnp_frames = 0;
 static int       nnp_done   = 0;
 
+/** @brief Reset the profiling information for the neural network.
+ * @return 1 if successful, 0 otherwise.
+ */
 void reset_profile_nnet (void)
 {
     int i;
@@ -1389,6 +1675,9 @@ void reset_profile_nnet (void)
     nnp_done = 0;
 }
 
+/** @brief Report the profiling information for the neural network.
+ * @return 1 if successful, 0 otherwise.
+ */
 void report_profile_nnet (void)
 {
     FILE* f;
@@ -1454,7 +1743,10 @@ void report_profile_nnet (void)
 
 #endif
 
-
+/** @brief Run the neural network core.
+ * @param n Pointer to the neural network.
+ * @param x Input signal.
+ */
 void runCore_nnet (NNET n, const double* x)
 {
 	NNP_START (NNP_TOTAL);
@@ -1532,6 +1824,13 @@ void runCore_nnet (NNET n, const double* x)
 #endif
 }
 
+/** @brief Run the neural network in test mode.
+ * @param n Pointer to the neural network.
+ * @param xre Real part of the input signal.
+ * @param xim Imaginary part of the input signal.
+ * @param yre Real part of the output signal.
+ * @param yim Imaginary part of the output signal.
+ */
 static void nnet_testmode (NNET n, const double* xre, const double* xim,
 	double* yre, double* yim);
 
@@ -1576,6 +1875,13 @@ void run_nnet
 *																										*
 ********************************************************************************************************/
 
+/** @brief Run the neural network in test mode.
+ * @param n Pointer to the neural network.
+ * @param xre Real part of the input signal.
+ * @param xim Imaginary part of the input signal.
+ * @param yre Real part of the output signal.
+ * @param yim Imaginary part of the output signal.
+ */
 static void nnet_testmode
 	(
 	NNET n,
@@ -1605,6 +1911,13 @@ static void nnet_testmode
 	}
 }
 
+/** @brief Get the signal from a specific stage of the neural network.
+ * @param n Pointer to the neural network.
+ * @param name Name of the stage.
+ * @param nch Pointer to store the number of channels.
+ * @param nfreq Pointer to store the number of frequency bins.
+ * @return Pointer to the signal from the specified stage.
+ */
 const double* getStage_nnet (NNET n, const char* name, int* nch, int* nfreq)
 {
 	static const char* names[NNET_NSTAGE] =
@@ -1635,16 +1948,29 @@ const double* getStage_nnet (NNET n, const char* name, int* nch, int* nfreq)
 	return n->d[i];
 }
 
+/** @brief Set the mode of the neural network.
+ * @param n Pointer to the neural network.
+ * @param mode New mode for the neural network.
+ */
 void setMode_nnet (NNET n, int mode)
 {
 	n->mode = mode;
 }
 
+/** @brief Get the mode of the neural network.
+ * @param n Pointer to the neural network.
+ * @return Current mode of the neural network.
+ */
 int getMode_nnet (NNET n)
 {
 	return n->mode;
 }
 
+/** @brief Set the smoothing parameters for the neural network.
+ * @param n Pointer to the neural network.
+ * @param att_ms Attack time in milliseconds.
+ * @param rel_ms Release time in milliseconds.
+ */
 void setSmooth_nnet (NNET n, double att_ms, double rel_ms)
 {
 	n->sm_att = att_ms;
@@ -1653,12 +1979,21 @@ void setSmooth_nnet (NNET n, double att_ms, double rel_ms)
 		setSmooth_dfhead (n->df, att_ms, rel_ms, n->frame_rate);
 }
 
+/** @brief Get the smoothing parameters for the neural network.
+ * @param n Pointer to the neural network.
+ * @param att_ms Pointer to store the attack time in milliseconds.
+ * @param rel_ms Pointer to store the release time in milliseconds.
+ */
 void getSmooth_nnet (NNET n, double* att_ms, double* rel_ms)
 {
 	if (att_ms) *att_ms = n->sm_att;
 	if (rel_ms) *rel_ms = n->sm_rel;
 }
 
+/** @brief Set the maximum gain for the neural network.
+ * @param n Pointer to the neural network.
+ * @param gmax_db Maximum gain in decibels.
+ */
 void setMaxGain_nnet (NNET n, double gmax_db)
 {
 	if (gmax_db < 0.0)  gmax_db = 0.0;
@@ -1667,11 +2002,19 @@ void setMaxGain_nnet (NNET n, double gmax_db)
 	if (n->ready) setGains_dfhead (n->df, n->floor_db, n->gmax_db);
 }
 
+/** @brief Get the maximum gain for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Maximum gain in decibels.
+ */
 double getMaxGain_nnet (NNET n)
 {
 	return n->gmax_db;
 }
 
+/** @brief Set the time constant for the neural network.
+ * @param n Pointer to the neural network.
+ * @param tau New time constant.
+ */
 void setTau_nnet (NNET n, double tau)
 {
 	if (tau < 0.05) tau = 0.05;
@@ -1680,57 +2023,103 @@ void setTau_nnet (NNET n, double tau)
 	if (n->cnd) setTau_cond (n->cnd, tau);
 }
 
+/** @brief Get the time constant for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Current time constant.
+ */
 double getTau_nnet (NNET n)
 {
 	return n->tau;
 }
 
+/** @brief Set the alpha parameter for the neural network.
+ * @param n Pointer to the neural network.
+ * @param alpha New alpha value.
+ */
 void setAlpha_nnet (NNET n, double alpha)
 {
 	if (n->df) setAlpha_dfhead (n->df, alpha);
 }
 
+/** @brief Get the alpha parameter for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Current alpha value.
+ */
 double getAlpha_nnet (NNET n)
 {
 	return getAlpha_dfhead (n->df);
 }
 
+/** @brief Set the knee parameter for the neural network.
+ * @param n Pointer to the neural network.
+ * @param knee_db New knee value in decibels.
+ */
 void setKnee_nnet (NNET n, double knee_db)
 {
 	if (n->df) setKnee_dfhead (n->df, knee_db);
 }
 
+/** @brief Get the knee parameter for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Current knee value in decibels.
+ */
 double getKnee_nnet (NNET n)
 {
 	return getKnee_dfhead (n->df);
 }
 
+/** @brief Set the floor level for the neural network.
+ * @param n Pointer to the neural network.
+ * @param floor_db New floor level in decibels.
+ */
 void setFloor_nnet (NNET n, double floor_db)
 {
 	n->floor_db = floor_db;
 	if (n->ready) setGains_dfhead (n->df, floor_db, n->gmax_db);
 }
 
+/** @brief Check if the neural network is ready.
+ * @param n Pointer to the neural network.
+ * @return 1 if the neural network is ready, 0 otherwise.
+ */
 int isReady_nnet (NNET n)
 {
 	return n->ready;
 }
 
+/** @brief Check if the neural network is valid and ready.
+ * @param n Pointer to the neural network.
+ * @return 1 if the neural network is valid and ready, 0 otherwise.
+ */
 int ok_nnet (NNET n)
 {
 	return n != 0 && n->ready;
 }
 
+/** @brief Get the number of bins for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Number of bins.
+ */
 int getBins_nnet (NNET n)
 {
 	return n->nbins;
 }
 
+/** @brief Get the lookahead for the neural network.
+ * @param n Pointer to the neural network.
+ * @return Lookahead value.
+ */
 int getLookahead_nnet (NNET n)
 {
 	return n->lookahead;
 }
 
+/** @brief Get the training band for the neural network.
+ * @param n Pointer to the neural network.
+ * @param band_low Pointer to store the lower bound of the training band.
+ * @param band_high Pointer to store the upper bound of the training band.
+ * @return 1 if the training band is valid, 0 otherwise.
+ */
 int getTrainingBand (NNET n, double* band_low, double* band_high)
 {
 	if (n == 0) { *band_low = *band_high = 0.0; return 0; }
@@ -1740,6 +2129,10 @@ int getTrainingBand (NNET n, double* band_low, double* band_high)
 	else                                           return 1;
 }
 
+/** @brief Set the model path for a specific slot.
+ * @param slot Slot number.
+ * @param path Path to the model file.
+ */
 PORT void
 SetNNRModelPathSlot (int slot, const char* path)
 {
@@ -1754,6 +2147,9 @@ SetNNRModelPathSlot (int slot, const char* path)
 	nnet_model_path[slot][sizeof (nnet_model_path[slot]) - 1] = '\0';
 }
 
+/** @brief Set the model path for the default slot.
+ * @param path Path to the model file.
+ */
 PORT void
 SetNNRModelPath (const char* path)
 {

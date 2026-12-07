@@ -119,37 +119,38 @@ extern void setSamplerate_snba (SNBA a, int rate);
 
 extern void setSize_snba (SNBA a, int size);
 
-// [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
-// headers.  Some WDSP headers are also included on their own, ahead of comm.h
-// (ChannelMaster includes resample.h this way), so a header that uses PORT
-// includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
-// and HANDLE, that some of these headers use.]
+/* [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
+ * headers.  Some WDSP headers are also included on their own, ahead of comm.h
+ * (ChannelMaster includes resample.h this way), so a header that uses PORT
+ * includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
+ * and HANDLE, that some of these headers use.]
+ */
 #include "wdsp_platform.h"
 
 PORT void SetRXASNBAOutputBandwidth (int channel, double flow, double fhigh);
 
 typedef struct _bpsnba
 {
-		int run;						// run the filter
-		int run_notches;				// use the notches, vs straight bandpass
-		int position;					// position in the processing pipeline
-		int size;						// buffer size
-		int nc;							// number of filter coefficients
-		int mp;							// minimum phase flag
-		double* in;						// input buffer
-		double* out;					// output buffer
-		int rate;						// sample rate
-		double* buff;					// internal buffer
-		NBP bpsnba;						// pointer to the notched bandpass filter, nbp
-		double f_low;					// low cutoff frequency
-		double f_high;					// high cutoff frequency
-		double abs_low_freq;			// lowest positive freq supported by SNB
-		double abs_high_freq;			// highest positive freq supported by SNG
-		int wintype;					// filter window type
-		double gain;					// filter gain
-		int autoincr;					// use auto increment for notch width
-		int maxpb;						// maximum passband segments supported
-		NOTCHDB* ptraddr;				// pointer to address of NOTCH DATABASE
+		int run;						/* run the filter */
+		int run_notches;				/* use the notches, vs straight bandpass */
+		int position;					/* position in the processing pipeline */
+		int size;						/* buffer size */
+		int nc;							/* number of filter coefficients */
+		int mp;							/* minimum phase flag */
+		double* in;						/* input buffer */
+		double* out;					/* output buffer */
+		int rate;						/* sample rate */
+		double* buff;					/* internal buffer */
+		NBP bpsnba;						/* pointer to the notched bandpass filter, nbp */
+		double f_low;					/* low cutoff frequency */
+		double f_high;					/* high cutoff frequency */
+		double abs_low_freq;			/* lowest positive freq supported by SNB */
+		double abs_high_freq;			/* highest positive freq supported by SNG */
+		int wintype;					/* filter window type */
+		double gain;					/* filter gain */
+		int autoincr;					/* use auto increment for notch width */
+		int maxpb;						/* maximum passband segments supported */
+		NOTCHDB* ptraddr;				/* pointer to address of NOTCH DATABASE */
 } bpsnba, *BPSNBA;
 
 extern void calc_bpsnba (BPSNBA a);

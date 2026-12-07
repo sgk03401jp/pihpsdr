@@ -47,9 +47,10 @@ FTOV create_ftov (int run, int size, int rate, int rsize, double fmax, double* i
 	a->rptr = 0;
 	a->inlast = 0.0;
 	a->rcount = 0;
-	a->div = a->fmax * 2.0 * a->rsize / a->rate;				// fmax * 2 = zero-crossings/sec
-																// rsize / rate = sec of data in ring
-																// product is # zero-crossings in ring at fmax
+	a->div = a->fmax * 2.0 * a->rsize / a->rate;				/* fmax * 2 = zero-crossings/sec
+																 * rsize / rate = sec of data in ring
+																 * product is # zero-crossings in ring at fmax
+                                                                 */
 	return a;
 }
 
@@ -69,39 +70,40 @@ void flush_ftov (FTOV a)
 
 void xftov (FTOV a)
 {
-	// 'ftov' does frequency to voltage conversion looking only at zero crossings of an
-	//     AC (DC blocked) signal, i.e., ignoring signal amplitude.
+	/* 'ftov' does frequency to voltage conversion looking only at zero crossings of an
+	 *     AC (DC blocked) signal, i.e., ignoring signal amplitude.
+     */
 	if (a->run)
 	{
-		if (a->ring[a->rptr] == 1)								// if current ring location is a '1' ...
+		if (a->ring[a->rptr] == 1)								/* if current ring location is a '1' ... */
 		{
-			a->rcount--;										// decrement the count
-			a->ring[a->rptr] = 0;								// set the location to '0'
+			a->rcount--;										/* decrement the count */
+			a->ring[a->rptr] = 0;								/* set the location to '0' */
 		}
-		if ((a->inlast * a->in[0] < 0.0) &&						// different signs mean zero-crossing
+		if ((a->inlast * a->in[0] < 0.0) &&						/* different signs mean zero-crossing */
 			(fabs (a->inlast - a->in[0]) > a->eps))
 		{
-			a->ring[a->rptr] = 1;								// set the ring location to '1'
-			a->rcount++;										// increment the count
+			a->ring[a->rptr] = 1;								/* set the ring location to '1' */
+			a->rcount++;										/* increment the count */
 		}
-		if (++a->rptr == a->rsize) a->rptr = 0;					// increment and wrap the pointer as needed
-		a->out[0] = min (1.0, (double)a->rcount / a->div);		// calculate the output sample
-		a->inlast = a->in[a->size - 1];							// save the last input sample for next buffer
+		if (++a->rptr == a->rsize) a->rptr = 0;					/* increment and wrap the pointer as needed */
+		a->out[0] = min (1.0, (double)a->rcount / a->div);		/* calculate the output sample */
+		a->inlast = a->in[a->size - 1];							/* save the last input sample for next buffer */
 		for (int i = 1; i < a->size; i++)
 		{
-			if (a->ring[a->rptr] == 1)							// if current ring location is '1' ...
+			if (a->ring[a->rptr] == 1)							/* if current ring location is '1' ... */
 			{
-				a->rcount--;									// decrement the count
-				a->ring[a->rptr] = 0;							// set the location to '0'
+				a->rcount--;									/* decrement the count */
+				a->ring[a->rptr] = 0;							/* set the location to '0' */
 			}
-			if ((a->in[i - 1] * a->in[i] < 0.0)	&&				// different signs mean zero-crossing
+			if ((a->in[i - 1] * a->in[i] < 0.0)	&&				/* different signs mean zero-crossing */
 				(fabs (a->in[i - 1] - a->in[i]) > a->eps))
 			{
-				a->ring[a->rptr] = 1;							// set the ring location to '1'
-				a->rcount++;									// increment the count
+				a->ring[a->rptr] = 1;							/* set the ring location to '1' */
+				a->rcount++;									/* increment the count */
 			}
-			if (++a->rptr == a->rsize) a->rptr = 0;				// increment and wrap the pointer as needed
-			a->out[i] = min(1.0, (double)a->rcount / a->div);	// calculate the output sample
+			if (++a->rptr == a->rsize) a->rptr = 0;				/* increment and wrap the pointer as needed */
+			a->out[i] = min(1.0, (double)a->rcount / a->div);	/* calculate the output sample */
 		}
 	}
 }
@@ -141,20 +143,20 @@ void calc_ssql (SSQL a)
 	a->filt = create_dbqlp (1, a->size, a->ftovbuff, a->lpbuff, a->rate, 11.3, 1.0, 1.0, 1);
 	a->wdbuff = (int*) malloc0 (a->size * sizeof (int));
 	a->tr_signal = (int*) malloc0 (a->size * sizeof (int));
-	// window detector
+	/* window detector */
 	a->wdmult = exp (-1.0 / (a->rate * a->wdtau));
 	a->wdaverage = 0.0;
-	// trigger
+	/* trigger */
 	a->tr_voltage = a->tr_thresh;
 	a->mute_mult = 1.0 - exp (-1.0 / (a->rate * a->tr_tau_mute));
 	a->unmute_mult = 1.0 - exp (-1.0 / (a->rate * a->tr_tau_unmute));
-	// level change
+	/* level change */
 	a->ntup = (int)(a->tup * a->rate);
 	a->ntdown = (int)(a->tdown * a->rate);
 	a->cup = (double*) malloc0 ((a->ntup + 1) * sizeof (double));
 	a->cdown = (double*) malloc0 ((a->ntdown + 1) * sizeof (double));
 	compute_ssql_slews (a);
-	// control
+	/* control */
 	a->state = 0;
 	a->count = 0;
 }
@@ -188,8 +190,8 @@ SSQL create_ssql (int run, int size, double* in, double* out, int rate, double t
 	a->muted_gain = muted_gain;
 	a->tr_tau_mute = tau_mute;
 	a->tr_tau_unmute = tau_unmute;
-	a->wthresh = wthresh;			// PRIMARY SQUELCH THRESHOLD CONTROL
-	a->tr_thresh = tr_thresh;		// value between tr_ss_unmute and tr_ss_mute, default = 0.8197
+	a->wthresh = wthresh;			/* PRIMARY SQUELCH THRESHOLD CONTROL */
+	a->tr_thresh = tr_thresh;		/* value between tr_ss_unmute and tr_ss_mute, default = 0.8197 */
 	a->tr_ss_mute = 1.0;
 	a->tr_ss_unmute = 0.3125;
 	a->wdtau = 0.5;
@@ -231,33 +233,33 @@ void xssql (SSQL a)
 {
 	if (a->run)
 	{
-		xcbl (a->dcbl);											// dc block the input signal
-		for (int i = 0; i < a->size; i++)						// extract 'I' component
+		xcbl (a->dcbl);											/* dc block the input signal */
+		for (int i = 0; i < a->size; i++)						/* extract 'I' component */
 			a->ibuff[i] = a->b1[2 * i];
-		xftov (a->cvtr);										// convert frequency to voltage, ignoring amplitude
+		xftov (a->cvtr);										/* convert frequency to voltage, ignoring amplitude */
 		// WriteAudioWDSP(20.0, a->rate, a->size, a->ftovbuff, 4, 0.99);
-		xdbqlp (a->filt);										// low-pass filter
+		xdbqlp (a->filt);										/* low-pass filter */
 		// WriteAudioWDSP(20.0, a->rate, a->size, a->lpbuff, 4, 0.99);
-		// calculate the output of the window detector for each sample
+		/* calculate the output of the window detector for each sample */
 		for (int i = 0; i < a->size; i++)
 		{
 			a->wdaverage = a->wdmult * a->wdaverage + (1.0 - a->wdmult) * a->lpbuff[i];
 			if ((a->lpbuff[i] - a->wdaverage) > a->wthresh || (a->wdaverage - a->lpbuff[i]) > a->wthresh)
-				a->wdbuff[i] = 0;		// signal unmute
+				a->wdbuff[i] = 0;		/* signal unmute */
 			else
-				a->wdbuff[i] = 1;		// signal mute
+				a->wdbuff[i] = 1;		/* signal mute */
 		}
-		// calculate the trigger signal for each sample
+		/* calculate the trigger signal for each sample */
 		for (int i = 0; i < a->size; i++)
 		{
 			if (a->wdbuff[i] == 0)
 				a->tr_voltage += (a->tr_ss_unmute - a->tr_voltage) * a->unmute_mult;
 			if (a->wdbuff[i] == 1)
 				a->tr_voltage += (a->tr_ss_mute - a->tr_voltage) * a->mute_mult;
-			if (a->tr_voltage > a->tr_thresh) a->tr_signal[i] = 0;	// muted
-			else                              a->tr_signal[i] = 1;	// unmuted
+			if (a->tr_voltage > a->tr_thresh) a->tr_signal[i] = 0;	/* muted */
+			else                              a->tr_signal[i] = 1;	/* unmuted */
 		}
-		// execute state machine; calculate audio output
+		/* execute state machine; calculate audio output */
 		for (int i = 0; i < a->size; i++)
 		{
 			switch (a->state)
@@ -338,8 +340,9 @@ void SetRXASSQLRun (int channel, int run)
 PORT
 void SetRXASSQLThreshold (int channel, double threshold)
 {
-	// 'threshold' should be between 0.0 and 1.0
-	// WU2O testing:  0.16 is a good default for 'threshold'; => 0.08 for 'wthresh'
+	/* 'threshold' should be between 0.0 and 1.0
+	 * WU2O testing:  0.16 is a good default for 'threshold'; => 0.08 for 'wthresh'
+     */
 	EnterCriticalSection (&ch[channel].csDSP);
 	rxa[channel].ssql.p->wthresh = threshold / 2.0;
 	LeaveCriticalSection (&ch[channel].csDSP);
@@ -348,8 +351,9 @@ void SetRXASSQLThreshold (int channel, double threshold)
 PORT
 void SetRXASSQLTauMute (int channel, double tau_mute)
 {
-	// reasonable (wide) range is 0.1 to 2.0
-	// WU2O testing:  0.1 is good default value
+	/* reasonable (wide) range is 0.1 to 2.0
+	 * WU2O testing:  0.1 is good default value
+	 */
 	SSQL a = rxa[channel].ssql.p;
 	EnterCriticalSection (&ch[channel].csDSP);
 	a->tr_tau_mute = tau_mute;
@@ -360,8 +364,9 @@ void SetRXASSQLTauMute (int channel, double tau_mute)
 PORT
 void SetRXASSQLTauUnMute (int channel, double tau_unmute)
 {
-	// reasonable (wide) range is 0.1 to 1.0
-	// WU2O testing:  0.1 is good default value
+	/* reasonable (wide) range is 0.1 to 1.0
+	 * WU2O testing:  0.1 is good default value
+	 */
 	SSQL a = rxa[channel].ssql.p;
 	EnterCriticalSection (&ch[channel].csDSP);
 	a->tr_tau_unmute = tau_unmute;

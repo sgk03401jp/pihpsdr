@@ -26,6 +26,12 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/** @brief Perform the Durbin recursion
+ * @param n The number of points
+ * @param r The autocorrelation values
+ * @param y The output array
+ * @param z The work space array
+ */
 void dR (int n, double* r, double* y, double* z)
 {
 	int i, j, k;
@@ -48,6 +54,14 @@ void dR (int n, double* r, double* y, double* z)
     }
 }
 
+/** @brief Perform the triangular inversion
+ * @param n The number of points
+ * @param r The autocorrelation values
+ * @param B The output array
+ * @param y The work space array
+ * @param v The work space array
+ * @param dR_z The work space array
+ */
 void trI (
     int n,
     double* r,
@@ -90,6 +104,14 @@ void trI (
         }
 }
 
+/** @brief Solve the Toeplitz system
+ * @param xsize The size of the input array
+ * @param asize The size of the output array
+ * @param x The input array
+ * @param a The output array
+ * @param r The autocorrelation values
+ * @param z The work space array
+ */
 void asolve(int xsize, int asize, double* x, double* a, double* r, double* z)
 {
     int i, j, k;
@@ -124,6 +146,11 @@ void asolve(int xsize, int asize, double* x, double* a, double* r, double* z)
 	}
 }
 
+/** @brief Compute the median of an array
+ * @param n The number of elements
+ * @param a The input array
+ * @param med The output median
+ */
 void median (int n, double* a, double* med)
 {
     int S0, S1, i, j, m, k;
@@ -182,7 +209,11 @@ void median (int n, double* a, double* med)
 	*med = a[k];
 }
 
-
+/** @brief Create a builder structure
+ * @param points The number of points
+ * @param ints The number of intervals
+ * @return The created builder structure
+ */
 BLDR create_builder(int points, int ints)
 {
 	// for the create function, 'points' and 'ints' are the MAXIMUM values that will be encountered
@@ -223,6 +254,9 @@ BLDR create_builder(int points, int ints)
 	return a;
 }
 
+/** @brief Destroy the builder structure
+ * @param a The builder structure to destroy
+ */
 void destroy_builder(BLDR a)
 {
 	_aligned_free(a->ipiv);
@@ -259,10 +293,15 @@ void destroy_builder(BLDR a)
 
 	_aligned_free(a->z);
 	_aligned_free(a->zp);
-	
+
 	_aligned_free(a);
 }
 
+/** @brief Flush the builder structure
+ * @param a The builder structure to flush
+ * @param points The number of points
+ * @param ints The number of intervals
+ */
 void flush_builder(BLDR a, int points, int ints)
 {
 	memset(a->catxy, 0, 2 * points * sizeof(double));
@@ -300,6 +339,11 @@ void flush_builder(BLDR a, int points, int ints)
 	memset(a->ipiv,  0, nsize * sizeof(int));
 }
 
+/** @brief Compare two doubles for sorting
+ * @param a The first double
+ * @param b The second double
+ * @return The comparison result
+ */
 int fcompare(const void* a, const void* b)
 {
 	if (*(double*)a < *(double*)b)
@@ -310,6 +354,13 @@ int fcompare(const void* a, const void* b)
 		return 1;
 }
 
+/** @brief Perform the LU decomposition
+ * @param n The number of points
+ * @param a The matrix to decompose
+ * @param piv The pivot array
+ * @param info The info array
+ * @param wrk The work space array
+ */
 void decomp(int n, double* a, int* piv, int* info, double* wrk)
 {
 	int i, j, k;
@@ -369,6 +420,13 @@ cleanup:
 	return;
 }
 
+/** @brief Solve the linear system Ax = b
+ * @param n The number of points
+ * @param a The matrix A
+ * @param piv The pivot array
+ * @param b The vector b
+ * @param x The solution vector x
+ */
 void dsolve(int n, double* a, int* piv, double* b, double* x)
 {
 	int j, k;
@@ -391,6 +449,13 @@ void dsolve(int n, double* a, int* piv, double* b, double* x)
 	}
 }
 
+/** @brief Cull the data points
+ * @param n The number of points
+ * @param ints The number of intervals
+ * @param x The x values
+ * @param t The interval boundaries
+ * @param ptol The tolerance
+ */
 void cull(int* n, int ints, double* x, double* t, double ptol)
 {
 	int k = 0;
@@ -408,6 +473,17 @@ void cull(int* n, int ints, double* x, double* t, double ptol)
 	*n -= k;
 }
 
+/** @brief Build the spline builder
+ * @param a The builder structure
+ * @param points The number of points
+ * @param x The x values
+ * @param y The y values
+ * @param ints The number of intervals
+ * @param t The interval boundaries
+ * @param info The info array
+ * @param c The coefficient array
+ * @param ptol The tolerance
+ */
 void xbuilder(BLDR a, int points, double* x, double* y, int ints, double* t, int* info, double* c, double ptol)
 {
 	double u, v, alpha, beta, gamma, delta;

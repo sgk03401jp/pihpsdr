@@ -35,16 +35,16 @@ void create_rxa (int channel)
     rxa[channel].outbuff = (double *) malloc0 (1 * ch[channel].dsp_outsize * sizeof (complex));
     rxa[channel].midbuff = (double *) malloc0 (2 * ch[channel].dsp_size    * sizeof (complex));
 
-    // shift to select a slice of spectrum
+    /* shift to select a slice of spectrum */
     rxa[channel].shift.p = create_shift (
-        1,                                              // run
-        ch[channel].dsp_insize,                         // input buffer size
-        rxa[channel].inbuff,                            // pointer to input buffer
-        rxa[channel].inbuff,                            // pointer to output buffer
-        ch[channel].in_rate,                            // samplerate
-        0.0);                                           // amount to shift (Hz)
+        1,                                              /* run */
+        ch[channel].dsp_insize,                         /* input buffer size */
+        rxa[channel].inbuff,                            /* pointer to input buffer */
+        rxa[channel].inbuff,                            /* pointer to output buffer */
+        ch[channel].in_rate,                            /* samplerate */
+        0.0);                                           /* amount to shift (Hz) */
 
-    // input resampler
+    /* input resampler */
     rxa[channel].rsmpin.p = create_HBResampler (
         ch[channel].in_rate,
         ch[channel].dsp_rate,
@@ -52,525 +52,525 @@ void create_rxa (int channel)
         (complex_t *)(void*)rxa[channel].inbuff,
         (complex_t*)(void*)rxa[channel].midbuff);
 
-    // signal generator
+    /* signal generator */
     rxa[channel].gen0.p = create_gen (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        ch[channel].dsp_rate,                           // sample rate
-        2);                                             // mode
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* input buffer */
+        rxa[channel].midbuff,                           /* output buffer */
+        ch[channel].dsp_rate,                           /* sample rate */
+        2);                                             /* mode */
 
-    // adc (input) meter
+    /* adc (input) meter */
     rxa[channel].adcmeter.p = create_meter (
-        1,                                              // run
-        0,                                              // optional pointer to another 'run'
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to buffer
-        ch[channel].dsp_rate,                           // samplerate
-        0.100,                                          // averaging time constant
-        0.100,                                          // peak decay time constant
-        rxa[channel].meter,                             // result vector
-        rxa[channel].pmtupdate,                         // locks for meter access
-        RXA_ADC_AV,                                     // index for average value
-        RXA_ADC_PK,                                     // index for peak value
-        -1,                                             // index for gain value
-        0);                                             // pointer for gain computation
+        1,                                              /* run */
+        0,                                              /* optional pointer to another 'run' */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to buffer */
+        ch[channel].dsp_rate,                           /* samplerate */
+        0.100,                                          /* averaging time constant */
+        0.100,                                          /* peak decay time constant */
+        rxa[channel].meter,                             /* result vector */
+        rxa[channel].pmtupdate,                         /* locks for meter access */
+        RXA_ADC_AV,                                     /* index for average value */
+        RXA_ADC_PK,                                     /* index for peak value */
+        -1,                                             /* index for gain value */
+        0);                                             /* pointer for gain computation */
 
-    // notch database
+    /* notch database */
     rxa[channel].ndb.p = create_notchdb (
-        0,                                              // master run for all nbp's
-        1024);                                          // max number of notches
+        0,                                              /* master run for all nbp's */
+        1024);                                          /* max number of notches */
 
-    // notched bandpass
+    /* notched bandpass */
     rxa[channel].nbp0.p = create_nbp (
-        1,                                              // run, always runs
-        0,                                              // run the notches
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        max(2048, ch[channel].dsp_size),                // number of coefficients
-        0,                                              // minimum phase flag
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        -4150.0,                                        // lower filter frequency
-        -150.0,                                         // upper filter frequency
-        ch[channel].dsp_rate,                           // sample rate
-        0,                                              // wintype
-        1.0,                                            // gain
-        1,                                              // auto-increase notch width
-        1025,                                           // max number of passbands
-        &rxa[channel].ndb.p);                           // addr of database pointer
+        1,                                              /* run, always runs */
+        0,                                              /* run the notches */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        max(2048, ch[channel].dsp_size),                /* number of coefficients */
+        0,                                              /* minimum phase flag */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        -4150.0,                                        /* lower filter frequency */
+        -150.0,                                         /* upper filter frequency */
+        ch[channel].dsp_rate,                           /* sample rate */
+        0,                                              /* wintype */
+        1.0,                                            /* gain */
+        1,                                              /* auto-increase notch width */
+        1025,                                           /* max number of passbands */
+        &rxa[channel].ndb.p);                           /* addr of database pointer */
 
-    // bandpass for snba
+    /* bandpass for snba */
     rxa[channel].bpsnba.p = create_bpsnba (
-        0,                                              // bpsnba run flag
-        0,                                              // run the notches
-        0,                                              // position
-        ch[channel].dsp_size,                           // size
-        max(2048, ch[channel].dsp_size),                // number of filter coefficients
-        0,                                              // minimum phase flag
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        ch[channel].dsp_rate,                           // samplerate
-        + 250.0,                                        // abs value of cutoff nearest zero
-        + 5700.0,                                       // abs value of cutoff farthest zero
-        - 5700.0,                                       // current low frequency
-        - 250.0,                                        // current high frequency
-        0,                                              // wintype
-        1.0,                                            // gain
-        1,                                              // auto-increase notch width
-        1025,                                           // max number of passbands
-        &rxa[channel].ndb.p);                           // addr of database pointer
+        0,                                              /* bpsnba run flag */
+        0,                                              /* run the notches */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* size */
+        max(2048, ch[channel].dsp_size),                /* number of filter coefficients */
+        0,                                              /* minimum phase flag */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate,                           /* samplerate */
+        + 250.0,                                        /* abs value of cutoff nearest zero */
+        + 5700.0,                                       /* abs value of cutoff farthest zero */
+        - 5700.0,                                       /* current low frequency */
+        - 250.0,                                        /* current high frequency */
+        0,                                              /* wintype */
+        1.0,                                            /* gain */
+        1,                                              /* auto-increase notch width */
+        1025,                                           /* max number of passbands */
+        &rxa[channel].ndb.p);                           /* addr of database pointer */
 
-    // send spectrum display
+    /* send spectrum display */
     rxa[channel].sender.p = create_sender (
-        channel == 0,                                   // run
-        0,                                              // flag
-        0,                                              // mode
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        0,                                              // arg0 <- disp
-        1,                                              // arg1 <- ss
-        0,                                              // arg2 <- LO
-        0);                                             // arg3 <- NOT USED
+        channel == 0,                                   /* run */
+        0,                                              /* flag */
+        0,                                              /* mode */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        0,                                              /* arg0 <- disp */
+        1,                                              /* arg1 <- ss */
+        0,                                              /* arg2 <- LO */
+        0);                                             /* arg3 <- NOT USED */
 
-    // S-meter
+    /* S-meter */
     rxa[channel].smeter.p = create_meter (
-        1,                                              // run
-        0,                                              // optional pointer to another 'run'
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to buffer
-        ch[channel].dsp_rate,                           // samplerate
-        0.100,                                          // averaging time constant
-        0.100,                                          // peak decay time constant
-        rxa[channel].meter,                             // result vector
-        rxa[channel].pmtupdate,                         // locks for meter access
-        RXA_S_AV,                                       // index for average value
-        RXA_S_PK,                                       // index for peak value
-        -1,                                             // index for gain value
-        0);                                             // pointer for gain computation
+        1,                                              /* run */
+        0,                                              /* optional pointer to another 'run' */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to buffer */
+        ch[channel].dsp_rate,                           /* samplerate */
+        0.100,                                          /* averaging time constant */
+        0.100,                                          /* peak decay time constant */
+        rxa[channel].meter,                             /* result vector */
+        rxa[channel].pmtupdate,                         /* locks for meter access */
+        RXA_S_AV,                                       /* index for average value */
+        RXA_S_PK,                                       /* index for peak value */
+        -1,                                             /* index for gain value */
+        0);                                             /* pointer for gain computation */
 
-    // AM squelch
+    /* AM squelch */
     rxa[channel].amsq.p = create_amsq (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to signal input buffer used by xamsq
-        rxa[channel].midbuff,                           // pointer to signal output buffer used by xamsq
-        rxa[channel].midbuff,                           // pointer to trigger buffer that xamsqcap will capture
-        ch[channel].dsp_rate,                           // sample rate
-        0.010,                                          // time constant for averaging signal level
-        0.070,                                          // signal up transition time
-        0.070,                                          // signal down transition time
-        0.009,                                          // signal level to initiate tail
-        0.010,                                          // signal level to initiate unmute
-        0.000,                                          // minimum tail length
-        1.500,                                          // maximum tail length
-        0.0);                                           // muted gain
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to signal input buffer used by xamsq */
+        rxa[channel].midbuff,                           /* pointer to signal output buffer used by xamsq */
+        rxa[channel].midbuff,                           /* pointer to trigger buffer that xamsqcap will capture */
+        ch[channel].dsp_rate,                           /* sample rate */
+        0.010,                                          /* time constant for averaging signal level */
+        0.070,                                          /* signal up transition time */
+        0.070,                                          /* signal down transition time */
+        0.009,                                          /* signal level to initiate tail */
+        0.010,                                          /* signal level to initiate unmute */
+        0.000,                                          /* minimum tail length */
+        1.500,                                          /* maximum tail length */
+        0.0);                                           /* muted gain */
 
-    // AM demod
+    /* AM demod */
     rxa[channel].amd.p = create_amd (
-        0,                                              // run - OFF by default
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        0,                                              // mode:  0->AM, 1->SAM
-        1,                                              // levelfade:  0->OFF, 1->ON
-        0,                                              // sideband mode:  0->OFF
-        ch[channel].dsp_rate,                           // sample rate
-        -2000.0,                                        // minimum lock frequency
-        +2000.0,                                        // maximum lock frequency
-        1.0,                                            // zeta
-        250.0,                                          // omegaN
-        0.02,                                           // tauR
-        1.4);                                           // tauI
+        0,                                              /* run - OFF by default */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        0,                                              /* mode:  0->AM, 1->SAM */
+        1,                                              /* levelfade:  0->OFF, 1->ON */
+        0,                                              /* sideband mode:  0->OFF */
+        ch[channel].dsp_rate,                           /* sample rate */
+        -2000.0,                                        /* minimum lock frequency */
+        +2000.0,                                        /* maximum lock frequency */
+        1.0,                                            /* zeta */
+        250.0,                                          /* omegaN */
+        0.02,                                           /* tauR */
+        1.4);                                           /* tauI */
 
-    // WBFM demod
+    /* WBFM demod */
     rxa[channel].wbfm.p = create_wbfm(
-        0,                                              // run
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ch[channel].dsp_rate);                          // sample rate
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate);                          /* sample rate */
 
-    // FM demod
+    /* FM demod */
     rxa[channel].fmd.p = create_fmd (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ch[channel].dsp_rate,                           // sample rate
-        5000.0,                                         // deviation
-        300.0,                                          // f_low
-        3000.0,                                         // f_high
-        -8000.0,                                        // fmin
-        +8000.0,                                        // fmax
-        1.0,                                            // zeta
-        20000.0,                                        // omegaN
-        0.02,                                           // tau - for dc removal
-        0.5,                                            // audio gain
-        1,                                              // run tone filter
-        254.1,                                          // ctcss frequency
-        max(2048, ch[channel].dsp_size),                // # coefs for de-emphasis filter
-        0,                                              // min phase flag for de-emphasis filter
-        max(2048, ch[channel].dsp_size),                // # coefs for audio cutoff filter
-        0);                                             // min phase flag for audio cutoff filter
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate,                           /* sample rate */
+        5000.0,                                         /* deviation */
+        300.0,                                          /* f_low */
+        3000.0,                                         /* f_high */
+        -8000.0,                                        /* fmin */
+        +8000.0,                                        /* fmax */
+        1.0,                                            /* zeta */
+        20000.0,                                        /* omegaN */
+        0.02,                                           /* tau - for dc removal */
+        0.5,                                            /* audio gain */
+        1,                                              /* run tone filter */
+        254.1,                                          /* ctcss frequency */
+        max(2048, ch[channel].dsp_size),                /* # coefs for de-emphasis filter */
+        0,                                              /* min phase flag for de-emphasis filter */
+        max(2048, ch[channel].dsp_size),                /* # coefs for audio cutoff filter */
+        0);                                             /* min phase flag for audio cutoff filter */
 
-    // FM squelch
+    /* FM squelch */
     rxa[channel].fmsq.p = create_fmsq (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input signal buffer
-        rxa[channel].midbuff,                           // pointer to output signal buffer
-        getFMDpAudio (channel),                         // pointer to trigger buffer
-        ch[channel].dsp_rate,                           // sample rate
-        5000.0,                                         // cutoff freq for noise filter (Hz)
-        getFMDpPllpole (channel),                       // pointer to pole frequency of the fmd pll (Hz)
-        0.100,                                          // delay time after channel flush
-        0.001,                                          // tau for noise averaging
-        0.100,                                          // tau for long noise averaging
-        0.050,                                          // signal up transition time
-        0.010,                                          // signal down transition time
-        0.750,                                          // noise level to initiate tail
-        0.562,                                          // noise level to initiate unmute
-        0.000,                                          // minimum tail time
-        1.200,                                          // maximum tail time
-        max(2048, ch[channel].dsp_size),                // number of coefficients for noise filter
-        0);                                             // minimum phase flag
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input signal buffer */
+        rxa[channel].midbuff,                           /* pointer to output signal buffer */
+        getFMDpAudio (channel),                         /* pointer to trigger buffer */
+        ch[channel].dsp_rate,                           /* sample rate */
+        5000.0,                                         /* cutoff freq for noise filter (Hz) */
+        getFMDpPllpole (channel),                       /* pointer to pole frequency of the fmd pll (Hz) */
+        0.100,                                          /* delay time after channel flush */
+        0.001,                                          /* tau for noise averaging */
+        0.100,                                          /* tau for long noise averaging */
+        0.050,                                          /* signal up transition time */
+        0.010,                                          /* signal down transition time */
+        0.750,                                          /* noise level to initiate tail */
+        0.562,                                          /* noise level to initiate unmute */
+        0.000,                                          /* minimum tail time */
+        1.200,                                          /* maximum tail time */
+        max(2048, ch[channel].dsp_size),                /* number of coefficients for noise filter */
+        0);                                             /* minimum phase flag */
 
-    // snba
+    /* snba */
     rxa[channel].snba.p = create_snba (
-        0,                                              // run
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        ch[channel].dsp_rate,                           // input / output sample rate
-        12000,                                          // internal processing sample rate
-        ch[channel].dsp_size,                           // buffer size
-        4,                                              // overlap factor to use
-        256,                                            // frame size to use; sized for 12K rate
-        64,                                             // asize
-        2,                                              // npasses
-        8.0,                                            // k1
-        20.0,                                           // k2
-        10,                                             // b
-        2,                                              // pre
-        2,                                              // post
-        0.5,                                            // pmultmin
-        200.0,                                          // output resampler low cutoff
-        5400.0);                                        // output resampler high cutoff
+        0,                                              /* run */
+        rxa[channel].midbuff,                           /* input buffer */
+        rxa[channel].midbuff,                           /* output buffer */
+        ch[channel].dsp_rate,                           /* input / output sample rate */
+        12000,                                          /* internal processing sample rate */
+        ch[channel].dsp_size,                           /* buffer size */
+        4,                                              /* overlap factor to use */
+        256,                                            /* frame size to use; sized for 12K rate */
+        64,                                             /* asize */
+        2,                                              /* npasses */
+        8.0,                                            /* k1 */
+        20.0,                                           /* k2 */
+        10,                                             /* b */
+        2,                                              /* pre */
+        2,                                              /* post */
+        0.5,                                            /* pmultmin */
+        200.0,                                          /* output resampler low cutoff */
+        5400.0);                                        /* output resampler high cutoff */
 
-    // EQ
+    /* EQ */
     {
     double default_F[11] = {0.0,  32.0,  63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0};
     //double default_G[11] = {0.0, -12.0, -12.0, -12.0,  -1.0,  +1.0,   +4.0,   +9.0,  +12.0,  -10.0,   -10.0};
     double default_G[11] =   {0.0,   0.0,   0.0,   0.0,   0.0,   0.0,    0.0,    0.0,    0.0,    0.0,     0.0};
     rxa[channel].eqp.p = create_eqp (
-        0,                                              // run - OFF by default
-        ch[channel].dsp_size,                           // buffer size
-        max(16384, ch[channel].dsp_size),               // number of filter coefficients
-        1,                                              // minimum phase flag
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        10,                                             // number of frequencies
-        default_F,                                      // frequency vector
-        default_G,                                      // gain vector
-        0,                                              // cutoff mode
-        2,                                              // wintype
-        ch[channel].dsp_rate);                          // sample rate
+        0,                                              /* run - OFF by default */
+        ch[channel].dsp_size,                           /* buffer size */
+        max(16384, ch[channel].dsp_size),               /* number of filter coefficients */
+        1,                                              /* minimum phase flag */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        10,                                             /* number of frequencies */
+        default_F,                                      /* frequency vector */
+        default_G,                                      /* gain vector */
+        0,                                              /* cutoff mode */
+        2,                                              /* wintype */
+        ch[channel].dsp_rate);                          /* sample rate */
     }
 
-    // ANF
+    /* ANF */
     rxa[channel].anf.p = create_anf (
-        0,                                              // run - OFF by default
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ANF_DLINE_SIZE,                                 // dline_size
-        64,                                             // taps
-        16,                                             // delay
-        0.0001,                                         // two_mu
-        0.1,                                            // gamma
-        1.0,                                            // lidx
-        0.0,                                            // lidx_min
-        200.0,                                          // lidx_max
-        6.25e-12,                                       // ngamma
-        6.25e-10,                                       // den_mult
-        1.0,                                            // lincr
-        3.0);                                           // ldecr
+        0,                                              /* run - OFF by default */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ANF_DLINE_SIZE,                                 /* dline_size */
+        64,                                             /* taps */
+        16,                                             /* delay */
+        0.0001,                                         /* two_mu */
+        0.1,                                            /* gamma */
+        1.0,                                            /* lidx */
+        0.0,                                            /* lidx_min */
+        200.0,                                          /* lidx_max */
+        6.25e-12,                                       /* ngamma */
+        6.25e-10,                                       /* den_mult */
+        1.0,                                            /* lincr */
+        3.0);                                           /* ldecr */
 
-    // ANR
+    /* ANR */
     rxa[channel].anr.p = create_anr (
-        0,                                              // run - OFF by default
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ANR_DLINE_SIZE,                                 // dline_size
-        64,                                             // taps
-        16,                                             // delay            
-        0.0001,                                         // two_mu   
-        0.1,                                            // gamma
-        120.0,                                          // lidx
-        120.0,                                          // lidx_min
-        200.0,                                          // lidx_max
-        0.001,                                          // ngamma
-        6.25e-10,                                       // den_mult
-        1.0,                                            // lincr
-        3.0);                                           // ldecr
+        0,                                              /* run - OFF by default */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ANR_DLINE_SIZE,                                 /* dline_size */
+        64,                                             /* taps */
+        16,                                             /* delay */
+        0.0001,                                         /* two_mu */
+        0.1,                                            /* gamma */
+        120.0,                                          /* lidx */
+        120.0,                                          /* lidx_min */
+        200.0,                                          /* lidx_max */
+        0.001,                                          /* ngamma */
+        6.25e-10,                                       /* den_mult */
+        1.0,                                            /* lincr */
+        3.0);                                           /* ldecr */
 
     
-    // EMNR
+    /* EMNR */
     rxa[channel].emnr.p = create_emnr (
-        0,                                              // run
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        4096,                                           // FFT size
-        4,                                              // overlap
-        ch[channel].dsp_rate,                           // samplerate
-        0,                                              // window type
-        1.0,                                            // gain
-        2,                                              // gain method
-        0,                                              // npe_method
-        1);                                             // ae_run
+        0,                                              /* run */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* input buffer */
+        rxa[channel].midbuff,                           /* output buffer */
+        4096,                                           /* FFT size */
+        4,                                              /* overlap */
+        ch[channel].dsp_rate,                           /* samplerate */
+        0,                                              /* window type */
+        1.0,                                            /* gain */
+        2,                                              /* gain method */
+        0,                                              /* npe_method */
+        1);                                             /* ae_run */
 
-    // NNR
+    /* NNR */
     rxa[channel].nnr.p = create_nnr (
-        0,                                              // run
-        1,                                              // position - see setNNRbypassRun()
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        ch[channel].dsp_rate,                           // samplerate
-        -25.0,                                          // mask floor
-        1);                                             // output mode, 1 => (Q=0.0)
+        0,                                              /* run */
+        1,                                              /* position - see setNNRbypassRun() */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* input buffer */
+        rxa[channel].midbuff,                           /* output buffer */
+        ch[channel].dsp_rate,                           /* samplerate */
+        -25.0,                                          /* mask floor */
+        1);                                             /* output mode, 1 => (Q=0.0) */
 
-    // NNRBYPASS
+    /* NNRBYPASS */
     rxa[channel].nnrbypass.p = create_nnrbypass (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size
-        2048,                                           // nc default
-        rxa[channel].midbuff,                           // input buffer
-        rxa[channel].midbuff,                           // output buffer
-        200.0,                                          // f_low
-        3000.0,                                         // f_high
-        ch[channel].dsp_rate,                           // samplerate
-        1.0);                                           // gain
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        2048,                                           /* nc default */
+        rxa[channel].midbuff,                           /* input buffer */
+        rxa[channel].midbuff,                           /* output buffer */
+        200.0,                                          /* f_low */
+        3000.0,                                         /* f_high */
+        ch[channel].dsp_rate,                           /* samplerate */
+        1.0);                                           /* gain */
 
-        // libspecbleach based noise reduction                                                       // NR4
-        rxa[channel].sbnr.p = create_sbnr(                                                           // NR4
-        0,                                              // run                                       // NR4
-        0,                                              // position                                  // NR4
-        ch[channel].dsp_size,                           // buffer size                               // NR4
-        rxa[channel].midbuff,                           // input buffer                              // NR4
-        rxa[channel].midbuff,                           // output buffer                             // NR4
-        ch[channel].dsp_rate);                          // samplerate                                // NR4
+        /* libspecbleach based noise reduction */                                                     /* NR4 */
+        rxa[channel].sbnr.p = create_sbnr(                                                           /* NR4 */
+        0,                                              /* run */                                       /* NR4 */
+        0,                                              /* position */                                  /* NR4 */
+        ch[channel].dsp_size,                           /* buffer size */                               /* NR4 */
+        rxa[channel].midbuff,                           /* input buffer */                              /* NR4 */
+        rxa[channel].midbuff,                           /* output buffer */                             /* NR4 */
+        ch[channel].dsp_rate);                          /* samplerate */                                /* NR4 */
 
-    // AGC
+    /* AGC */
     rxa[channel].agc.p = create_wcpagc (
-        1,                                              // run
-        3,                                              // mode
-        1,                                              // peakmode = envelope
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ch[channel].dsp_size,                           // buffer size
-        ch[channel].dsp_rate,                           // sample rate
-        0.001,                                          // tau_attack
-        0.250,                                          // tau_decay
-        4,                                              // n_tau
-        10000.0,                                        // max_gain
-        1.5,                                            // var_gain
-        1000.0,                                         // fixed_gain
-        1.0,                                            // max_input
-        1.0,                                            // out_target
-        0.250,                                          // tau_fast_backaverage
-        0.005,                                          // tau_fast_decay
-        5.0,                                            // pop_ratio
-        1,                                              // hang_enable
-        0.500,                                          // tau_hang_backmult
-        0.250,                                          // hangtime
-        0.250,                                          // hang_thresh
-        0.100);                                         // tau_hang_decay
+        1,                                              /* run */
+        3,                                              /* mode */
+        1,                                              /* peakmode = envelope */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_size,                           /* buffer size */
+        ch[channel].dsp_rate,                           /* sample rate */
+        0.001,                                          /* tau_attack */
+        0.250,                                          /* tau_decay */
+        4,                                              /* n_tau */
+        10000.0,                                        /* max_gain */
+        1.5,                                            /* var_gain */
+        1000.0,                                         /* fixed_gain */
+        1.0,                                            /* max_input */
+        1.0,                                            /* out_target */
+        0.250,                                          /* tau_fast_backaverage */
+        0.005,                                          /* tau_fast_decay */
+        5.0,                                            /* pop_ratio */
+        1,                                              /* hang_enable */
+        0.500,                                          /* tau_hang_backmult */
+        0.250,                                          /* hangtime */
+        0.250,                                          /* hang_thresh */
+        0.100);                                         /* tau_hang_decay */
 
-    // agc gain meter
+    /* agc gain meter */
     rxa[channel].agcmeter.p = create_meter (
-        1,                                              // run
-        0,                                              // optional pointer to another 'run'
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to buffer
-        ch[channel].dsp_rate,                           // samplerate
-        0.100,                                          // averaging time constant
-        0.100,                                          // peak decay time constant
-        rxa[channel].meter,                             // result vector
-        rxa[channel].pmtupdate,                         // locks for meter access
-        RXA_AGC_AV,                                     // index for average value
-        RXA_AGC_PK,                                     // index for peak value
-        RXA_AGC_GAIN,                                   // index for gain value
-        &rxa[channel].agc.p->gain);                     // pointer for gain computation
+        1,                                              /* run */
+        0,                                              /* optional pointer to another 'run' */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to buffer */
+        ch[channel].dsp_rate,                           /* samplerate */
+        0.100,                                          /* averaging time constant */
+        0.100,                                          /* peak decay time constant */
+        rxa[channel].meter,                             /* result vector */
+        rxa[channel].pmtupdate,                         /* locks for meter access */
+        RXA_AGC_AV,                                     /* index for average value */
+        RXA_AGC_PK,                                     /* index for peak value */
+        RXA_AGC_GAIN,                                   /* index for gain value */
+        &rxa[channel].agc.p->gain);                     /* pointer for gain computation */
 
-    // bandpass filter
+    /* bandpass filter */
     rxa[channel].bp1.p = create_bandpass (
-        0,                                              // run - RXAbp1Set() turns it on when needed
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        max(2048, ch[channel].dsp_size),                // number of coefficients
-        0,                                              // flag for minimum phase
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        -4150.0,                                        // lower filter frequency
-        -150.0,                                         // upper filter frequency
-        ch[channel].dsp_rate,                           // sample rate
-        1,                                              // wintype
-        1.0);                                           // gain
+        0,                                              /* run - RXAbp1Set() turns it on when needed */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        max(2048, ch[channel].dsp_size),                /* number of coefficients */
+        0,                                              /* flag for minimum phase */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        -4150.0,                                        /* lower filter frequency */
+        -150.0,                                         /* upper filter frequency */
+        ch[channel].dsp_rate,                           /* sample rate */
+        1,                                              /* wintype */
+        1.0);                                           /* gain */
 
-    // pull phase & scope display data
+    /* pull phase & scope display data */
     rxa[channel].sip1.p = create_siphon (
-        1,                                              // run - needed only for phase display
-        0,                                              // position
-        0,                                              // mode
-        0,                                              // disp
-        ch[channel].dsp_size,                           // size of input buffer
-        rxa[channel].midbuff,                           // input buffer
-        4096,                                           // number of samples to store
-        4096,                                           // fft size for spectrum
-        0);                                             // specmode
+        1,                                              /* run - needed only for phase display */
+        0,                                              /* position */
+        0,                                              /* mode */
+        0,                                              /* disp */
+        ch[channel].dsp_size,                           /* size of input buffer */
+        rxa[channel].midbuff,                           /* input buffer */
+        4096,                                           /* number of samples to store */
+        4096,                                           /* fft size for spectrum */
+        0);                                             /* specmode */
 
-    // carrier block
+    /* carrier block */
     rxa[channel].cbl.p = create_cbl (
-        0,                                              // run - needed only if set to ON
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        0,                                              // mode
-        ch[channel].dsp_rate,                           // sample rate
-        0.02);                                          // tau
+        0,                                              /* run - needed only if set to ON */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        0,                                              /* mode */
+        ch[channel].dsp_rate,                           /* sample rate */
+        0.02);                                          /* tau */
 
-    // double-pole CW filter
+    /* double-pole CW filter */
     rxa[channel].doublepole.p = create_doublepole (
-        0,                                              // run
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        600.0,                                          // center frequency
-        100.0,                                          // bandwidth
-        ch[channel].dsp_rate,                           // sample rate
-        2.0,                                            // gain
-        2 );                                            // mode
+        0,                                              /* run */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        600.0,                                          /* center frequency */
+        100.0,                                          /* bandwidth */
+        ch[channel].dsp_rate,                           /* sample rate */
+        2.0,                                            /* gain */
+        2 );                                            /* mode */
 
-    // matched CW filter
+    /* matched CW filter */
     rxa[channel].matched.p = create_matched (
-        0,                                              // run
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        600.0,                                          // center frequency
-        100.0,                                          // bandwidth
-        ch[channel].dsp_rate,                           // sample rate
-        2.0,                                            // gain
-        2 );                                            // mode
+        0,                                              /* run */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        600.0,                                          /* center frequency */
+        100.0,                                          /* bandwidth */
+        ch[channel].dsp_rate,                           /* sample rate */
+        2.0,                                            /* gain */
+        2 );                                            /* mode */
 
-    // gaussian peaking filter
+    /* gaussian peaking filter */
     rxa[channel].gaussian.p = create_gaussian (
-        0,                                              // run
-        0,                                              // position
-        ch[channel].dsp_size,                           // buffer size
-        0,                                              // number of coefficients
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        600.0,                                          // center frequency
-        100.0,                                          // bandwidth
-        ch[channel].dsp_rate,                           // sample rate
-        2.0,                                            // gain
-        3.0,                                            // nsigma
-        2 );                                            // mode
+        0,                                              /* run */
+        0,                                              /* position */
+        ch[channel].dsp_size,                           /* buffer size */
+        0,                                              /* number of coefficients */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        600.0,                                          /* center frequency */
+        100.0,                                          /* bandwidth */
+        ch[channel].dsp_rate,                           /* sample rate */
+        2.0,                                            /* gain */
+        3.0,                                            /* nsigma */
+        2 );                                            /* mode */
 
-    // bi-quad peaking filter
+    /* bi-quad peaking filter */
     rxa[channel].speak.p = create_speak (
-        0,                                              // run
-        ch[channel].dsp_size,                           // buffer size,
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ch[channel].dsp_rate,                           // sample rate
-        600.0,                                          // center frequency
-        100.0,                                          // bandwidth
-        2.0,                                            // gain
-        4,                                              // number of stages
-        1);                                             // design
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate,                           /* sample rate */
+        600.0,                                          /* center frequency */
+        100.0,                                          /* bandwidth */
+        2.0,                                            /* gain */
+        4,                                              /* number of stages */
+        1);                                             /* design */
 
-    // multiple peak filter
+    /* multiple peak filter */
     {
         int def_enable[2] = {1, 1};
         double def_freq[2] = {2125.0, 2295.0};
         double def_bw[2] = {75.0, 75.0};
         double def_gain[2] = {1.0, 1.0};
         rxa[channel].mpeak.p = create_mpeak (
-            0,                                          // run
-            ch[channel].dsp_size,                       // size
-            rxa[channel].midbuff,                       // pointer to input buffer
-            rxa[channel].midbuff,                       // pointer to output buffer
-            ch[channel].dsp_rate,                       // sample rate
-            2,                                          // number of peaking filters
-            def_enable,                                 // enable vector
-            def_freq,                                   // frequency vector
-            def_bw,                                     // bandwidth vector
-            def_gain,                                   // gain vector
-            4 );                                        // number of stages
+            0,                                          /* run */
+            ch[channel].dsp_size,                       /* size */
+            rxa[channel].midbuff,                       /* pointer to input buffer */
+            rxa[channel].midbuff,                       /* pointer to output buffer */
+            ch[channel].dsp_rate,                       /* sample rate */
+            2,                                          /* number of peaking filters */
+            def_enable,                                 /* enable vector */
+            def_freq,                                   /* frequency vector */
+            def_bw,                                     /* bandwidth vector */
+            def_gain,                                   /* gain vector */
+            4 );                                        /* number of stages */
     }
 
-    // apf_shadow
+    /* apf_shadow */
     rxa[channel].apfshadow.p = create_apfshadow (
-        0,                                              // selection
-        0,                                              // run
-        600.0,                                          // center frequency
-        100.0,                                          // bandwidth
-        2.0 );                                          // gain
+        0,                                              /* selection */
+        0,                                              /* run */
+        600.0,                                          /* center frequency */
+        100.0,                                          /* bandwidth */
+        2.0 );                                          /* gain */
 
-    // syllabic squelch
+    /* syllabic squelch */
     rxa[channel].ssql.p = create_ssql (
-        0,                                              // run
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        ch[channel].dsp_rate,                           // sample rate
-        0.070,                                          // signal up transition time
-        0.070,                                          // signal down transition time
-        0.0,                                            // muted gain
-        0.1,                                            // mute time-constant
-        0.1,                                            // unmute time-constant
-        0.08,                                           // window threshold
-        0.8197,                                         // trigger threshold
-        2400,                                           // ring size for f_to_v converter
-        2000.0 );                                       // max freq for f_to_v converter                                    
+        0,                                              /* run */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate,                           /* sample rate */
+        0.070,                                          /* signal up transition time */
+        0.070,                                          /* signal down transition time */
+        0.0,                                            /* muted gain */
+        0.1,                                            /* mute time-constant */
+        0.1,                                            /* unmute time-constant */
+        0.08,                                           /* window threshold */
+        0.8197,                                         /* trigger threshold */
+        2400,                                           /* ring size for f_to_v converter */
+        2000.0 );                                       /* max freq for f_to_v converter */                                    
 
-    // patchpanel
+    /* patchpanel */
     rxa[channel].panel.p = create_panel (
-        channel,                                        // channel number
-        1,                                              // run
-        ch[channel].dsp_size,                           // size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].midbuff,                           // pointer to output buffer
-        4.0,                                            // gain1
-        1.0,                                            // gain2I
-        1.0,                                            // gain2Q
-        3,                                              // 3 for I and Q
-        0);                                             // no copy
+        channel,                                        /* channel number */
+        1,                                              /* run */
+        ch[channel].dsp_size,                           /* size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].midbuff,                           /* pointer to output buffer */
+        4.0,                                            /* gain1 */
+        1.0,                                            /* gain2I */
+        1.0,                                            /* gain2Q */
+        3,                                              /* 3 for I and Q */
+        0);                                             /* no copy */
 
-    // resample
+    /* resample */
     rxa[channel].rsmpout.p = create_resample (
-        0,                                              // run - will be turned ON below if needed
-        ch[channel].dsp_size,                           // input buffer size
-        rxa[channel].midbuff,                           // pointer to input buffer
-        rxa[channel].outbuff,                           // pointer to output buffer
-        ch[channel].dsp_rate,                           // input sample rate
-        ch[channel].out_rate,                           // output sample rate
-        0.0,                                            // select cutoff automatically
-        0,                                              // select ncoef automatically
-        1.0);                                           // gain
+        0,                                              /* run - will be turned ON below if needed */
+        ch[channel].dsp_size,                           /* input buffer size */
+        rxa[channel].midbuff,                           /* pointer to input buffer */
+        rxa[channel].outbuff,                           /* pointer to output buffer */
+        ch[channel].dsp_rate,                           /* input sample rate */
+        ch[channel].out_rate,                           /* output sample rate */
+        0.0,                                            /* select cutoff automatically */
+        0,                                              /* select ncoef automatically */
+        1.0);                                           /* gain */
 
-    // turn OFF / ON resamplers as needed
+    /* turn OFF / ON resamplers as needed */
     RXAResCheck (channel);
 }
 
@@ -593,7 +593,7 @@ void destroy_rxa (int channel)
     destroy_nnrbypass    (rxa[channel].nnrbypass.p   );
     destroy_nnr          (rxa[channel].nnr.p         );
     destroy_emnr         (rxa[channel].emnr.p        );
-    destroy_sbnr         (rxa[channel].sbnr.p        );                                              // NR4
+    destroy_sbnr         (rxa[channel].sbnr.p        );                                              /* NR4 */
     destroy_anr          (rxa[channel].anr.p         );
     destroy_anf          (rxa[channel].anf.p         );
     destroy_eqp          (rxa[channel].eqp.p         );
@@ -684,7 +684,7 @@ void xrxa (int channel)
         xanf      (rxa[channel].anf.p,        0  );
         xanr      (rxa[channel].anr.p,        0  );
         xemnr     (rxa[channel].emnr.p,       0  );
-        xsbnr     (rxa[channel].sbnr.p,       0  );                                                  // NR4
+        xsbnr     (rxa[channel].sbnr.p,       0  );                                                  /* NR4 */
     }
     xnnrbypout(rxa[channel].nnrbypass.p);
     xnnr          (rxa[channel].nnr.p,        0  );
@@ -693,7 +693,7 @@ void xrxa (int channel)
     xanf          (rxa[channel].anf.p,        1  );
     xanr          (rxa[channel].anr.p,        1  );
     xemnr         (rxa[channel].emnr.p,       1  );
-    xsbnr         (rxa[channel].sbnr.p,       1  );                                                  // NR4
+    xsbnr         (rxa[channel].sbnr.p,       1  );                                                  /* NR4 */
     xnnr          (rxa[channel].nnr.p,        1  );
     xbandpass     (rxa[channel].bp1.p,        1  );
     xmeter        (rxa[channel].agcmeter.p       );
@@ -712,14 +712,14 @@ void xrxa (int channel)
 
 void setInputSamplerate_rxa (int channel)
 {
-    // buffers
+    /* buffers */
     _aligned_free (rxa[channel].inbuff);
     rxa[channel].inbuff = (double *)malloc0 (1 * ch[channel].dsp_insize  * sizeof(complex));
-    // shift
+    /* shift */
     setBuffers_shift (rxa[channel].shift.p, rxa[channel].inbuff, rxa[channel].inbuff);
     setSize_shift (rxa[channel].shift.p, ch[channel].dsp_insize);
     setSamplerate_shift (rxa[channel].shift.p, ch[channel].in_rate);
-    // input resampler
+    /* input resampler */
     setBuffers_HBResampler (rxa[channel].rsmpin.p, (complex_t*)(void*)rxa[channel].inbuff,
         (complex_t*)(void*)rxa[channel].midbuff);
     setSize_HBResampler (rxa[channel].rsmpin.p, ch[channel].dsp_insize);
@@ -729,10 +729,10 @@ void setInputSamplerate_rxa (int channel)
 
 void setOutputSamplerate_rxa (int channel)
 {
-    // buffers
+    /* buffers */
     _aligned_free (rxa[channel].outbuff);
     rxa[channel].outbuff = (double *)malloc0 (1 * ch[channel].dsp_outsize * sizeof(complex));
-    // output resampler
+    /* output resampler */
     setBuffers_resample (rxa[channel].rsmpout.p, rxa[channel].midbuff, rxa[channel].outbuff);
     setOutRate_resample (rxa[channel].rsmpout.p, ch[channel].out_rate);
     RXAResCheck (channel);
@@ -740,20 +740,20 @@ void setOutputSamplerate_rxa (int channel)
 
 void setDSPSamplerate_rxa (int channel)
 {
-    // buffers
+    /* buffers */
     _aligned_free (rxa[channel].inbuff);
     rxa[channel].inbuff = (double *)malloc0 (1 * ch[channel].dsp_insize  * sizeof(complex));
     _aligned_free (rxa[channel].outbuff);
     rxa[channel].outbuff = (double *)malloc0 (1 * ch[channel].dsp_outsize * sizeof(complex));
-    // shift
+    /* shift */
     setBuffers_shift (rxa[channel].shift.p, rxa[channel].inbuff, rxa[channel].inbuff);
     setSize_shift (rxa[channel].shift.p, ch[channel].dsp_insize);
-    // input resampler
+    /* input resampler */
     setBuffers_HBResampler (rxa[channel].rsmpin.p, (complex_t*)(void*)rxa[channel].inbuff,
         (complex_t*)(void*)rxa[channel].midbuff);
     setSize_HBResampler (rxa[channel].rsmpin.p, ch[channel].dsp_insize);
     setOutRate_HBResampler (rxa[channel].rsmpin.p, ch[channel].dsp_rate);
-    // dsp_rate blocks
+    /* dsp_rate blocks */
     setSamplerate_gen (rxa[channel].gen0.p, ch[channel].dsp_rate);
     setSamplerate_meter (rxa[channel].adcmeter.p, ch[channel].dsp_rate);
     setSamplerate_nbp (rxa[channel].nbp0.p, ch[channel].dsp_rate);
@@ -771,7 +771,7 @@ void setDSPSamplerate_rxa (int channel)
     setSamplerate_anf (rxa[channel].anf.p, ch[channel].dsp_rate);
     setSamplerate_anr (rxa[channel].anr.p, ch[channel].dsp_rate);
     setSamplerate_emnr (rxa[channel].emnr.p, ch[channel].dsp_rate);
-    setSamplerate_sbnr (rxa[channel].sbnr.p, ch[channel].dsp_rate);                                  // NR4
+    setSamplerate_sbnr (rxa[channel].sbnr.p, ch[channel].dsp_rate);                                  /* NR4 */
     setSamplerate_nnr (rxa[channel].nnr.p, ch[channel].dsp_rate);
     setSamplerate_nnrbypass (rxa[channel].nnrbypass.p, ch[channel].dsp_rate);
     setSamplerate_bandpass (rxa[channel].bp1.p, ch[channel].dsp_rate);
@@ -786,7 +786,7 @@ void setDSPSamplerate_rxa (int channel)
     setSamplerate_mpeak (rxa[channel].mpeak.p, ch[channel].dsp_rate);
     setSamplerate_ssql (rxa[channel].ssql.p, ch[channel].dsp_rate);
     setSamplerate_panel (rxa[channel].panel.p, ch[channel].dsp_rate);
-    // output resampler
+    /* output resampler */
     setBuffers_resample (rxa[channel].rsmpout.p, rxa[channel].midbuff, rxa[channel].outbuff);
     setInRate_resample (rxa[channel].rsmpout.p, ch[channel].dsp_rate);
     RXAResCheck (channel);
@@ -795,21 +795,21 @@ void setDSPSamplerate_rxa (int channel)
 
 void setDSPBuffsize_rxa (int channel)
 {
-    // buffers
+    /* buffers */
     _aligned_free (rxa[channel].inbuff);
     rxa[channel].inbuff = (double *)malloc0 (1 * ch[channel].dsp_insize  * sizeof(complex));
     _aligned_free (rxa[channel].midbuff);
     rxa[channel].midbuff = (double *)malloc0 (2 * ch[channel].dsp_size * sizeof(complex));
     _aligned_free (rxa[channel].outbuff);
     rxa[channel].outbuff = (double *)malloc0 (1 * ch[channel].dsp_outsize * sizeof(complex));
-    // shift
+    /* shift */
     setBuffers_shift (rxa[channel].shift.p, rxa[channel].inbuff, rxa[channel].inbuff);
     setSize_shift (rxa[channel].shift.p, ch[channel].dsp_insize);
-    // input resampler
+    /* input resampler */
     setBuffers_HBResampler (rxa[channel].rsmpin.p, (complex_t*)(void*)rxa[channel].inbuff,
         (complex_t*)(void*)rxa[channel].midbuff);
     setSize_HBResampler (rxa[channel].rsmpin.p, ch[channel].dsp_insize);
-    // dsp_size blocks
+    /* dsp_size blocks */
     setBuffers_gen (rxa[channel].gen0.p, rxa[channel].midbuff, rxa[channel].midbuff);
     setSize_gen (rxa[channel].gen0.p, ch[channel].dsp_size);
     setBuffers_meter (rxa[channel].adcmeter.p, rxa[channel].midbuff);
@@ -842,8 +842,8 @@ void setDSPBuffsize_rxa (int channel)
     setSize_anr (rxa[channel].anr.p, ch[channel].dsp_size);
     setBuffers_emnr (rxa[channel].emnr.p, rxa[channel].midbuff, rxa[channel].midbuff);
     setSize_emnr (rxa[channel].emnr.p, ch[channel].dsp_size);
-    setSize_sbnr (rxa[channel].sbnr.p, ch[channel].dsp_size);                                        // NR4
-    setBuffers_sbnr (rxa[channel].sbnr.p, rxa[channel].midbuff, rxa[channel].midbuff);               // NR4
+    setSize_sbnr (rxa[channel].sbnr.p, ch[channel].dsp_size);                                        /* NR4 */
+    setBuffers_sbnr (rxa[channel].sbnr.p, rxa[channel].midbuff, rxa[channel].midbuff);               /* NR4 */
     setBuffers_nnr (rxa[channel].nnr.p, rxa[channel].midbuff, rxa[channel].midbuff);
     setSize_nnr (rxa[channel].nnr.p, ch[channel].dsp_size);
     setBuffers_nnrbypass (rxa[channel].nnrbypass.p, rxa[channel].midbuff, rxa[channel].midbuff);
@@ -872,10 +872,10 @@ void setDSPBuffsize_rxa (int channel)
     setSize_ssql (rxa[channel].ssql.p, ch[channel].dsp_size);
     setBuffers_panel (rxa[channel].panel.p, rxa[channel].midbuff, rxa[channel].midbuff);
     setSize_panel (rxa[channel].panel.p, ch[channel].dsp_size);
-    // output resampler
+    /* output resampler */
     setBuffers_resample (rxa[channel].rsmpout.p, rxa[channel].midbuff, rxa[channel].outbuff);
     setSize_resample (rxa[channel].rsmpout.p, ch[channel].dsp_size);
-    setNNRbypassRun (channel);      // see setDSPSamplerate_rxa
+    setNNRbypassRun (channel);      /* see setDSPSamplerate_rxa */
 }
 
 /********************************************************************************************************
@@ -891,9 +891,9 @@ void SetRXAMode (int channel, int mode)
     {
         int amd_run = (mode == RXA_AM) || (mode == RXA_SAM);
         RXAbpsnbaCheck (channel, mode, rxa[channel].ndb.p->master_run);
-        RXAbp1Check (channel, amd_run, rxa[channel].snba.p->run, rxa[channel].emnr.p->run,           // NR4
-            getRun_nnr(rxa[channel].nnr.p), rxa[channel].anf.p->run, rxa[channel].anr.p->run,        // NR4
-            rxa[channel].sbnr.p->run);                                                               // NR4
+        RXAbp1Check (channel, amd_run, rxa[channel].snba.p->run, rxa[channel].emnr.p->run,           /* NR4 */
+            getRun_nnr(rxa[channel].nnr.p), rxa[channel].anf.p->run, rxa[channel].anr.p->run,        /* NR4 */
+            rxa[channel].sbnr.p->run);                                                               /* NR4 */
         EnterCriticalSection (&ch[channel].csDSP);
         rxa[channel].mode = mode;
         rxa[channel].amd.p->run   = 0;
@@ -938,21 +938,21 @@ void SetRXAMode (int channel, int mode)
 
 void RXAResCheck (int channel)
 {   
-    // HBResampler (rsmpin) turns OFF/ON automatically for this situation.
+    /* HBResampler (rsmpin) turns OFF/ON automatically for this situation. */
     RESAMPLE b = rxa[channel].rsmpout.p;
     if (ch[channel].dsp_rate != ch[channel].out_rate)   b->run = 1;
     else                                                b->run = 0;
 }
 
-void RXAbp1Check (int channel, int amd_run, int snba_run,                                            // NR4
-    int emnr_run, int nnrbypass_run, int anf_run, int anr_run, int sbnr_run)                         // NR4
+void RXAbp1Check (int channel, int amd_run, int snba_run,                                            /* NR4 */
+    int emnr_run, int nnrbypass_run, int anf_run, int anr_run, int sbnr_run)                         /* NR4 */
 {
     BANDPASS a = rxa[channel].bp1.p;
     double gain;
     if (amd_run  ||
         snba_run ||
         emnr_run ||
-        sbnr_run ||                                                                                  // NR4
+        sbnr_run ||                                                                                  /* NR4 */
         nnrbypass_run  ||
         anf_run  ||
         anr_run)    gain = 2.0;
@@ -992,7 +992,7 @@ void RXAbp1Set (int channel)
     if (rxa[channel].amd.p->run     ||
         rxa[channel].snba.p->run    ||
         rxa[channel].emnr.p->run    ||
-        rxa[channel].sbnr.p->run    ||                                                               // NR4
+        rxa[channel].sbnr.p->run    ||                                                               /* NR4 */
         run_nnrbypass               ||
         rxa[channel].anf.p->run     ||
         rxa[channel].anr.p->run)    a->run = 1;
@@ -1005,8 +1005,9 @@ void RXAbp1Set (int channel)
 
 void RXAbpsnbaCheck (int channel, int mode, int notch_run)
 {
-    // for BPSNBA: set run, position, freqs, run_notches
-    // call this upon change in RXA_mode, snba_run, notch_master_run
+    /* for BPSNBA: set run, position, freqs, run_notches
+     * call this upon change in RXA_mode, snba_run, notch_master_run
+     */
     BPSNBA a = rxa[channel].bpsnba.p;
     double f_low = 0.0, f_high = 0.0;
     int run_notches = 0;
@@ -1044,8 +1045,9 @@ void RXAbpsnbaCheck (int channel, int mode, int notch_run)
         
             break;
     }
-    // 'run' and 'position' are examined at run time; no filter changes required.
-    // Recalculate filter if frequencies OR 'run_notches' changed.
+    /* 'run' and 'position' are examined at run time; no filter changes required.
+     * Recalculate filter if frequencies OR 'run_notches' changed.
+     */
     if ((a->f_low       != f_low      ) ||
         (a->f_high      != f_high     ) ||
         (a->run_notches != run_notches))    
@@ -1053,15 +1055,16 @@ void RXAbpsnbaCheck (int channel, int mode, int notch_run)
         a->f_low  = f_low;
         a->f_high = f_high;
         a->run_notches = run_notches;
-        // f_low, f_high, run_notches are needed for the filter recalculation
+        //* f_low, f_high, run_notches are needed for the filter recalculation */
         recalc_bpsnba_filter (a, 0);
     }
 }
 
 void RXAbpsnbaSet (int channel)
 {
-    // for BPSNBA: set run, position, freqs, run_notches
-    // call this upon change in RXA_mode, snba_run, notch_master_run
+    /* for BPSNBA: set run, position, freqs, run_notches
+     * call this upon change in RXA_mode, snba_run, notch_master_run
+     */
     BPSNBA a = rxa[channel].bpsnba.p;
     switch (rxa[channel].mode)
     {
@@ -1102,15 +1105,16 @@ void RXAbpsnbaSet (int channel)
 *                                                                                                       *
 ********************************************************************************************************/
 
-// This call is currently unused in Thetis 2.10.3.10; the three calls are made separately, three places,
-//     inline, in radio.cs.
-// This is the recommended call in the WDSP Reference Manual.
+/* This call is currently unused in Thetis 2.10.3.10; the three calls are made separately, three places,
+ *     inline, in radio.cs.
+ * This is the recommended call in the WDSP Reference Manual.
+ */
 PORT
 void RXASetPassband (int channel, double f_low, double f_high)
 {
-    SetRXABandpassFreqs         (channel, f_low, f_high);       // bp1
-    SetRXASNBAOutputBandwidth   (channel, f_low, f_high);       // snba output resampler
-    RXANBPSetFreqs              (channel, f_low, f_high);       // nbp0
+    SetRXABandpassFreqs         (channel, f_low, f_high);       /* bp1 */
+    SetRXASNBAOutputBandwidth   (channel, f_low, f_high);       /* snba output resampler */
+    RXANBPSetFreqs              (channel, f_low, f_high);       /* nbp0 */
 }
 
 PORT

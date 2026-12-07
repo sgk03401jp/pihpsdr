@@ -32,6 +32,11 @@ warren@wpratt.com
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create a notch database.
+ * @param master_run Master run flag.
+ * @param maxnotches Maximum number of notches.
+ * @return Pointer to the created notch database.
+ */
 NOTCHDB create_notchdb (int master_run, int maxnotches)
 {
 	NOTCHDB a = (NOTCHDB) malloc0 (sizeof (notchdb));
@@ -46,6 +51,9 @@ NOTCHDB create_notchdb (int master_run, int maxnotches)
 	return a;
 }
 
+/** @brief Destroy a notch database.
+ * @param b Pointer to the notch database to destroy.
+ */
 void destroy_notchdb (NOTCHDB b)
 {
 	_aligned_free (b->active);
@@ -62,6 +70,16 @@ void destroy_notchdb (NOTCHDB b)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create a multi-bandpass filter.
+ * @param N Number of taps.
+ * @param nbp Number of bands.
+ * @param flow Lower frequencies.
+ * @param fhigh Upper frequencies.
+ * @param rate Sample rate.
+ * @param scale Scale factor.
+ * @param wintype Window type.
+ * @return Pointer to the created impulse response.
+ */
 double* fir_mbandpass (int N, int nbp, double* flow, double* fhigh, double rate, double scale, int wintype)
 {
 	int i, k;
@@ -80,6 +98,10 @@ double* fir_mbandpass (int N, int nbp, double* flow, double* fhigh, double rate,
 	return impulse;
 }
 
+/** @brief Calculate the minimum notch width.
+ * @param a Pointer to the NBP structure.
+ * @return The minimum notch width.
+ */
 double min_notch_width (NBP a)
 {
 	double min_width;
@@ -98,6 +120,22 @@ double min_notch_width (NBP a)
 	return min_width;
 }
 
+/** @brief Make a multi-bandpass filter.
+ * @param nn Number of notches.
+ * @param active Active flags.
+ * @param center Center frequencies.
+ * @param width Widths.
+ * @param nlow Lower frequencies.
+ * @param nhigh Upper frequencies.
+ * @param minwidth Minimum width.
+ * @param autoincr Auto-increment flag.
+ * @param flow Lower frequency.
+ * @param fhigh Upper frequency.
+ * @param bplow Bandpass lower frequencies.
+ * @param bphigh Bandpass upper frequencies.
+ * @param havnotch Have notches flag.
+ * @return Number of bands.
+ */
 int make_nbp (int nn, int* active, double* center, double* width, double* nlow, double* nhigh,
 	double minwidth, int autoincr, double flow, double fhigh, double* bplow, double* bphigh, int* havnotch)
 {
@@ -182,6 +220,9 @@ int make_nbp (int nn, int* active, double* center, double* width, double* nlow, 
 	return nbp;
 }
 
+/** @brief Calculate the impulse response for a multi-bandpass filter (lightweight version).
+ * @param a Pointer to the NBP structure.
+ */
 void calc_nbp_lightweight (NBP a)
 {	// calculate and set new impulse response; used when changing tune freq or shift freq
 	int i;
@@ -215,6 +256,9 @@ void calc_nbp_lightweight (NBP a)
 		a->hadnotch = 1;
 }
 
+/** @brief Calculate the impulse response for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ */
 void calc_nbp_impulse (NBP a)
 {	// calculates impulse response; for create_fircore() and parameter changes
 	int i;
@@ -242,6 +286,25 @@ void calc_nbp_impulse (NBP a)
 	}
 }
 
+/** @brief Create a multi-bandpass filter.
+ * @param run Run flag.
+ * @param fnfrun Fine-tune run flag.
+ * @param position Position.
+ * @param size Size.
+ * @param nc Number of taps.
+ * @param mp Multiplier.
+ * @param in Input buffer.
+ * @param out Output buffer.
+ * @param flow Lower frequency.
+ * @param fhigh Upper frequency.
+ * @param rate Sample rate.
+ * @param wintype Window type.
+ * @param gain Gain factor.
+ * @param autoincr Auto-increment flag.
+ * @param maxpb Maximum passbands.
+ * @param ptraddr Pointer to the notch database.
+ * @return Pointer to the created NBP structure.
+ */
 NBP create_nbp(int run, int fnfrun, int position, int size, int nc, int mp, double* in, double* out,
 	double flow, double fhigh, int rate, int wintype, double gain, int autoincr, int maxpb, NOTCHDB* ptraddr)
 {
@@ -271,6 +334,9 @@ NBP create_nbp(int run, int fnfrun, int position, int size, int nc, int mp, doub
 	return a;
 }
 
+/** @brief Destroy a multi-bandpass filter.
+ * @param a Pointer to the NBP structure to destroy.
+ */
 void destroy_nbp (NBP a)
 {
 	destroy_fircore (a->p);
@@ -279,11 +345,18 @@ void destroy_nbp (NBP a)
 	_aligned_free (a);
 }
 
+/** @brief Flush a multi-bandpass filter.
+ * @param a Pointer to the NBP structure to flush.
+ */
 void flush_nbp (NBP a)
 {
 	flush_fircore (a->p);
 }
 
+/** @brief Update a multi-bandpass filter.
+ * @param a Pointer to the NBP structure to update.
+ * @param pos Position.
+ */
 void xnbp (NBP a, int pos)
 {
 	if (a->run && pos == a->position)
@@ -292,6 +365,11 @@ void xnbp (NBP a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ * @param in Pointer to the input buffer.
+ * @param out Pointer to the output buffer.
+ */
 void setBuffers_nbp (NBP a, double* in, double* out)
 {
 	a->in = in;
@@ -299,6 +377,10 @@ void setBuffers_nbp (NBP a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Set the sample rate for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ * @param rate Sample rate.
+ */
 void setSamplerate_nbp (NBP a, int rate)
 {
 	a->rate = rate;
@@ -307,6 +389,10 @@ void setSamplerate_nbp (NBP a, int rate)
 	_aligned_free (a->impulse);
 }
 
+/** @brief Set the size for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ * @param size Size.
+ */
 void setSize_nbp (NBP a, int size)
 {
 	// NOTE:  'size' must be <= 'nc'
@@ -317,6 +403,10 @@ void setSize_nbp (NBP a, int size)
 	_aligned_free (a->impulse);
 }
 
+/** @brief Set the number of taps for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ * @param nc Number of taps.
+ */
 void setNc_nbp (NBP a)
 {
 	calc_nbp_impulse (a);
@@ -324,6 +414,10 @@ void setNc_nbp (NBP a)
 	_aligned_free (a->impulse);
 }
 
+/** @brief Set the multiplier for a multi-bandpass filter.
+ * @param a Pointer to the NBP structure.
+ * @param mp Multiplier.
+ */
 void setMp_nbp (NBP a)
 {
 	setMp_fircore (a->p, a->mp);
@@ -337,12 +431,18 @@ void setMp_nbp (NBP a)
 
 // DATABASE PROPERTIES
 
+/** @brief Update the multi-bandpass filters (lightweight version).
+ * @param channel Channel number.
+ */
 void UpdateNBPFiltersLightWeight (int channel)
 {	// called when setting tune freq or shift freq
 	calc_nbp_lightweight (rxa[channel].nbp0.p);
 	calc_nbp_lightweight (rxa[channel].bpsnba.p->bpsnba);
 }
 
+/** @brief Update the multi-bandpass filters.
+ * @param channel Channel number.
+ */
 void UpdateNBPFilters(int channel)
 {
 	NBP a = rxa[channel].nbp0.p;
@@ -359,6 +459,14 @@ void UpdateNBPFilters(int channel)
 	}
 }
 
+/** @brief Add a notch to the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param notch Notch index.
+ * @param fcenter Center frequency.
+ * @param fwidth Frequency width.
+ * @param active Active flag.
+ * @return 0 on success, -1 on failure.
+ */
 PORT
 int RXANBPAddNotch (int channel, int notch, double fcenter, double fwidth, int active)
 {
@@ -390,6 +498,14 @@ int RXANBPAddNotch (int channel, int notch, double fcenter, double fwidth, int a
 	return rval;
 }
 
+/** @brief Get the parameters of a notch in the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param notch Notch index.
+ * @param fcenter Pointer to the center frequency.
+ * @param fwidth Pointer to the frequency width.
+ * @param active Pointer to the active flag.
+ * @return 0 on success, -1 on failure.
+ */
 PORT
 int RXANBPGetNotch (int channel, int notch, double* fcenter, double* fwidth, int* active)
 {
@@ -415,6 +531,11 @@ int RXANBPGetNotch (int channel, int notch, double* fcenter, double* fwidth, int
 	return rval;
 }
 
+/** @brief Delete a notch from the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param notch Notch index.
+ * @return 0 on success, -1 on failure.
+ */
 PORT
 int RXANBPDeleteNotch (int channel, int notch)
 {
@@ -441,6 +562,14 @@ int RXANBPDeleteNotch (int channel, int notch)
 	return rval;
 }
 
+/** @brief Edit a notch in the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param notch Notch index.
+ * @param fcenter Center frequency.
+ * @param fwidth Frequency width.
+ * @param active Active flag.
+ * @return 0 on success, -1 on failure.
+ */
 PORT
 int RXANBPEditNotch (int channel, int notch, double fcenter, double fwidth, int active)
 {
@@ -462,6 +591,10 @@ int RXANBPEditNotch (int channel, int notch, double fcenter, double fwidth, int 
 	return rval;
 }
 
+/** @brief Get the number of notches in the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param nnotches Pointer to the number of notches.
+ */
 PORT
 void RXANBPGetNumNotches (int channel, int* nnotches)
 {
@@ -472,6 +605,10 @@ void RXANBPGetNumNotches (int channel, int* nnotches)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the tune frequency for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param tunefreq Tune frequency.
+ */
 PORT
 void RXANBPSetTuneFrequency (int channel, double tunefreq)
 {
@@ -484,6 +621,10 @@ void RXANBPSetTuneFrequency (int channel, double tunefreq)
 	}
 }
 
+/** @brief Set the shift frequency for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param shift Shift frequency.
+ */
 PORT
 void RXANBPSetShiftFrequency (int channel, double shift)
 {
@@ -496,6 +637,10 @@ void RXANBPSetShiftFrequency (int channel, double shift)
 	}
 }
 
+/** @brief Set the run status for the notches in the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param run Run status.
+ */
 PORT
 void RXANBPSetNotchesRun (int channel, int run)
 {
@@ -518,6 +663,10 @@ void RXANBPSetNotchesRun (int channel, int run)
 
 // FILTER PROPERTIES
 
+/** @brief Set the run status for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param run Run status.
+ */
 PORT
 void RXANBPSetRun (int channel, int run)
 {
@@ -528,6 +677,11 @@ void RXANBPSetRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the frequency limits for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param flow Lower frequency limit.
+ * @param fhigh Upper frequency limit.
+ */
 PORT
 void RXANBPSetFreqs (int channel, double flow, double fhigh)
 {
@@ -543,6 +697,10 @@ void RXANBPSetFreqs (int channel, double flow, double fhigh)
 	}
 }
 
+/** @brief Set the window type for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param wintype Window type.
+ */
 PORT
 void RXANBPSetWindow (int channel, int wintype)
 {
@@ -564,6 +722,10 @@ void RXANBPSetWindow (int channel, int wintype)
 	}
 }
 
+/** @brief Set the number of notches for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param nc Number of notches.
+ */
 PORT
 void RXANBPSetNC (int channel, int nc)
 {
@@ -579,6 +741,10 @@ void RXANBPSetNC (int channel, int nc)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the maximum number of notches for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param mp Maximum number of notches.
+ */
 PORT
 void RXANBPSetMP (int channel, int mp)
 {
@@ -591,6 +757,10 @@ void RXANBPSetMP (int channel, int mp)
 	}
 }
 
+/** @brief Get the minimum notch width for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param minwidth Pointer to the minimum notch width.
+ */
 PORT
 void RXANBPGetMinNotchWidth (int channel, double* minwidth)
 {
@@ -601,6 +771,10 @@ void RXANBPGetMinNotchWidth (int channel, double* minwidth)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the auto-increase status for the multi-bandpass filter.
+ * @param channel Channel number.
+ * @param autoincr Auto-increase status.
+ */
 PORT
 void RXANBPSetAutoIncrease (int channel, int autoincr)
 {

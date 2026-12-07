@@ -23,6 +23,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 
+/** @brief Main function for generating calculus arrays.
+ * @return 0 on success, error code on failure.
+ */
 int main() {
   int fd;
   int i,j;

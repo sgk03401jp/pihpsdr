@@ -182,7 +182,7 @@ void setSize_uslew (USLEW a, int size)
 PORT
 void SetTXAuSlewTime (int channel, double time)
 {
-	// NOTE:  'time' is in seconds
+	/* NOTE:  'time' is in seconds */
 	EnterCriticalSection (&ch[channel].csDSP);
 	USLEW a = txa[channel].uslew.p;
 	decalc_uslew (a);

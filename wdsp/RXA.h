@@ -173,10 +173,10 @@ struct _rxa
 	{
 		GAUSSIAN p;
 	} gaussian;
-	struct                                                                                      // NR4
-	{                                                                                           // NR4
-		SBNR p;                                                                                 // NR4
-	} sbnr;                                                                                     // NR4
+	struct                                                                                      /* NR4 */
+	{                                                                                           /* NR4 */
+		SBNR p;                                                                                 /* NR4 */
+	} sbnr;                                                                                     /* NR4 */
 	struct
 	{
 		SPEAK p;
@@ -221,15 +221,16 @@ extern void setDSPSamplerate_rxa (int channel);
 
 extern void setDSPBuffsize_rxa (int channel);
 
-// RXA Properties
+/* RXA Properties */
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.]
+ */
 
 extern void RXAResCheck (int channel);
 
-extern void RXAbp1Check (int channel, int amd_run, int snba_run,                                // NR4
-        int emnr_run, int nnrbypass_run, int anf_run, int anr_run, int sbnr_run);               // NR4
+extern void RXAbp1Check (int channel, int amd_run, int snba_run,                                /* NR4 */
+        int emnr_run, int nnrbypass_run, int anf_run, int anr_run, int sbnr_run);               /* NR4 */
 
 
 extern void RXAbp1Set (int channel);

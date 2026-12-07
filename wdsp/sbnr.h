@@ -30,7 +30,7 @@ and and uses RNNoise and libspecbleach
 https://gitlab.xiph.org/xiph/rnnoise
 https://github.com/lucianodato/libspecbleach
 */
-//
+/*
 //============================================================================================//
 // Dual-Licensing Statement (Applies Only to Author's Contributions, Richard Samphire MW0LGE) //
 // ------------------------------------------------------------------------------------------ //
@@ -42,7 +42,7 @@ https://github.com/lucianodato/libspecbleach
 // the GNU GPL. Code contributed by others (not Richard Samphire) remains licensed under	  //
 // its original terms and is not affected by this dual-licensing statement in any way.		  //
 // Richard Samphire can be reached by email at :  mw0lge@grange-lane.co.uk					  //
-//============================================================================================//
+//============================================================================================*/
 
 #ifndef _sbnr_h
 #define _sbnr_h
@@ -69,7 +69,7 @@ typedef struct _sbnr
 		float* output;
 } sbnr, *SBNR;
 
-// define the public api of this module
+/* define the public api of this module */
 extern SBNR create_sbnr(int run, int position, int size, double *in, double *out, int rate);
 extern void destroy_sbnr(SBNR a);
 extern void setSize_sbnr(SBNR a, int size);
@@ -77,4 +77,4 @@ extern void setBuffers_sbnr(SBNR a, double *in, double *out);
 extern void xsbnr(SBNR a, int pos);
 extern void setSamplerate_sbnr(SBNR a, int rate);
 
-#endif // _sbnr_h
+#endif /* _sbnr_h */

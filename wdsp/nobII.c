@@ -33,6 +33,9 @@ warren@wpratt.com
 #define MAX_SEQ_TIME				(0.025)
 #define MAX_SAMPLERATE				(1536000.0)
 
+/** @brief Initialize a noise blanker instance.
+ * @param a Instance pointer.
+ */
 void init_nob (NOB a)
 {
 	int i;
@@ -119,14 +122,17 @@ NOB create_nob (
 	InitializeCriticalSectionAndSpinCount (&a->cs_update, 2500);
 	init_nob (a);
 
-	a->legacy = (double *) malloc0 (2048 * sizeof (complex));														/////////////// legacy interface - remove
+	a->legacy = (double *) malloc0 (2048 * sizeof (complex));														/* legacy interface - remove */
 	return a;
 }
 
+/** @brief Destroy a noise blanker instance.
+ * @param a Instance pointer.
+ */
 PORT
 void destroy_nob (NOB a)
 {
-	_aligned_free (a->legacy);																					   ///////////////  remove
+	_aligned_free (a->legacy);																					   /* remove */
 	_aligned_free (a->fcoefs);
 	_aligned_free (a->ffbuff);
 	_aligned_free (a->bfbuff);
@@ -137,6 +143,9 @@ void destroy_nob (NOB a)
 	_aligned_free (a);
 }
 
+/** @brief Flush a noise blanker instance.
+ * @param a Instance pointer.
+ */
 PORT
 void flush_nob (NOB a)
 {
@@ -154,6 +163,9 @@ void flush_nob (NOB a)
 	memset (a->ffbuff, 0, a->filterlen * sizeof (complex));
 }
 
+/** @brief Process input signal for the noise blanker instance.
+ * @param a Instance pointer.
+ */
 PORT
 void xnob (NOB a)
 {
@@ -493,18 +505,31 @@ void xnob (NOB a)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the input and output buffers for the noise blanker instance.
+ * @param a Instance pointer.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 void setBuffers_nob (NOB a, double* in, double* out)
 {
 	a->in = in;
 	a->out = out;
 }
 
+/** @brief Set the sample rate for the noise blanker instance.
+ * @param a Instance pointer.
+ * @param rate Sample rate (samples/sec).
+ */
 void setSamplerate_nob (NOB a, int rate)
 {
 	a->samplerate = rate;
 	init_nob (a);
 }
 
+/** @brief Set the buffer size for the noise blanker instance.
+ * @param a Instance pointer.
+ * @param size Buffer size.
+ */
 void setSize_nob (NOB a, int size)
 {
 	a->buffsize = size;
@@ -517,6 +542,10 @@ void setSize_nob (NOB a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Set the run state for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param run Run state.
+ */
 PORT
 void pSetRCVRNOBRun (NOB a, int run)
 {
@@ -525,6 +554,10 @@ void pSetRCVRNOBRun (NOB a, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the mode for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param mode Mode value.
+ */
 PORT
 void pSetRCVRNOBMode (NOB a, int mode)
 {
@@ -533,6 +566,10 @@ void pSetRCVRNOBMode (NOB a, int mode)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the buffer size for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param size Buffer size.
+ */
 PORT
 void pSetRCVRNOBBuffsize (NOB a, int size)
 {
@@ -541,6 +578,10 @@ void pSetRCVRNOBBuffsize (NOB a, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param rate Sample rate (samples/sec).
+ */
 PORT
 void pSetRCVRNOBSamplerate (NOB a, int rate)
 {
@@ -550,6 +591,10 @@ void pSetRCVRNOBSamplerate (NOB a, int rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the time constant for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param tau Time constant.
+ */
 PORT
 void pSetRCVRNOBTau (NOB a, double tau)
 {
@@ -560,6 +605,10 @@ void pSetRCVRNOBTau (NOB a, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hang time for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param time Hang time.
+ */
 PORT
 void pSetRCVRNOBHangtime (NOB a, double time)
 {
@@ -569,6 +618,10 @@ void pSetRCVRNOBHangtime (NOB a, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the advance time for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param time Advance time.
+ */
 PORT
 void pSetRCVRNOBAdvtime (NOB a, double time)
 {
@@ -578,6 +631,10 @@ void pSetRCVRNOBAdvtime (NOB a, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the background time constant for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param tau Background time constant.
+ */
 PORT
 void pSetRCVRNOBBacktau (NOB a, double tau)
 {
@@ -587,6 +644,10 @@ void pSetRCVRNOBBacktau (NOB a, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the threshold for the noise blanker instance for external use.
+ * @param a Instance pointer.
+ * @param thresh Threshold value.
+ */
 PORT
 void pSetRCVRNOBThreshold (NOB a, double thresh)
 {
@@ -624,18 +685,29 @@ void create_nobEXT	(
 	pnob[id] = create_nob (run, buffsize, 0, 0, samplerate, mode, advslewtime, advtime, hangslewtime, hangtime, max_imp_seq_time, backtau, threshold);
 }
 
+/** @brief Destroy a noise blanker instance for external use.
+ * @param id Instance ID.
+ */
 PORT
 void destroy_nobEXT (int id)
 {
 	destroy_nob (pnob[id]);
 }
 
+/** @brief Flush a noise blanker instance for external use.
+ * @param id Instance ID.
+ */
 PORT
 void flush_nobEXT (int id)
 {
 	flush_nob (pnob[id]);
 }
 
+/** @brief Process input signal for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 PORT
 void xnobEXT (int id, double* in, double* out)
 {
@@ -645,6 +717,10 @@ void xnobEXT (int id, double* in, double* out)
 	xnob (a);
 }
 
+/** @brief Set the run state for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param run Run state.
+ */
 PORT
 void SetEXTNOBRun (int id, int run)
 {
@@ -654,6 +730,10 @@ void SetEXTNOBRun (int id, int run)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the mode for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param mode Mode value.
+ */
 PORT
 void SetEXTNOBMode (int id, int mode)
 {
@@ -663,6 +743,10 @@ void SetEXTNOBMode (int id, int mode)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the buffer size for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param size Buffer size.
+ */
 PORT
 void SetEXTNOBBuffsize (int id, int size)
 {
@@ -672,6 +756,10 @@ void SetEXTNOBBuffsize (int id, int size)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the sample rate for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param rate Sample rate (samples/sec).
+ */
 PORT
 void SetEXTNOBSamplerate (int id, int rate)
 {
@@ -682,6 +770,10 @@ void SetEXTNOBSamplerate (int id, int rate)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the time constant for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param tau Time constant.
+ */
 PORT
 void SetEXTNOBTau (int id, double tau)
 {
@@ -693,6 +785,10 @@ void SetEXTNOBTau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the hang time for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param time Hang time.
+ */
 PORT
 void SetEXTNOBHangtime (int id, double time)
 {
@@ -703,6 +799,10 @@ void SetEXTNOBHangtime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the advance time for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param time Advance time.
+ */
 PORT
 void SetEXTNOBAdvtime (int id, double time)
 {
@@ -713,6 +813,10 @@ void SetEXTNOBAdvtime (int id, double time)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the background time constant for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param tau Background time constant.
+ */
 PORT
 void SetEXTNOBBacktau (int id, double tau)
 {
@@ -723,6 +827,10 @@ void SetEXTNOBBacktau (int id, double tau)
 	LeaveCriticalSection (&a->cs_update);
 }
 
+/** @brief Set the threshold for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param thresh Threshold value.
+ */
 PORT
 void SetEXTNOBThreshold (int id, double thresh)
 {
@@ -738,6 +846,11 @@ void SetEXTNOBThreshold (int id, double thresh)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Process input signal for the noise blanker instance for external use.
+ * @param id Instance ID.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 PORT
 void xnobEXTF (int id, float *I, float *Q)
 {

@@ -26,6 +26,9 @@ warren@pratt.one
 
 #include "comm.h"
 
+/** @brief Calculate the IQC coefficients
+ * @param a The IQC structure
+ */
 void calc_iqc (IQC a)
 {
 	a->cset = 0;
@@ -43,6 +46,15 @@ void calc_iqc (IQC a)
 	}
 }
 
+/** @brief Create an IQC structure
+ * @param run The run flag
+ * @param size The size of the input array
+ * @param in The input array
+ * @param out The output array
+ * @param rate The sampling rate
+ * @param tup The tuple size
+ * @return The created IQC structure
+ */
 IQC create_iqc (int run, int size, double* in, double* out, double rate, double tup)
 {
 	IQC a = (IQC) malloc0 (sizeof (iqc));
@@ -59,6 +71,9 @@ IQC create_iqc (int run, int size, double* in, double* out, double rate, double 
 	return a;
 }
 
+/** @brief Destroy the IQC structure
+ * @param a The IQC structure to destroy
+ */
 void destroy_iqc (IQC a)
 {
 	_aligned_free(a->cup);
@@ -72,11 +87,16 @@ void destroy_iqc (IQC a)
 	_aligned_free (a);
 }
 
+/** @brief Flush the IQC structure
+ * @param a The IQC structure to flush
+ */
 void flush_iqc (IQC a)
 {
 
 }
 
+/** @brief The IQC states
+ */
 enum _iqcstate
 {
 	RUN = 0,
@@ -86,6 +106,8 @@ enum _iqcstate
 	DONE
 };
 
+/** @brief The maximum output value for IQC
+ */
 #define IQC_OUT_MAX 0.999
 
 void xiqc (IQC a)
@@ -109,7 +131,7 @@ void xiqc (IQC a)
 			switch (a->state)
 			{
 			case RUN:
-			
+
 				break;
 			case BEGIN:
 				PRE0 = (1.0 - a->cup[a->count]) * I + a->cup[a->count] * PRE0;
@@ -170,12 +192,21 @@ void xiqc (IQC a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Set the input and output buffers for the IQC structure
+ * @param a The IQC structure
+ * @param in The input array
+ * @param out The output array
+ */
 void setBuffers_iqc (IQC a, double* in, double* out)
 {
 	a->in = in;
 	a->out = out;
 }
 
+/** @brief Set the sampling rate for the IQC structure
+ * @param a The IQC structure
+ * @param rate The sampling rate
+ */
 void setSamplerate_iqc (IQC a, int rate)
 {
 	_aligned_free(a->cup);
@@ -183,6 +214,10 @@ void setSamplerate_iqc (IQC a, int rate)
 	calc_iqc (a);
 }
 
+/** @brief Set the size of the IQC structure
+ * @param a The IQC structure
+ * @param size The size of the input array
+ */
 void setSize_iqc (IQC a, int size)
 {
 	a->size = size;
@@ -194,6 +229,18 @@ void setSize_iqc (IQC a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Get the IQC values for the TXA
+ * @param channel The channel number
+ * @param m_spline The magnitude spline
+ * @param m_calavg The magnitude calibration average
+ * @param m_prev_y The previous magnitude value
+ * @param c_spline The carrier spline
+ * @param c_calavg The carrier calibration average
+ * @param c_prev_y The previous carrier value
+ * @param s_spline The sideband spline
+ * @param s_calavg The sideband calibration average
+ * @param s_prev_y The previous sideband value
+ */
 void GetTXAiqcValues (int channel, NS_Spline** m_spline, CurveEMA* m_calavg, double *m_prev_y,
 	                               NS_Spline** c_spline, CurveEMA* c_calavg, double *c_prev_y,
 	                               NS_Spline** s_spline, CurveEMA* s_calavg, double *s_prev_y)
@@ -218,6 +265,18 @@ void GetTXAiqcValues (int channel, NS_Spline** m_spline, CurveEMA* m_calavg, dou
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Swap the IQC values for the TXA
+ * @param channel The channel number
+ * @param m_spline The magnitude spline
+ * @param m_calavg The magnitude calibration average
+ * @param m_prev_y The previous magnitude value
+ * @param c_spline The carrier spline
+ * @param c_calavg The carrier calibration average
+ * @param c_prev_y The previous carrier value
+ * @param s_spline The sideband spline
+ * @param s_calavg The sideband calibration average
+ * @param s_prev_y The previous sideband value
+ */
 void SetTXAiqcSwap (int channel, NS_Spline* m_spline, CurveEMA* m_calavg, double m_prev_y,
 		                         NS_Spline* c_spline, CurveEMA* c_calavg, double c_prev_y,
 	                             NS_Spline* s_spline, CurveEMA* s_calavg, double s_prev_y)
@@ -249,7 +308,18 @@ void SetTXAiqcSwap (int channel, NS_Spline* m_spline, CurveEMA* m_calavg, double
 	while (_InterlockedAnd (&a->busy, 1)) Sleep(1);
 }
 
-
+/** @brief Start the IQC process for the TXA
+ * @param channel The channel number
+ * @param m_spline The magnitude spline
+ * @param m_calavg The magnitude calibration average
+ * @param m_prev_y The previous magnitude value
+ * @param c_spline The carrier spline
+ * @param c_calavg The carrier calibration average
+ * @param c_prev_y The previous carrier value
+ * @param s_spline The sideband spline
+ * @param s_calavg The sideband calibration average
+ * @param s_prev_y The previous sideband value
+ */
 void SetTXAiqcStart (int channel, NS_Spline* m_spline, CurveEMA* m_calavg, double m_prev_y,
 	                              NS_Spline* c_spline, CurveEMA* c_calavg, double c_prev_y,
 	                              NS_Spline* s_spline, CurveEMA* s_calavg, double s_prev_y)
@@ -280,6 +350,9 @@ void SetTXAiqcStart (int channel, NS_Spline* m_spline, CurveEMA* m_calavg, doubl
 	while (_InterlockedAnd (&a->busy, 1)) Sleep(1);
 }
 
+/** @brief End the IQC process for the TXA
+ * @param channel The channel number
+ */
 void SetTXAiqcEnd (int channel)
 {
 	IQC a = txa[channel].iqc.p;

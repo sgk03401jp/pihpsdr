@@ -59,7 +59,7 @@ typedef struct _anb
     double backmult;				// multiplier for waveform averaging
     double ombackmult;				// multiplier for waveform averaging
 	CRITICAL_SECTION cs_update;
-	double *legacy;																										////////////  legacy interface - remove
+	double *legacy;																										/* legacy interface - remove */
 } anb, *ANB;
 
 // [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module

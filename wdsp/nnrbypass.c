@@ -56,6 +56,10 @@ typedef struct _nnrbypass
 	FIRCORE p;
 } nnrbypass, *NNRBYPASS;
 
+/** @brief Allocate memory with alignment.
+ * @param size Size of memory to allocate.
+ * @return Pointer to allocated memory.
+ */
 static void* zmalloc (int size)
 {
 	const int alignment = 16;
@@ -64,6 +68,18 @@ static void* zmalloc (int size)
 	return p;
 }
 
+/** @brief Create a new neural network bypass instance.
+ * @param run Initial run state.
+ * @param size Input/output buffer size.
+ * @param nc_default Default number of impulse response coeffs.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ * @param f_low Filter lower frequency (Hz).
+ * @param f_high Filter higher frequency (Hz).
+ * @param samplerate Sample rate (samples/sec).
+ * @param gain Gain to be applied to filter output.
+ * @return Pointer to new instance.
+ */
 NNRBYPASS create_nnrbypass (int run, int size, int nc_default, double* in, double* out,
 	double f_low, double f_high, int samplerate, double gain)
 {
@@ -89,6 +105,9 @@ NNRBYPASS create_nnrbypass (int run, int size, int nc_default, double* in, doubl
 	return b;
 }
 
+/** @brief Destroy a neural network bypass instance.
+ * @param b Pointer to instance to destroy.
+ */
 void destroy_nnrbypass (NNRBYPASS b)
 {
 	destroy_fircore (b->p);
@@ -96,24 +115,38 @@ void destroy_nnrbypass (NNRBYPASS b)
 	_aligned_free (b);
 }
 
+/** @brief Flush the neural network bypass instance.
+ * @param b Pointer to instance to flush.
+ */
 void flush_nnrbypass (NNRBYPASS b)
 {
 	memset (b->buff, 0, b->size * sizeof(complex));
 	flush_fircore (b->p);
 }
 
+/** @brief Process input signal for the neural network bypass.
+ * @param b Pointer to instance.
+ */
 void xnnrbypin (NNRBYPASS b)
 {
 	if (b->run)
 		memcpy (b->buff, b->in, b->size * sizeof(complex));
 }
 
+/** @brief Process output signal for the neural network bypass.
+ * @param b Pointer to instance.
+ */
 void xnnrbypout (NNRBYPASS b)
 {
 	if (b->run)
 		xfircore (b->p);
 }
 
+/** @brief Set the input and output buffers for the neural network bypass.
+ * @param b Pointer to instance.
+ * @param in Pointer to input buffer.
+ * @param out Pointer to output buffer.
+ */
 void setBuffers_nnrbypass (NNRBYPASS b, double* in, double* out)
 {
 	b->in = in;
@@ -121,6 +154,10 @@ void setBuffers_nnrbypass (NNRBYPASS b, double* in, double* out)
 	setBuffers_fircore (b->p, b->buff, b->out);
 }
 
+/** @brief Set the sample rate for the neural network bypass.
+ * @param b Pointer to instance.
+ * @param rate Sample rate (samples/sec).
+ */
 void setSamplerate_nnrbypass (NNRBYPASS b, int rate)
 {
 	b->samplerate = rate;
@@ -129,6 +166,10 @@ void setSamplerate_nnrbypass (NNRBYPASS b, int rate)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the size of the neural network bypass instance.
+ * @param b Pointer to instance.
+ * @param size Size of input/output buffer.
+ */
 void setSize_nnrbypass (NNRBYPASS b, int size)
 {
 	b->size = size;
@@ -143,6 +184,12 @@ void setSize_nnrbypass (NNRBYPASS b, int size)
 	_aligned_free (impulse);
 }
 
+/** @brief Set the run state for the neural network bypass.
+ * @param b Pointer to instance.
+ * @param run Run state.
+ * @param f_low Filter lower frequency (Hz).
+ * @param f_high Filter higher frequency (Hz).
+ */
 void setRun_nnrbypass (NNRBYPASS b, int run, double f_low, double f_high)
 {
 	int was = b->run;
@@ -160,13 +207,21 @@ void setRun_nnrbypass (NNRBYPASS b, int run, double f_low, double f_high)
 	b->run = run;
 }
 
+/** @brief Get the run state for the neural network bypass.
+ * @param b Pointer to instance.
+ * @return Run state.
+ */
 int getRun_nnrbypass (NNRBYPASS b)
 {
 	return b->run;
 }
 
-// Width of the bypass passband, Hz.  When the bypass runs this is what the
-//    AGC integrates over - see the threshold functions in wcpAGC.c.
+/** @brief Get the bandwidth of the neural network bypass.
+ * @param b Pointer to instance.
+ * @return Bandwidth in Hz.
+ * @note Width of the bypass passband, Hz.  When the bypass runs this is what the
+ *    AGC integrates over - see the threshold functions in wcpAGC.c.
+ */
 double getBandwidth_nnrbypass (NNRBYPASS b)
 {
 	return b->f_high - b->f_low;

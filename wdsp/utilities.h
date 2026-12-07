@@ -24,11 +24,12 @@ warren@wpratt.com
 
 */
 
-// [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
-// headers.  Some WDSP headers are also included on their own, ahead of comm.h
-// (ChannelMaster includes resample.h this way), so a header that uses PORT
-// includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
-// and HANDLE, that some of these headers use.]
+/* [PORT is defined in wdsp_platform.h, which comm.h includes ahead of the module
+ * headers.  Some WDSP headers are also included on their own, ahead of comm.h
+ * (ChannelMaster includes resample.h this way), so a header that uses PORT
+ * includes wdsp_platform.h itself.  It also supplies the types, CRITICAL_SECTION
+ * and HANDLE, that some of these headers use.]
+ */
 #include "wdsp_platform.h"
 
 PORT void *malloc0 (int size);
@@ -51,17 +52,18 @@ extern void print_window_gain (const char* filename, int wintype, double inv_coh
 
 extern void print_deviation (const char* filename, double dpmax, double rate);
 
-// [Exported (PORT) functions of this module that nothing else in WDSP, nor
-// ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
-// declared here are called by other modules or by ChannelMaster.]
+/* [Exported (PORT) functions of this module that nothing else in WDSP, nor
+ * ChannelMaster, calls are declared only in wdsp.h, the public header.  Those
+ * declared here are called by other modules or by ChannelMaster.]
+ */
 
 extern void WriteAudioWDSP(double seconds, int rate, int size, double* indata, int mode, double gain);
 
 extern void WriteScaledAudio (
-	double seconds,			// number of seconds of audio to record
-	int rate,				// sample rate
-	int size,				// incoming buffer size
-	double* indata );		// pointer to incoming data buffer
+	double seconds,			/* number of seconds of audio to record */
+	int rate,				/* sample rate */
+	int size,				/* incoming buffer size */
+	double* indata );		/* pointer to incoming data buffer
 
 
 #ifndef _bfcu_h

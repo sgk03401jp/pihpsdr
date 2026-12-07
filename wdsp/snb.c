@@ -269,12 +269,12 @@ void xHat(int xusize, int asize, double* xk, double* a, double* xout,
     int i, j, k;
 	int a1rows = xusize + asize;
 	int a2cols = xusize + 2 * asize;
-	memset (r,    0, xusize          * sizeof(double));		// work space
-	memset (ATAI, 0, xusize * xusize * sizeof(double));		// work space
-	memset (A1,   0, a1rows * xusize * sizeof(double));		// work space
-	memset (A2,   0, a1rows * a2cols * sizeof(double));		// work space
-	memset (P1,   0, xusize * a2cols * sizeof(double));		// work space
-	memset (P2,   0, xusize          * sizeof(double));		// work space
+	memset (r,    0, xusize          * sizeof(double));		/* work space */
+	memset (ATAI, 0, xusize * xusize * sizeof(double));		/* work space */
+	memset (A1,   0, a1rows * xusize * sizeof(double));		/* work space */
+	memset (A2,   0, a1rows * a2cols * sizeof(double));		/* work space */
+	memset (P1,   0, xusize * a2cols * sizeof(double));		/* work space */
+	memset (P2,   0, xusize          * sizeof(double));		/* work space */
 
     for (i = 0; i < xusize; i++)
     {
@@ -582,9 +582,9 @@ PORT void SetRXASNBARun (int channel, int run)
 	if (a->run != run)
 	{
 		RXAbpsnbaCheck (channel, rxa[channel].mode, rxa[channel].ndb.p->master_run);
-		RXAbp1Check (channel, rxa[channel].amd.p->run, run, rxa[channel].emnr.p->run,           // NR4
-			getRun_nnr (rxa[channel].nnr.p), rxa[channel].anf.p->run, rxa[channel].anr.p->run,  // NR4
-			rxa[channel].sbnr.p->run);                                                          // NR4
+		RXAbp1Check (channel, rxa[channel].amd.p->run, run, rxa[channel].emnr.p->run,           /* NR4 */
+			getRun_nnr (rxa[channel].nnr.p), rxa[channel].anf.p->run, rxa[channel].anr.p->run,  /* NR4 */
+			rxa[channel].sbnr.p->run);                                                          /* NR4 */
 		EnterCriticalSection (&ch[channel].csDSP);
 		a->run = run;
 		RXAbp1Set (channel);
@@ -688,7 +688,7 @@ PORT void SetRXASNBAOutputBandwidth (int channel, double flow, double fhigh)
 		f_low = a->out_low_cut;
 		f_high = min (a->out_high_cut, absmax);
 	}
-	else	// (f_low > 0 && f_high < 0) does not occur.
+	else	/* (f_low > 0 && f_high < 0) does not occur. */
 	{
 		f_low = a->out_low_cut;
 		f_high = a->out_high_cut;
@@ -705,30 +705,31 @@ PORT void SetRXASNBAOutputBandwidth (int channel, double flow, double fhigh)
 *																										*
 ********************************************************************************************************/
 
-// This is a thin wrapper for a notched-bandpass filter (nbp).  The basic difference is that it provides
-// for its input and output to happen at different points in the processing pipeline.  This means it must
-// include a buffer, 'buff'.  Its input and output are done via functions xbpshbain() and xbpshbaout().
+/* This is a thin wrapper for a notched-bandpass filter (nbp).  The basic difference is that it provides
+ * for its input and output to happen at different points in the processing pipeline.  This means it must
+ * include a buffer, 'buff'.  Its input and output are done via functions xbpshbain() and xbpshbaout().
+ */
 
 void calc_bpsnba (BPSNBA a)
 {
 	a->buff = (double *) malloc0 (a->size * sizeof (complex));
 	a->bpsnba = create_nbp (
-		1,							// run, always runs (use bpsnba 'run')
-		a->run_notches,				// run the notches
-		0,							// position variable for nbp (not for bpsnba), always 0
-		a->size,					// buffer size
-		a->nc,						// number of filter coefficients
-		a->mp,						// minimum phase flag
-		a->buff,					// pointer to input buffer
-		a->out,						// pointer to output buffer
-		a->f_low,					// lower filter frequency
-		a->f_high,					// upper filter frequency
-		a->rate,					// sample rate
-		a->wintype,					// wintype
-		a->gain,					// gain
-		a->autoincr,				// auto-increase notch width if below min
-		a->maxpb,					// max number of passbands
-		a->ptraddr);				// addr of database pointer
+		1,							/* run, always runs (use bpsnba 'run') */
+		a->run_notches,				/* run the notches */
+		0,							/* position variable for nbp (not for bpsnba), always 0 */
+		a->size,					/* buffer size */
+		a->nc,						/* number of filter coefficients */
+		a->mp,						/* minimum phase flag */
+		a->buff,					/* pointer to input buffer */
+		a->out,						/* pointer to output buffer */
+		a->f_low,					/* lower filter frequency */
+		a->f_high,					/* upper filter frequency */
+		a->rate,					/* sample rate */
+		a->wintype,					/* wintype */
+		a->gain,					/* gain */
+		a->autoincr,				/* auto-increase notch width if below min */
+		a->maxpb,					/* max number of passbands */
+		a->ptraddr);				/* addr of database pointer */
 }
 
 BPSNBA create_bpsnba (int run, int run_notches, int position, int size, int nc, int mp, double* in, double* out, int rate,
@@ -812,8 +813,9 @@ void xbpsnbaout (BPSNBA a, int position)
 
 void recalc_bpsnba_filter (BPSNBA a, int update)
 {
-	// Call anytime one of the parameters listed below has been changed in
-	// the BPSNBA struct.
+	/* Call anytime one of the parameters listed below has been changed in
+	 * the BPSNBA struct.
+     */
 	NBP b = a->bpsnba;
 	b->fnfrun = a->run_notches;
 	b->flow = a->f_low;
