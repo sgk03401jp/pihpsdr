@@ -315,7 +315,8 @@ DWORD wdsp_WaitForSingleObject (HANDLE h, DWORD ms)
 
 /* Wait-any, the only form WDSP uses (wait_all must be FALSE).  Returns WAIT_OBJECT_0
  * plus the index of the object taken;  if several are signaled, the lowest-numbered
- */ one, as on Windows.
+ * one, as on Windows.
+ */
 DWORD wdsp_WaitForMultipleObjects (DWORD count, HANDLE const* h, BOOL wait_all, DWORD ms)
 {
     wdsp_sync* const* s = (wdsp_sync* const*) h;
@@ -437,9 +438,9 @@ static void* thread_trampoline (void* p)
      * name to give to THIS thread
      */
     char tname[16];
-     **
-     * Guess thread name from address
-     */
+     /*
+      * Guess thread name from address
+      */
     if (ts.fn == &wdspmain) {
         snprintf(tname, sizeof(tname), "Wchan%d", (int)(uintptr_t)ts.arg);
     } else if (ts.fn == &flushChannel) {
@@ -456,7 +457,7 @@ static void* thread_trampoline (void* p)
       /*
        * Set thread name using the NON-PORTABLE pthread_setname_np. Other Unix
        * variants may be different!
-      */
+       */
 #ifdef __APPLE__
       pthread_setname_np(tname);
 #endif

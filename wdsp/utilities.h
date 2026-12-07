@@ -61,9 +61,9 @@ extern void WriteAudioWDSP(double seconds, int rate, int size, double* indata, i
 
 extern void WriteScaledAudio (
 	double seconds,			/* number of seconds of audio to record */
-	int rate,				/* sample rate */
-	int size,				/* incoming buffer size */
-	double* indata );		/* pointer to incoming data buffer
+	int rate,			/* sample rate */
+	int size,			/* incoming buffer size */
+	double* indata );		/* pointer to incoming data buffer */
 
 
 #ifndef _bfcu_h

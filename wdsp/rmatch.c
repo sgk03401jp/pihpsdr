@@ -733,6 +733,6 @@ void* create_rmatchLegacyV(int in_size, int out_size, int nom_inrate, int nom_ou
 		4096,					/* proportional feedback min moving av ringsize */
 		16384,					/* proportional feedback max moving av ringsize - POWER OF TWO! */
 		1.0e-06,				/* proportional feedback gain  ***W4WMT - reduce loop gain a bit for PowerSDR to help Primary buffers > 512 */
-		0,						/* linearly interpolate cvar by sample  ***W4WMT - set varmode = 0 for PowerSDR (doesn't work otherwise!?!)
+		0,						/* linearly interpolate cvar by sample  ***W4WMT - set varmode = 0 for PowerSDR (doesn't work otherwise!?!) */
 		0.003);					/* slew time (seconds) */
 }
