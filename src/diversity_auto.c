@@ -1666,27 +1666,27 @@ void div_mvdr2(double r00, double r11, double r01re, double r01im,
     return;
   }
 
-  //
-  // num/den, then conjugated for the g^H combining sense.
-  //
+  /*
+   * num/den, then conjugated for the g^H combining sense.
+   */
   const double qre = (numre * denre + numim * denim) / d2;
   const double qim = (numim * denre - numre * denim) / d2;
   *wr =  qre;
   *wi = -qim;
 }
 
-//
-// Partial selection (Hoare's FIND, as Wirth gives it): afterwards a[k]
-// holds the value it would hold were a[lo..hi] sorted, nothing before it
-// in that range is larger and nothing after it smaller. Linear on
-// average, against qsort's n log n with a call per comparison.
-//
+/*
+ * Partial selection (Hoare's FIND, as Wirth gives it): afterwards a[k]
+ * holds the value it would hold were a[lo..hi] sorted, nothing before it
+ * in that range is larger and nothing after it smaller. Linear on
+ * average, against qsort's n log n with a call per comparison.
+ */
 static void div_nf_select(double *a, int lo, int hi, int k) {
   while (lo < hi) {
-    //
-    // Median of three, so a block that arrives already ordered - a
-    // spectrum sloping across the span - does not go quadratic.
-    //
+    /*
+     * Median of three, so a block that arrives already ordered - a
+     * spectrum sloping across the span - does not go quadratic.
+     */
     const int mid = lo + (hi - lo) / 2;
     double x = a[lo], y = a[mid], z = a[hi], t;
 
@@ -1717,13 +1717,13 @@ static void div_nf_select(double *a, int lo, int hi, int k) {
   }
 }
 
-//
-// The mean of order statistics ilo..ihi of a[0..n-1], which is all the
-// floor needs of a sort. Two selections fence the band, which holds the
-// right values in no particular order; sorting just those (about forty)
-// and adding them smallest first gives the same sum, bit for bit, as
-// adding them from a fully sorted array.
-//
+/*
+ * The mean of order statistics ilo..ihi of a[0..n-1], which is all the
+ * floor needs of a sort. Two selections fence the band, which holds the
+ * right values in no particular order; sorting just those (about forty)
+ * and adding them smallest first gives the same sum, bit for bit, as
+ * adding them from a fully sorted array.
+ */
 static double div_nf_band_mean(double *a, int n, int ilo, int ihi) {
   div_nf_select(a, 0, n - 1, ilo);
 
@@ -1748,27 +1748,27 @@ static double div_nf_band_mean(double *a, int n, int ilo, int ihi) {
   return sum / (double)(ihi - ilo + 1);
 }
 
-//
-// The two branch noise floors, in power per bin, from this block's
-// spectrum outside the operator's filter. See DIV_NF_PCT.
-//
-// What is excluded is the *filter*, not the analysis window. The Carrier
-// reference accumulates five bins and an AM signal's sidebands fill the
-// passband either side of them; sampling those as noise would credit
-// whichever arm hears the station better with the higher noise floor,
-// which is the error this function exists to remove. Where the operator
-// has placed a window wider than the filter - parking one on a known
-// noise, which Finding 4 recommends - the union is excluded instead.
-//
-// Returns 1 once div_nf0/div_nf1 hold something.
-//
+/*
+ * The two branch noise floors, in power per bin, from this block's
+ * spectrum outside the operator's filter. See DIV_NF_PCT.
+ *
+ * What is excluded is the *filter*, not the analysis window. The Carrier
+ * reference accumulates five bins and an AM signal's sidebands fill the
+ * passband either side of them; sampling those as noise would credit
+ * whichever arm hears the station better with the higher noise floor,
+ * which is the error this function exists to remove. Where the operator
+ * has placed a window wider than the filter - parking one on a known
+ * noise, which Finding 4 recommends - the union is excluded instead.
+ *
+ * Returns 1 once div_nf0/div_nf1 hold something.
+ */
 static int div_noise_floor_update(const struct div_context *ctx, int klo, int khi) {
   if (fftout0 == NULL || nf_scratch0 == NULL || nfft <= 0 || binhz <= 0.0) { return 0; }
 
-  //
-  // The filter, through the same shift-and-invert div_bin_range() uses,
-  // widened to take in the analysis window and then by the skirt.
-  //
+  /*
+   * The filter, through the same shift-and-invert div_bin_range() uses,
+   * widened to take in the analysis window and then by the skirt.
+   */
   int elo, ehi;
   {
     const double a = div_shift_to_bin(ctx, (double)ctx->filter_low);
@@ -1793,10 +1793,10 @@ static int div_noise_floor_update(const struct div_context *ctx, int klo, int kh
 
   if (span < 1) { return 0; }
 
-  //
-  // How many bins are left to choose from, in closed form, so the stride
-  // can be set before anything is touched.
-  //
+  /*
+   * How many bins are left to choose from, in closed form, so the stride
+   * can be set before anything is touched.
+   */
   const int xlo = (elo > -span) ? elo :  -span;
   const int xhi = (ehi <  span) ? ehi :   span;
   const int excl = (xhi >= xlo) ? (xhi - xlo + 1) : 0;
@@ -1809,10 +1809,10 @@ static int div_noise_floor_update(const struct div_context *ctx, int klo, int kh
 
   for (int k = -span; k <= span && ns < DIV_NF_SAMPLES; k += stride) {
     if (k >= elo && k <= ehi) {
-      //
-      // Step over the excluded band in one go rather than striding
-      // through it, or a wide filter would eat most of the sample count.
-      //
+      /*
+       * Step over the excluded band in one go rather than striding
+       * through it, or a wide filter would eat most of the sample count.
+       */
       k = ehi;
       continue;
     }
@@ -1857,15 +1857,15 @@ static int div_noise_floor_update(const struct div_context *ctx, int klo, int kh
   return 1;
 }
 
-//
-// The floor as it stands, per arm per bin (FFT power, relative to ADC
-// full scale), for readers outside the worker: the test harness, and the
-// attenuator calibration (docs/feature-att-calibration.md). Returns 0
-// while there is none. The worker writes these without a lock, so a
-// reader on another thread may see a value a block old, and on a 32-bit
-// machine could in principle see a double half written; nothing that
-// steers the combiner reads it this way.
-//
+/*
+ * The floor as it stands, per arm per bin (FFT power, relative to ADC
+ * full scale), for readers outside the worker: the test harness, and the
+ * attenuator calibration (docs/feature-att-calibration.md). Returns 0
+ * while there is none. The worker writes these without a lock, so a
+ * reader on another thread may see a value a block old, and on a 32-bit
+ * machine could in principle see a double half written; nothing that
+ * steers the combiner reads it this way.
+ */
 int diversity_auto_noise_floor(double *n0, double *n1) {
   if (!div_nf_valid) { return 0; }
 
@@ -1874,48 +1874,48 @@ int diversity_auto_noise_floor(double *n0, double *n1) {
   return 1;
 }
 
-//
-// ------------------------------------------------------------------
-// Which antenna is better
-// ------------------------------------------------------------------
-//
-// Every reference can say something about the two arms separately, and
-// what it needs to say it is the same in each case: the signal power on
-// each arm, and the noise power on each arm. The advantage of arm 1 is
-// then (S1/N1)/(S0/N0), and where the reference measures the channel
-// ratio rather than the two signal powers - which all of them do - that
-// is |h1/h0|^2 * (N0/N1).
-//
-// The RADE V1 and FSK/Digital references already have both halves: their
-// MVDR covariance is a measurement of N0 and N1 taken off the signal. The
-// wideband Window and Carrier references have no such thing, so they take
-// one from the bins outside the operator's filter - see
-// div_noise_floor_update() - and fall back to a floor tracked over time
-// where too little lies outside it (div_arm_floor_update()).
-//
-// This is worth publishing whatever objective is running. Nothing an
-// operator can otherwise see separates an antenna that reads 12 dB down
-// because it is deaf from one that reads 12 dB down because it is quiet,
-// and the two want opposite weights - which is exactly the case the 60 m
-// captures turned up. See Finding 13 in docs/diversity-measurements.md.
-//
+/*
+ * ------------------------------------------------------------------
+ * Which antenna is better
+ * ------------------------------------------------------------------
+ *
+ * Every reference can say something about the two arms separately, and
+ * what it needs to say it is the same in each case: the signal power on
+ * each arm, and the noise power on each arm. The advantage of arm 1 is
+ * then (S1/N1)/(S0/N0), and where the reference measures the channel
+ * ratio rather than the two signal powers - which all of them do - that
+ * is |h1/h0|^2 * (N0/N1).
+ *
+ * The RADE V1 and FSK/Digital references already have both halves: their
+ * MVDR covariance is a measurement of N0 and N1 taken off the signal. The
+ * wideband Window and Carrier references have no such thing, so they take
+ * one from the bins outside the operator's filter - see
+ * div_noise_floor_update() - and fall back to a floor tracked over time
+ * where too little lies outside it (div_arm_floor_update()).
+ *
+ * This is worth publishing whatever objective is running. Nothing an
+ * operator can otherwise see separates an antenna that reads 12 dB down
+ * because it is deaf from one that reads 12 dB down because it is quiet,
+ * and the two want opposite weights - which is exactly the case the 60 m
+ * captures turned up. See Finding 13 in docs/diversity-measurements.md.
+ */
 static void div_arm_publish(int valid, double db) {
   div_auto_arm_valid = valid;
 
   if (valid) { div_auto_arm_db = db; }
 }
 
-//
-// Minimum statistics: the noise floor of a channel is the quietest it has
-// recently been. Track the smoothed in-window power down instantly and
-// let it creep back up slowly, so a gap between overs sets it and a long
-// transmission does not drag it along.
-//
-// Crude next to a covariance measured off the carriers, and the only
-// thing available to a reference whose window is the whole passband: the
-// bins outside it are the rejected sideband, and Finding 1 is the record
-// of what happens when that is used as a noise reference.
-//
+/*
+** Minimum statistics: the noise floor of a channel is the quietest it has
+** recently been. Track the smoothed in-window power down instantly and
+** let it creep back up slowly, so a gap between overs sets it and a long
+** transmission does not drag it along.
+**
+** Crude next to a covariance measured off the carriers, and the only
+** thing available to a reference whose window is the whole passband: the
+** bins outside it are the rejected sideband, and Finding 1 is the record
+** of what happens when that is used as a noise reference.
+ */
 static void div_arm_floor_update(double p0, double p1) {
   if (!(p0 > 0.0) || !(p1 > 0.0)) { return; }
 
@@ -1931,59 +1931,59 @@ static void div_arm_floor_update(double p0, double p1) {
   arm_floor1 = (p1 < arm_floor1) ? p1 : arm_floor1 * rise;
 }
 
-//
-// What the noise floor (div_noise_floor_update()) is as a fraction of the
-// mean noise power per bin. It averages order statistics 8 % to 12 %,
-// and the bin power of noise is exponentially distributed, where the
-// k-th smallest of n has mean H(n) - H(n-k) times the mean (H the
-// harmonic numbers). Over that band at n = DIV_NF_SAMPLES this is
-// 0.1055, 9.77 dB down; at the 128 to 850 samples a wide filter or a
-// narrow span leaves it is 0.106 to 0.111, within 0.2 dB of it.
-//
-// The low percentile stays the measurement: on a busy band it is the
-// statistic the stations cannot reach. Its low bins are not quieter
-// noise, though - bin power fluctuates, and on bare noise a tenth of the
-// bins read 10 dB under the noise every bin carries (122843's outside
-// bins: median 8.16 dB over the 10th percentile, theory 8.17). Dividing
-// by this fraction is a fixed multiplier, so it lets no signal in; it
-// only puts the floor on the same footing as a summed window power.
-//
-// div_nf0/div_nf1 themselves are never scaled. A ratio of the two floors
-// needs none of this - the fraction cancels - and the accessor returns
-// the raw percentile, so it matters only where the floor stands for the
-// noise in absolute terms: div_arm_from_floor(). Without it a window of pure noise read
-// 9.3 dB of SNR on each arm, passed DIV_ARM_MIN_DB, and real differences
-// came out compressed - 6 dB as 2.2 dB at an arm SNR of 0 dB. Finding 56
-// in docs/diversity-measurements.md, and its status note.
-//
+/*
+** What the noise floor (div_noise_floor_update()) is as a fraction of the
+** mean noise power per bin. It averages order statistics 8 % to 12 %,
+** and the bin power of noise is exponentially distributed, where the
+** k-th smallest of n has mean H(n) - H(n-k) times the mean (H the
+** harmonic numbers). Over that band at n = DIV_NF_SAMPLES this is
+** 0.1055, 9.77 dB down; at the 128 to 850 samples a wide filter or a
+** narrow span leaves it is 0.106 to 0.111, within 0.2 dB of it.
+**
+** The low percentile stays the measurement: on a busy band it is the
+** statistic the stations cannot reach. Its low bins are not quieter
+** noise, though - bin power fluctuates, and on bare noise a tenth of the
+** bins read 10 dB under the noise every bin carries (122843's outside
+** bins: median 8.16 dB over the 10th percentile, theory 8.17). Dividing
+** by this fraction is a fixed multiplier, so it lets no signal in; it
+** only puts the floor on the same footing as a summed window power.
+**
+** div_nf0/div_nf1 themselves are never scaled. A ratio of the two floors
+** needs none of this - the fraction cancels - and the accessor returns
+** the raw percentile, so it matters only where the floor stands for the
+** noise in absolute terms: div_arm_from_floor(). Without it a window of pure noise read
+** 9.3 dB of SNR on each arm, passed DIV_ARM_MIN_DB, and real differences
+** came out compressed - 6 dB as 2.2 dB at an arm SNR of 0 dB. Finding 56
+** in docs/diversity-measurements.md, and its status note.
+**/
 #define DIV_NF_MEAN_FRAC    0.1055
 
-//
-// The SNR an arm buried in its own noise is credited with, so that the
-// other arm's lead stays finite. Scored with DIV_NF_MEAN_FRAC on the 45
-// Window/Carrier captures: requiring both arms to clear DIV_ARM_MIN_DB
-// silenced Best on the lopsided captures it exists for and lost 0.02 dB
-// of guard on average; requiring one, with this floor under the other,
-// gained 0.09 and 6.0 dB in-band on 122843, where ADC2 is 15 dB noisier.
-//
+/*
+** The SNR an arm buried in its own noise is credited with, so that the
+** other arm's lead stays finite. Scored with DIV_NF_MEAN_FRAC on the 45
+** Window/Carrier captures: requiring both arms to clear DIV_ARM_MIN_DB
+** silenced Best on the lopsided captures it exists for and lost 0.02 dB
+** of guard on average; requiring one, with this floor under the other,
+** gained 0.09 and 6.0 dB in-band on 122843, where ADC2 is 15 dB noisier.
+**/
 #define DIV_ARM_BURIED_DB   (-10.0)
 
-//
-// The advantage of arm 1, in dB. Fails while there is no noise reference,
-// and while either arm is sitting on its own floor - there is no signal
-// to compare then, and the ratio of two noises is not an answer to the
-// question.
-//
-// nbins is how many bins p0 and p1 were summed over, because the spectral
-// floor is per bin and the window powers are not. The temporal floor is
-// the fallback and is already in window units, so it needs no scaling -
-// which is also why it cannot be mixed with the other: the two are the
-// same quantity in different units and only nbins relates them.
-//
-// The spectral floor is a low percentile, and the noise in p0 and p1 is
-// there at its mean, so the floor is converted to the mean noise per bin
-// at this one point of use - see DIV_NF_MEAN_FRAC.
-//
+/*
+** The advantage of arm 1, in dB. Fails while there is no noise reference,
+** and while either arm is sitting on its own floor - there is no signal
+** to compare then, and the ratio of two noises is not an answer to the
+** question.
+**
+** nbins is how many bins p0 and p1 were summed over, because the spectral
+** floor is per bin and the window powers are not. The temporal floor is
+** the fallback and is already in window units, so it needs no scaling -
+** which is also why it cannot be mixed with the other: the two are the
+** same quantity in different units and only nbins relates them.
+**
+** The spectral floor is a low percentile, and the noise in p0 and p1 is
+** there at its mean, so the floor is converted to the mean noise per bin
+** at this one point of use - see DIV_NF_MEAN_FRAC.
+**/
 static int div_arm_from_floor(double p0, double p1, int nbins, double *db) {
   double n0, n1;
 
@@ -2002,13 +2002,13 @@ static int div_arm_from_floor(double p0, double p1, int nbins, double *db) {
   double s0 = p0 - n0;
   double s1 = p1 - n1;
 
-  //
-  // One arm has to stand clear of its own floor, or there is no signal
-  // to compare. See DIV_ARM_MIN_DB. Only one: an arm buried in its noise
-  // - a weak antenna, or a dead port - is precisely the case where the
-  // other one is the answer, so it is credited with DIV_ARM_BURIED_DB
-  // and the readout becomes a lower bound on the other's lead.
-  //
+  /*
+  ** One arm has to stand clear of its own floor, or there is no signal
+  ** to compare. See DIV_ARM_MIN_DB. Only one: an arm buried in its noise
+  ** - a weak antenna, or a dead port - is precisely the case where the
+  ** other one is the answer, so it is credited with DIV_ARM_BURIED_DB
+  ** and the readout becomes a lower bound on the other's lead.
+  **/
   const double need = pow(10.0, 0.1 * DIV_ARM_MIN_DB) - 1.0;
 
   if (!(s0 >= need * n0) && !(s1 >= need * n1)) { return 0; }
@@ -2023,49 +2023,49 @@ static int div_arm_from_floor(double p0, double p1, int nbins, double *db) {
   return 1;
 }
 
-//
-// The branch noise ratio, by minimum statistics over a bounded window.
-//
-// Deliberately not arm_floor0/arm_floor1, though those are minima too and
-// were tried first. That pair is an all-time minimum with a slow
-// exponential rise, and what it holds depends on how the run started: the
-// fast smoother it watches begins at zero, so the first blocks after a
-// reset are quieter than the band will ever be again, and the rise -
-// DIV_FLOOR_RISE_DB, a fifth of a decibel a second - takes a minute to
-// climb out of that. On a signal with gaps the gaps pull it back to the
-// truth and nobody notices. On a signal with none it simply sits far
-// below, the clearance test passes anyway, and the ratio of two signals
-// gets used as a ratio of two noises - which on the synthetic continuous
-// carrier in test_window inverts the Sum weight outright, +2.09 dB where
-// -2.11 dB is right.
-//
-// A minimum over a bounded window has no such memory. Two slots are kept,
-// the one in progress and the one before it, and the estimate is the
-// lesser: an effective window of between DIV_NRATIO_WIN and twice it,
-// with no ring buffer. A gap anywhere in it sets the pair; a signal that
-// never stops leaves the minimum sitting on the signal, the
-// DIV_ARM_MIN_DB clearance below then fails, and no ratio is published -
-// which is the right answer, because a carrier that never stops carries
-// no evidence about the noise underneath it. The weight is then exactly
-// what it was before any of this existed.
-//
-// Both arms are taken from the same slot, so the pair is contemporaneous:
-// two independent minima drifting apart on a fading path would give a
-// ratio of two different instants rather than of two front ends.
-//
+/*
+** The branch noise ratio, by minimum statistics over a bounded window.
+**
+** Deliberately not arm_floor0/arm_floor1, though those are minima too and
+** were tried first. That pair is an all-time minimum with a slow
+** exponential rise, and what it holds depends on how the run started: the
+** fast smoother it watches begins at zero, so the first blocks after a
+** reset are quieter than the band will ever be again, and the rise -
+** DIV_FLOOR_RISE_DB, a fifth of a decibel a second - takes a minute to
+** climb out of that. On a signal with gaps the gaps pull it back to the
+** truth and nobody notices. On a signal with none it simply sits far
+** below, the clearance test passes anyway, and the ratio of two signals
+** gets used as a ratio of two noises - which on the synthetic continuous
+** carrier in test_window inverts the Sum weight outright, +2.09 dB where
+** -2.11 dB is right.
+**
+** A minimum over a bounded window has no such memory. Two slots are kept,
+** the one in progress and the one before it, and the estimate is the
+** lesser: an effective window of between DIV_NRATIO_WIN and twice it,
+** with no ring buffer. A gap anywhere in it sets the pair; a signal that
+** never stops leaves the minimum sitting on the signal, the
+** DIV_ARM_MIN_DB clearance below then fails, and no ratio is published -
+** which is the right answer, because a carrier that never stops carries
+** no evidence about the noise underneath it. The weight is then exactly
+** what it was before any of this existed.
+**
+** Both arms are taken from the same slot, so the pair is contemporaneous:
+** two independent minima drifting apart on a fading path would give a
+** ratio of two different instants rather than of two front ends.
+**/
 static void div_arm_nratio_update(double x0, double x1, double p0, double p1) {
   if (!(x0 > 0.0) || !(x1 > 0.0)) { return; }
 
-  //
-  // Its own smoother, seeded from the first block rather than started at
-  // zero. arm_fast0/arm_fast1 cannot be used here: they start at zero, so
-  // their first blocks are lower than anything that follows and a minimum
-  // taken over them is the startup transient rather than the band. The
-  // floor tracker downstream of them survives that because a gap pulls it
-  // back; a bounded minimum does not, because the transient sits inside
-  // its window. Seeding costs one branch and removes the whole class of
-  // fault - which cost three wrong answers before it was found.
-  //
+  /*
+  ** Its own smoother, seeded from the first block rather than started at
+  ** zero. arm_fast0/arm_fast1 cannot be used here: they start at zero, so
+  ** their first blocks are lower than anything that follows and a minimum
+  ** taken over them is the startup transient rather than the band. The
+  ** floor tracker downstream of them survives that because a gap pulls it
+  ** back; a bounded minimum does not, because the transient sits inside
+  ** its window. Seeding costs one branch and removes the whole class of
+  ** fault - which cost three wrong answers before it was found.
+  **/
   if (!nr_f_valid) {
     nr_f0 = x0;
     nr_f1 = x1;
@@ -2101,10 +2101,10 @@ static void div_arm_nratio_update(double x0, double x1, double p0, double p1) {
   if (!(nr_cur0 > 0.0) || !(nr_cur1 > 0.0)
       || !(nr_prev0 > 0.0) || !(nr_prev1 > 0.0)) { return; }
 
-  //
-  // The quieter of the two, taken as a pair so that both arms come from
-  // the same moment.
-  //
+  /*
+  ** The quieter of the two, taken as a pair so that both arms come from
+  ** the same moment.
+  **/
   const double m0 = (nr_cur0 + nr_cur1 < nr_prev0 + nr_prev1) ? nr_cur0 : nr_prev0;
   const double m1 = (nr_cur0 + nr_cur1 < nr_prev0 + nr_prev1) ? nr_cur1 : nr_prev1;
   const double need = pow(10.0, 0.1 * DIV_ARM_MIN_DB);
@@ -2115,54 +2115,54 @@ static void div_arm_nratio_update(double x0, double x1, double p0, double p1) {
   }
 }
 
-//
-// The factor the wideband Sum weight is missing.
-//
-// The Window and Carrier references form Sum as acc_xy/acc_xx, which is
-// conj(h1/h0) and nothing else: maximum ratio combining under the
-// assumption that the two branches carry equal noise. Maximum ratio
-// combining actually wants conj(h1/h0) * (N0/N1), and on a pair of
-// antennas whose front ends are far apart that missing factor is the
-// whole answer. Measured on `002534` - ADC2 12.3 dB hotter and 5.1 dB
-// worse - the loop applied |w| = 1.17 where 0.072 was right, made the
-// audio 14.8 dB louder with a noise floor 18.3 dB higher, and landed
-// 3.6 dB *below* simply listening to ADC1 where +1.4 dB was available.
-// The two forms differ by exactly the noise ratio and the measurement
-// says so: 16.2 against a measured 16.8. See Findings 20 and 22 in
-// docs/diversity-measurements.md.
-//
-// Null is deliberately not scaled. Its weight minimises output power,
-// which is the right answer whatever the branch noises are; only the
-// SNR-maximising objective needs to know them. Best is not scaled either
-// because it uses the co-phasing direction and throws the magnitude away,
-// and a positive real factor does not move a direction.
-//
-// It comes from div_noise_floor_update() - this block's own spectrum,
-// outside the filter - which is available on essentially every block and
-// cannot be fooled by a fading carrier. See DIV_NF_PCT for what that
-// replaced and what it cost.
-//
-// The temporal minimum is the fallback, for the one case the spectral
-// floor cannot serve - a hand-placed window so wide that fewer than
-// DIV_NF_MIN_BINS are left outside it. It is latched, because it is a
-// property of the two receive chains rather than of the path and because
-// switching formula every time its clearance test toggled - which on a
-// continuous carrier is constantly, 4 to 32 % of blocks by Finding 16 -
-// moved the weight for no reason. The spectral floor needs no latch: it
-// is smoothed at DIV_NF_TAU and does not toggle.
-//
-// Until either has been measured once the behaviour is exactly what it
-// was before this term existed.
-//
-// Measured over 39 Window/Carrier captures (docs/test-noisefloor.md):
-// the outside-filter ratio scores +0.50 dB against the better antenna,
-// the temporal minimum +0.27. It loses where both antennas hear one noise
-// source - 154822, 0.99 coherent in the passband - because
-// N0/N1 * Sxy/Sxx is the maximum-ratio answer only for uncorrelated noise,
-// and the temporal minimum's misestimate happened to give a weight nearer
-// one that cancels some of the common noise. Two covariance solves meant
-// to cancel such noise were tried and dropped.
-//
+/*
+** The factor the wideband Sum weight is missing.
+**
+** The Window and Carrier references form Sum as acc_xy/acc_xx, which is
+** conj(h1/h0) and nothing else: maximum ratio combining under the
+** assumption that the two branches carry equal noise. Maximum ratio
+** combining actually wants conj(h1/h0) * (N0/N1), and on a pair of
+** antennas whose front ends are far apart that missing factor is the
+** whole answer. Measured on `002534` - ADC2 12.3 dB hotter and 5.1 dB
+** worse - the loop applied |w| = 1.17 where 0.072 was right, made the
+** audio 14.8 dB louder with a noise floor 18.3 dB higher, and landed
+** 3.6 dB *below* simply listening to ADC1 where +1.4 dB was available.
+** The two forms differ by exactly the noise ratio and the measurement
+** says so: 16.2 against a measured 16.8. See Findings 20 and 22 in
+** docs/diversity-measurements.md.
+**
+** Null is deliberately not scaled. Its weight minimises output power,
+** which is the right answer whatever the branch noises are; only the
+** SNR-maximising objective needs to know them. Best is not scaled either
+** because it uses the co-phasing direction and throws the magnitude away,
+** and a positive real factor does not move a direction.
+**
+** It comes from div_noise_floor_update() - this block's own spectrum,
+** outside the filter - which is available on essentially every block and
+** cannot be fooled by a fading carrier. See DIV_NF_PCT for what that
+** replaced and what it cost.
+**
+** The temporal minimum is the fallback, for the one case the spectral
+** floor cannot serve - a hand-placed window so wide that fewer than
+** DIV_NF_MIN_BINS are left outside it. It is latched, because it is a
+** property of the two receive chains rather than of the path and because
+** switching formula every time its clearance test toggled - which on a
+** continuous carrier is constantly, 4 to 32 % of blocks by Finding 16 -
+** moved the weight for no reason. The spectral floor needs no latch: it
+** is smoothed at DIV_NF_TAU and does not toggle.
+**
+** Until either has been measured once the behaviour is exactly what it
+** was before this term existed.
+**
+** Measured over 39 Window/Carrier captures (docs/test-noisefloor.md):
+** the outside-filter ratio scores +0.50 dB against the better antenna,
+** the temporal minimum +0.27. It loses where both antennas hear one noise
+** source - 154822, 0.99 coherent in the passband - because
+** N0/N1 * Sxy/Sxx is the maximum-ratio answer only for uncorrelated noise,
+** and the temporal minimum's misestimate happened to give a weight nearer
+** one that cancels some of the common noise. Two covariance solves meant
+** to cancel such noise were tried and dropped.
+**/
 static double div_wideband_sum_scale(void) {
   if (div_nf_valid && div_nf0 > 0.0 && div_nf1 > 0.0) {
     return div_nf0 / div_nf1;
@@ -2171,43 +2171,43 @@ static double div_wideband_sum_scale(void) {
   return arm_nratio_valid ? arm_nratio : 1.0;
 }
 
-//
-// How fast the passband powers behind the normaliser are smoothed, in
-// seconds, and how far it may scale the output - down 40 dB, which covers
-// Best's +20 dB with room, and up 6 dB, so nothing downstream ever sees a
-// large gain from here.
-//
+/*
+** How fast the passband powers behind the normaliser are smoothed, in
+** seconds, and how far it may scale the output - down 40 dB, which covers
+** Best's +20 dB with room, and up 6 dB, so nothing downstream ever sees a
+** large gain from here.
+**/
 #define DIV_NORM_TAU        1.0
 #define DIV_NORM_MIN        0.01
 #define DIV_NORM_MAX        2.0
 
-//
-// The output-level normaliser.
-//
-// receiver.c forms z0 + w*z1 with arm 0 at unit gain, so the combined
-// output is louder than one antenna by whatever the weight does - over 39
-// captures a median +2.1 dB in Sum, +7.4 at the ninetieth percentile -
-// and +20 dB the moment Best hands the output to arm 1, because the
-// combiner can only say "arm 1" as w at the clamp. That rise is not
-// signal. div_norm scales the output back to the level arm 0 alone would
-// have, over the operator's passband:
-//
-//     |z0 + w z1|^2 = P0 + |w|^2 P1 + 2 Re(conj(w) P01)
-//
-// with P0, P1, P01 = <X0 conj(X1)> smoothed at DIV_NORM_TAU, and w the
-// weight actually in force. The powers are what is smoothed, not the
-// correction: recomputed every time the weight is written, a Best switch
-// or a slew step is levelled in the same block rather than a second later.
-//
-// There is no switch for it. It acts in Sum and Best, on Window, Carrier,
-// FSK/Digital and CW, while the engine runs on the radio. It does not act
-// (div_norm is 1.0) in Manual, where receiver.c never applies it; in Null,
-// where making the output quieter is the purpose; on RADE V1, which never
-// runs the transform the powers come from; with diversity off; on a
-// remote client, which runs no engine; and until the first block has been
-// transformed since a start or a reset. Full list: LC-055 in
-// docs/changes/lc-engine.md.
-//
+/*
+** The output-level normaliser.
+**
+** receiver.c forms z0 + w*z1 with arm 0 at unit gain, so the combined
+** output is louder than one antenna by whatever the weight does - over 39
+** captures a median +2.1 dB in Sum, +7.4 at the ninetieth percentile -
+** and +20 dB the moment Best hands the output to arm 1, because the
+** combiner can only say "arm 1" as w at the clamp. That rise is not
+** signal. div_norm scales the output back to the level arm 0 alone would
+** have, over the operator's passband:
+**
+**     |z0 + w z1|^2 = P0 + |w|^2 P1 + 2 Re(conj(w) P01)
+**
+** with P0, P1, P01 = <X0 conj(X1)> smoothed at DIV_NORM_TAU, and w the
+** weight actually in force. The powers are what is smoothed, not the
+** correction: recomputed every time the weight is written, a Best switch
+** or a slew step is levelled in the same block rather than a second later.
+**
+** There is no switch for it. It acts in Sum and Best, on Window, Carrier,
+** FSK/Digital and CW, while the engine runs on the radio. It does not act
+** (div_norm is 1.0) in Manual, where receiver.c never applies it; in Null,
+** where making the output quieter is the purpose; on RADE V1, which never
+** runs the transform the powers come from; with diversity off; on a
+** remote client, which runs no engine; and until the first block has been
+** transformed since a start or a reset. Full list: LC-055 in
+** docs/changes/lc-engine.md.
+**/
 static void div_norm_refresh(void) {
 #ifdef DIVERSITY_CAPTURE
   if (!div_auto_normalise) {
@@ -2237,9 +2237,9 @@ static void div_norm_refresh(void) {
   div_norm = g;
 }
 
-//
-// The passband powers behind it, from this block's transform.
-//
+/*
+** The passband powers behind it, from this block's transform.
+**/
 static void div_norm_update(const struct div_context *ctx) {
   const double a = div_shift_to_bin(ctx, (double)ctx->filter_low);
   const double b = div_shift_to_bin(ctx, (double)ctx->filter_high);
@@ -2281,44 +2281,44 @@ static void div_norm_update(const struct div_context *ctx) {
   div_norm_refresh();
 }
 
-//
-// Write a new weight, rate limited. Called from the analysis thread.
-//
+/*
+** Write a new weight, rate limited. Called from the analysis thread.
+**/
 static void div_apply_weight(double wr, double wi);
 
-//
-// DIV_AUTO_BEST: give the output to whichever antenna is measuring
-// better.
-//
-// Not a switch, because the combiner cannot express one. It forms
-// z0 + w*z1 with arm 0 pinned at unity gain (see receiver.c), so "use
-// arm 1 only" exists only as the limit w -> infinity, and the nearest
-// reachable point is w at the clamp with the co-phasing angle - arm 1
-// dominant with arm 0 co-phased in underneath it, 20 dB down. That is not
-// a compromise forced on us: measured against a decoder it beat the full
-// MVDR solve by 0.6 dB on the one capture where the two antennas
-// disagreed about which was better, because the residue of arm 0 is still
-// doing useful combining. Selecting arm 0 needs no such trick - w = 0 is
-// exact.
-//
-// cophase_re/im only has to point the right way; its magnitude is thrown
-// away. Every reference already computes it, as the Sum weight.
-//
+/*
+** DIV_AUTO_BEST: give the output to whichever antenna is measuring
+** better.
+**
+** Not a switch, because the combiner cannot express one. It forms
+** z0 + w*z1 with arm 0 pinned at unity gain (see receiver.c), so "use
+** arm 1 only" exists only as the limit w -> infinity, and the nearest
+** reachable point is w at the clamp with the co-phasing angle - arm 1
+** dominant with arm 0 co-phased in underneath it, 20 dB down. That is not
+** a compromise forced on us: measured against a decoder it beat the full
+** MVDR solve by 0.6 dB on the one capture where the two antennas
+** disagreed about which was better, because the residue of arm 0 is still
+** doing useful combining. Selecting arm 0 needs no such trick - w = 0 is
+** exact.
+**
+** cophase_re/im only has to point the right way; its magnitude is thrown
+** away. Every reference already computes it, as the Sum weight.
+**/
 static void div_apply_best(double cophase_re, double cophase_im) {
   if (!div_auto_arm_valid) {
-    //
-    // Nothing to choose on. Hold rather than guess - and in particular do
-    // not fall back to arm 0, which would silently turn the mode into
-    // "diversity off" whenever the estimate was unavailable.
-    //
+    /*
+    ** Nothing to choose on. Hold rather than guess - and in particular do
+    ** not fall back to arm 0, which would silently turn the mode into
+    ** "diversity off" whenever the estimate was unavailable.
+    **/
     div_auto_holding = 1;
     return;
   }
 
-  //
-  // Change only when the other antenna has led by more than the
-  // hysteresis for DIV_BEST_DWELL, continuously.
-  //
+  /*
+  ** Change only when the other antenna has led by more than the
+  ** hysteresis for DIV_BEST_DWELL, continuously.
+  **/
   const int other_leads = (div_auto_arm_pick == 0) ? (div_auto_arm_db >  DIV_BEST_HYST_DB)
                           : (div_auto_arm_db < -DIV_BEST_HYST_DB);
 
@@ -2351,9 +2351,9 @@ static void div_apply_best(double cophase_re, double cophase_im) {
   div_apply_weight(cophase_re * k, cophase_im * k);
 }
 
-//
-// Write a new weight, rate limited. Called from the analysis thread.
-//
+/*
+** Write a new weight, rate limited. Called from the analysis thread.
+**/
 static void div_apply_weight(double wr, double wi) {
   double mag = sqrt(wr * wr + wi * wi);
 
@@ -2364,13 +2364,13 @@ static void div_apply_weight(double wr, double wi) {
     wi *= DIV_MAX_WEIGHT / mag;
   }
 
-  //
-  // Where the loop has got to, in the units the operator reads. Kept
-  // separately from auto_div_gain/auto_div_phase, which describe what is actually
-  // being applied to the samples: under Hold the two diverge, and being
-  // able to see the tracked answer while the manual controls hold a
-  // different one is the whole point of the control.
-  //
+  /*
+  ** Where the loop has got to, in the units the operator reads. Kept
+  ** separately from auto_div_gain/auto_div_phase, which describe what is actually
+  ** being applied to the samples: under Hold the two diverge, and being
+  ** able to see the tracked answer while the manual controls hold a
+  ** different one is the whole point of the control.
+  **/
   div_track_gain = (mag > 1.0e-9) ? 20.0 * log10(mag) : -27.0;
 
   if (div_track_gain >  27.0) { div_track_gain =  27.0; }
@@ -2380,27 +2380,27 @@ static void div_apply_weight(double wr, double wi) {
   div_track_phase = atan2(wi, wr) * (180.0 / M_PI);
 
   if (div_auto_hold) {
-    //
-    // Hold: keep measuring, stop applying. The operator has the gain and
-    // phase controls meanwhile, and releasing sets div_jump so the next
-    // block puts the tracked answer in place in one step rather than
-    // slewing to it from wherever they left it.
-    //
+    /*
+    ** Hold: keep measuring, stop applying. The operator has the gain and
+    ** phase controls meanwhile, and releasing sets div_jump so the next
+    ** block puts the tracked answer in place in one step rather than
+    ** slewing to it from wherever they left it.
+    **/
     return;
   }
 
-  //
-  // The sample path reads auto_div_cos and auto_div_sin one after the other without
-  // a lock, so a read can catch the old value of one and the new value of
-  // the other. That costs a single sample computed with a mismatched pair
-  // - inaudible - and the alternative, locking per sample at up to 384 kHz,
-  // is not worth it.
-  //
+  /*
+  ** The sample path reads auto_div_cos and auto_div_sin one after the other without
+  ** a lock, so a read can catch the old value of one and the new value of
+  ** the other. That costs a single sample computed with a mismatched pair
+  ** - inaudible - and the alternative, locking per sample at up to 384 kHz,
+  ** is not worth it.
+  **/
   if (div_jump) {
-    //
-    // The operator asked for a different objective; go straight there so
-    // the two can be compared without waiting out the slew.
-    //
+    /*
+    ** The operator asked for a different objective; go straight there so
+    ** the two can be compared without waiting out the slew.
+    **/
     div_jump = 0;
     auto_div_cos = wr;
     auto_div_sin = wi;
@@ -2408,11 +2408,11 @@ static void div_apply_weight(double wr, double wi) {
     auto_div_cos += DIV_SLEW_FRAC * (wr - auto_div_cos);
     auto_div_sin += DIV_SLEW_FRAC * (wi - auto_div_sin);
   }
-  //
-  // Back-compute the values the menu, the props file and remote clients
-  // work in, so everything stays consistent with what is actually being
-  // applied to the samples.
-  //
+  /*
+  ** Back-compute the values the menu, the props file and remote clients
+  ** work in, so everything stays consistent with what is actually being
+  ** applied to the samples.
+  **/
   mag = sqrt(auto_div_cos * auto_div_cos + auto_div_sin * auto_div_sin);
 
   if (mag > 1.0e-9) {
@@ -2435,60 +2435,60 @@ static int div_occ_cmp(const void *a, const void *b) {
   return (x > y) - (x < y);
 }
 
-//
-// The noise floor of the coherence gate.
-//
-// The gate compares a magnitude-squared coherence against the operator's
-// Min coherence, and that estimate has a floor of its own: over N
-// independent samples the coherence of two *uncorrelated* noises is not
-// zero but distributed as Beta(1, N-1), averaging 1/N. Set the gate below
-// that and it stops being a gate - noise-only blocks pass, and the loop
-// fits a weight to whatever the two antennas happen to agree on by
-// accident: random tracking, worth about 3 dB of added noise on a matched
-// pair. Holding where we were is always the better answer, because it is
-// the best chance of being right when the signal returns.
-//
-// So the gate never compares against less than the coherence that pure
-// noise reaches DIV_COH_FLOOR_PFA of the time,
-//
-//     floor = 1 - PFA^(1/(N-1))  ~  -ln(PFA)/N for large N,
-//
-// whatever the slider says. N depends on everything the operator can set:
-//
-// - bins: the window width (or the carrier tracker's five bins, or the
-//   occupied span on FSK/Digital) divided by the bin width. (The menu's
-//   slider bottom uses the whole search region on FSK/Digital instead;
-//   see diversity_auto_coh_floor().) Neighbouring
-//   bins of the 4-term Blackman-Harris window are not independent - 82 %
-//   correlated one bin apart, 44 % two apart, 15 % three apart - so they
-//   are counted as n^2 / sum_jk |rho(j-k)|^2, which is about n/2.76 on a
-//   wide window;
-// - blocks: the exponential average holds (sum w)^2 / sum w^2 independent
-//   blocks, which is (2-alpha)/alpha in steady state and only one on the
-//   block after a reset or a retune - which is when a single-block
-//   estimate is most easily fooled. An averaging change does not reset;
-//   the count follows the new alpha over the next few blocks.
-//
-// A wide window at a long average has a floor of a fraction of a percent,
-// so the setting is what gates there; the five-bin Carrier reference at a
-// short average has a floor of tens of percent, and the floor is what
-// gates. One fixed number could never have served both.
-//
-// 0.1 %: at twelve blocks a second, pure noise passes a gate at the floor
-// about once a minute, and never many times running.
-//
-// On FSK/Digital a region with no noise bins is accumulated with each bin
-// weighted by its own coherence, which biases the estimate upward; the
-// floor is then a lower bound, which is the safe direction.
-//
+/*
+** The noise floor of the coherence gate.
+**
+** The gate compares a magnitude-squared coherence against the operator's
+** Min coherence, and that estimate has a floor of its own: over N
+** independent samples the coherence of two *uncorrelated* noises is not
+** zero but distributed as Beta(1, N-1), averaging 1/N. Set the gate below
+** that and it stops being a gate - noise-only blocks pass, and the loop
+** fits a weight to whatever the two antennas happen to agree on by
+** accident: random tracking, worth about 3 dB of added noise on a matched
+** pair. Holding where we were is always the better answer, because it is
+** the best chance of being right when the signal returns.
+**
+** So the gate never compares against less than the coherence that pure
+** noise reaches DIV_COH_FLOOR_PFA of the time,
+**
+**     floor = 1 - PFA^(1/(N-1))  ~  -ln(PFA)/N for large N,
+**
+** whatever the slider says. N depends on everything the operator can set:
+**
+** - bins: the window width (or the carrier tracker's five bins, or the
+**   occupied span on FSK/Digital) divided by the bin width. (The menu's
+**   slider bottom uses the whole search region on FSK/Digital instead;
+**   see diversity_auto_coh_floor().) Neighbouring
+**   bins of the 4-term Blackman-Harris window are not independent - 82 %
+**   correlated one bin apart, 44 % two apart, 15 % three apart - so they
+**   are counted as n^2 / sum_jk |rho(j-k)|^2, which is about n/2.76 on a
+**   wide window;
+** - blocks: the exponential average holds (sum w)^2 / sum w^2 independent
+**   blocks, which is (2-alpha)/alpha in steady state and only one on the
+**   block after a reset or a retune - which is when a single-block
+**   estimate is most easily fooled. An averaging change does not reset;
+**   the count follows the new alpha over the next few blocks.
+**
+** A wide window at a long average has a floor of a fraction of a percent,
+** so the setting is what gates there; the five-bin Carrier reference at a
+** short average has a floor of tens of percent, and the floor is what
+** gates. One fixed number could never have served both.
+**
+** 0.1 %: at twelve blocks a second, pure noise passes a gate at the floor
+** about once a minute, and never many times running.
+**
+** On FSK/Digital a region with no noise bins is accumulated with each bin
+** weighted by its own coherence, which biases the estimate upward; the
+** floor is then a lower bound, which is the safe direction.
+**/
 #define DIV_COH_FLOOR_PFA 0.001
 #define DIV_COH_FLOOR_MAX 0.5
 
 static double div_coh_floor_n(double nbins, double nblocks) {
-  //
-  // Correlation of a white-noise spectrum between bins k apart under the
-  // window div_make_window() builds; zero beyond four.
-  //
+  /*
+  ** Correlation of a white-noise spectrum between bins k apart under the
+  ** window div_make_window() builds; zero beyond four.
+  **/
   static const double rho[] = { 1.0, 0.8160, 0.4386, 0.1500, 0.0304 };
   const int nr = (int)(sizeof(rho) / sizeof(rho[0]));
 
@@ -2515,43 +2515,43 @@ static double div_coh_floor_n(double nbins, double nblocks) {
   return f;
 }
 
-//
-// The effective number of blocks in the running average, kept alongside
-// it: sum w and sum w^2 over the weights the exponential average has
-// given the blocks it holds. See div_coh_floor_n().
-//
+/*
+** The effective number of blocks in the running average, kept alongside
+** it: sum w and sum w^2 over the weights the exponential average has
+** given the blocks it holds. See div_coh_floor_n().
+**/
 static double acc_w1 = 0.0, acc_w2 = 0.0;
 
 static double div_acc_blocks(void) {
   return (acc_w2 > 0.0) ? acc_w1 * acc_w1 / acc_w2 : 1.0;
 }
 
-//
-// What the gate actually compares against, given how many bins went into
-// this block's estimate.
-//
+/*
+** What the gate actually compares against, given how many bins went into
+** this block's estimate.
+**/
 static double div_gate_threshold(int nbins) {
   const double f = div_coh_floor_n((double)nbins, div_acc_blocks());
   return (div_auto_coherence_min > f) ? div_auto_coherence_min : f;
 }
 
-//
-// The same floor from the settings alone, in steady state, for the menu:
-// the bottom of the Min coherence slider. Computed from the settings
-// rather than from the engine's own state so that a remote client, where
-// no engine runs, reaches the same answer from the same numbers.
-//
-// Returns 0 for RADE V1, which gates on the pilot, not on a coherence.
-//
-// On FSK/Digital this is the floor for the whole search region, not for
-// the occupied span the gate uses block by block. The span is
-// re-estimated every block and comes and goes with the signal, and the
-// floor is steep in it, so a slider bottom that followed it jumped about
-// under the operator's hand. The region's floor is the lower one, so the
-// slider never claims more than the gate holds to; where the occupied span
-// is narrower the gate is stricter than the slider shows. See
-// div_gate_threshold().
-//
+/*
+** The same floor from the settings alone, in steady state, for the menu:
+** the bottom of the Min coherence slider. Computed from the settings
+** rather than from the engine's own state so that a remote client, where
+** no engine runs, reaches the same answer from the same numbers.
+**
+** Returns 0 for RADE V1, which gates on the pilot, not on a coherence.
+**
+** On FSK/Digital this is the floor for the whole search region, not for
+** the occupied span the gate uses block by block. The span is
+** re-estimated every block and comes and goes with the signal, and the
+** floor is steep in it, so a slider bottom that followed it jumped about
+** under the operator's hand. The region's floor is the lower one, so the
+** slider never claims more than the gate holds to; where the occupied span
+** is narrower the gate is stricter than the slider shows. See
+** div_gate_threshold().
+**/
 double diversity_auto_coh_floor(int ref) {
   if (ref == DIV_REF_RADE_V1) { return 0.0; }
 
@@ -2565,9 +2565,9 @@ double diversity_auto_coh_floor(int ref) {
   const double nblk = (alpha > 0.0 && alpha < 1.0) ? (2.0 - alpha) / alpha : 1.0;
   double width;
 
-  //
-  // CW accumulates exactly the tone bins, wherever the tone is.
-  //
+  /*
+  ** CW accumulates exactly the tone bins, wherever the tone is.
+  **/
   if (ref == DIV_REF_CW) { return div_coh_floor_n(2.0 * DIV_CW_BINS + 1.0, nblk); }
 
   if (ref == DIV_REF_CARRIER) {
@@ -2583,44 +2583,44 @@ double diversity_auto_coh_floor(int ref) {
   return div_coh_floor_n(floor(width / bhz) + 1.0, nblk);
 }
 
-//
-// FSK/Digital: split the search region into signal and noise by spectral
-// occupancy, then solve.
-//
-// The wideband references treat every bin in the window the same way, or
-// weight it by its own coherence. Neither of them ever forms a picture of
-// the *noise* on its own, so "Sum" has to assume the two branches carry
-// equal, uncorrelated noise - which is what makes w = +Sxy/Sxx maximum
-// ratio combining. On a real station that assumption is usually false:
-// ADC2 is often a small loop or an active whip on a bare rear-panel
-// input, and much of what both antennas hear is common-mode noise picked
-// up on the feedlines, which is correlated between them.
-//
-// A digital signal is narrow and sits in a passband that is mostly empty,
-// so here the noise can simply be looked at directly: the bins that carry
-// no signal are the noise, and the covariance measured over them is what
-// MVDR needs. w = R^-1 h then whitens against both an unequal branch
-// noise level and a correlated one, and degenerates exactly to +Sxy/Sxx
-// when the noise really is equal and uncorrelated.
-//
-// What this does *not* do is separate a wanted signal from co-channel QRM
-// inside the same region: both are occupied and both are correlated
-// between the arms, so occupancy cannot tell them apart. That is what the
-// RADE V1 pilot is for. Here the operator separates them by placing the
-// region, and nulls with the Null objective, exactly as in Window mode.
-//
+/*
+** FSK/Digital: split the search region into signal and noise by spectral
+** occupancy, then solve.
+**
+** The wideband references treat every bin in the window the same way, or
+** weight it by its own coherence. Neither of them ever forms a picture of
+** the *noise* on its own, so "Sum" has to assume the two branches carry
+** equal, uncorrelated noise - which is what makes w = +Sxy/Sxx maximum
+** ratio combining. On a real station that assumption is usually false:
+** ADC2 is often a small loop or an active whip on a bare rear-panel
+** input, and much of what both antennas hear is common-mode noise picked
+** up on the feedlines, which is correlated between them.
+**
+** A digital signal is narrow and sits in a passband that is mostly empty,
+** so here the noise can simply be looked at directly: the bins that carry
+** no signal are the noise, and the covariance measured over them is what
+** MVDR needs. w = R^-1 h then whitens against both an unequal branch
+** noise level and a correlated one, and degenerates exactly to +Sxy/Sxx
+** when the noise really is equal and uncorrelated.
+**
+** What this does *not* do is separate a wanted signal from co-channel QRM
+** inside the same region: both are occupied and both are correlated
+** between the arms, so occupancy cannot tell them apart. That is what the
+** RADE V1 pilot is for. Here the operator separates them by placing the
+** region, and nulls with the Null objective, exactly as in Window mode.
+**/
 static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   const int n = khi - klo + 1;
 
-  //
-  // The noise floor, as the median of the bin powers over the region.
-  //
-  // A median rather than a mean because a signal filling a good part of
-  // the region would drag a mean up with it and hide itself. Sorting is
-  // the only per-block cost this mode adds over the wideband ones, so the
-  // sample count is capped and a wider region is strided down to it
-  // rather than sorted in full.
-  //
+  /*
+  ** The noise floor, as the median of the bin powers over the region.
+  **
+  ** A median rather than a mean because a signal filling a good part of
+  ** the region would drag a mean up with it and hide itself. Sorting is
+  ** the only per-block cost this mode adds over the wideband ones, so the
+  ** sample count is capped and a wider region is strided down to it
+  ** rather than sorted in full.
+  **/
   const int stride = (n > DIV_OCC_MAX_SAMPLES) ? (n / DIV_OCC_MAX_SAMPLES + 1) : 1;
   int ns = 0;
 
@@ -2644,30 +2644,30 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   qsort(occ_scratch, ns, sizeof(double), div_occ_cmp);
   const double floorp = occ_scratch[ns / 2];
   const double thresh = floorp * pow(10.0, DIV_OCC_DB / 10.0);
-  //
-  // Signal: above the floor *and* coherent between the arms.
-  // Noise:  below the floor, whether or not it is coherent - correlated
-  //         noise is precisely what R exists to describe, so it must not
-  //         be excluded for being correlated.
-  //
-  // A bin that is loud but incoherent - a burst on one antenna only -
-  // belongs to neither. Putting it in R would describe noise the arms do
-  // not actually share; calling it signal would aim the array at it.
-  //
+  /*
+  ** Signal: above the floor *and* coherent between the arms.
+  ** Noise:  below the floor, whether or not it is coherent - correlated
+  **         noise is precisely what R exists to describe, so it must not
+  **         be excluded for being correlated.
+  **
+  ** A bin that is loud but incoherent - a burst on one antenna only -
+  ** belongs to neither. Putting it in R would describe noise the arms do
+  ** not actually share; calling it signal would aim the array at it.
+  **/
   double sig_xy_re = 0.0, sig_xy_im = 0.0, sig_xx = 0.0, sig_yy = 0.0;
   double r01re = 0.0, r01im = 0.0, r00 = 0.0, r11 = 0.0;
   int nsig = 0, nnoise = 0;
   int kmin = 0, kmax = 0;
-  //
-  // This block's power in the signal bins against the smoothed power
-  // that selected them. See DIV_STALE_DB.
-  //
+  /*
+  ** This block's power in the signal bins against the smoothed power
+  ** that selected them. See DIV_STALE_DB.
+  **/
   double cur_sig = 0.0, acc_sig = 0.0;
   memset(occ_mask, 0, (size_t)nfft);
 
-  //
-  // First pass: which bins carry signal, and the channel over them.
-  //
+  /*
+  ** First pass: which bins carry signal, and the channel over them.
+  **/
   for (int k = klo; k <= khi; k++) {
     if (div_bin_notched(ctx, k)) { continue; }
 
@@ -2697,24 +2697,24 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
 
       occ_mask[idx] = 1;
 
-      //
-      // Weighted by the bin's own coherence, for the reason the wideband
-      // window offers the same choice: summing flat makes h a
-      // power-weighted average of h(f), and the marginal bins that only
-      // just cleared the occupancy threshold then add their noise to the
-      // denominator while adding little signal to the numerator.
-      //
-      // Occupancy has already thrown out the bins that are pure noise,
-      // so this is a smaller correction here than it is over a whole
-      // passband - on a strong signal every occupied bin has g2 near 1
-      // and it does nothing at all. It earns its place on a weak one,
-      // where the threshold sits just above the floor and most of the
-      // occupied bins are marginal.
-      //
-      // Not an operator control: the threshold has already decided which
-      // bins count as signal, and this only stops the weakest of those
-      // dominating by weight of numbers.
-      //
+      /*
+      ** Weighted by the bin's own coherence, for the reason the wideband
+      ** window offers the same choice: summing flat makes h a
+      ** power-weighted average of h(f), and the marginal bins that only
+      ** just cleared the occupancy threshold then add their noise to the
+      ** denominator while adding little signal to the numerator.
+      **
+      ** Occupancy has already thrown out the bins that are pure noise,
+      ** so this is a smaller correction here than it is over a whole
+      ** passband - on a strong signal every occupied bin has g2 near 1
+      ** and it does nothing at all. It earns its place on a weak one,
+      ** where the threshold sits just above the floor and most of the
+      ** occupied bins are marginal.
+      **
+      ** Not an operator control: the threshold has already decided which
+      ** bins count as signal, and this only stops the weakest of those
+      ** dominating by weight of numbers.
+      **/
       sig_xy_re += g2 * xyre;
       sig_xy_im += g2 * xyim;
       sig_xx    += g2 * xx;
@@ -2728,16 +2728,16 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
     }
   }
 
-  //
-  // Second pass: the noise covariance, from the bins that are neither
-  // occupied nor next to an occupied one.
-  //
-  // Correlation is deliberately not a disqualification here. Common-mode
-  // noise picked up on both feedlines is correlated, and describing it is
-  // the whole reason R is measured separately - excluding coherent bins
-  // would throw away the one thing this mode can do that Sum cannot.
-  // Distance from the signal is what keeps the signal out of R instead.
-  //
+  /*
+  ** Second pass: the noise covariance, from the bins that are neither
+  ** occupied nor next to an occupied one.
+  **
+  ** Correlation is deliberately not a disqualification here. Common-mode
+  ** noise picked up on both feedlines is correlated, and describing it is
+  ** the whole reason R is measured separately - excluding coherent bins
+  ** would throw away the one thing this mode can do that Sum cannot.
+  ** Distance from the signal is what keeps the signal out of R instead.
+  **/
   for (int k = klo; k <= khi; k++) {
     if (div_bin_notched(ctx, k)) { continue; }
 
@@ -2765,30 +2765,30 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   }
 
   if (nsig < DIV_OCC_MIN_BINS) {
-    //
-    // Nothing stands out. Two very different situations look like this
-    // and the difference matters, because one of them wants a weight and
-    // the other must not get one.
-    //
-    // The region is *empty*: it is all noise, the median is the noise and
-    // nothing clears it. Hold. A weight invented from noise would be
-    // applied across the whole passband.
-    //
-    // The region is *full*: the signal covers all of it, so the median is
-    // the signal and nothing clears that either. This is not a corner
-    // case - it is what a filter set snugly around the signal looks like,
-    // with the follow tick on, which is what a careful operator does.
-    // Holding there would be a trap: the better the filter, the more
-    // certainly the mode would do nothing.
-    //
-    // Coherence tells them apart. Accumulate the region as a whole and
-    // let the ordinary gate below decide: a full region is coherent and
-    // gets a weight, an empty one is not and holds. With every bin called
-    // signal there are no noise bins left, so the solve falls through to
-    // plain maximum ratio combining further down - which is the right
-    // answer when nothing is known about the noise, and is exactly what
-    // the wideband Window reference would have produced.
-    //
+    /*
+    ** Nothing stands out. Two very different situations look like this
+    ** and the difference matters, because one of them wants a weight and
+    ** the other must not get one.
+    **
+    ** The region is *empty*: it is all noise, the median is the noise and
+    ** nothing clears it. Hold. A weight invented from noise would be
+    ** applied across the whole passband.
+    **
+    ** The region is *full*: the signal covers all of it, so the median is
+    ** the signal and nothing clears that either. This is not a corner
+    ** case - it is what a filter set snugly around the signal looks like,
+    ** with the follow tick on, which is what a careful operator does.
+    ** Holding there would be a trap: the better the filter, the more
+    ** certainly the mode would do nothing.
+    **
+    ** Coherence tells them apart. Accumulate the region as a whole and
+    ** let the ordinary gate below decide: a full region is coherent and
+    ** gets a weight, an empty one is not and holds. With every bin called
+    ** signal there are no noise bins left, so the solve falls through to
+    ** plain maximum ratio combining further down - which is the right
+    ** answer when nothing is known about the noise, and is exactly what
+    ** the wideband Window reference would have produced.
+    **/
     sig_xy_re = sig_xy_im = sig_xx = sig_yy = 0.0;
     r01re = r01im = r00 = r11 = 0.0;
     cur_sig = acc_sig = 0.0;
@@ -2834,32 +2834,32 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
     return;
   }
 
-  //
-  // Have the bins we chose actually still got a signal in them?
-  //
-  // Deliberately before the span is published and before any solve, so
-  // that a transmission ending clears the overlay and the status line
-  // rather than leaving both asserting a signal that has gone.
-  //
-  // Holding rather than flushing. The accumulators keep decaying at the
-  // operator's averaging time either way, but the weight in force is the
-  // last one measured on a real signal, which is what is wanted across a
-  // gap. Flushing would put the loop one block from the start, where the
-  // single-block cross spectrum is perfectly coherent by construction and
-  // any bin at all looks like a signal.
-  //
+  /*
+  ** Have the bins we chose actually still got a signal in them?
+  **
+  ** Deliberately before the span is published and before any solve, so
+  ** that a transmission ending clears the overlay and the status line
+  ** rather than leaving both asserting a signal that has gone.
+  **
+  ** Holding rather than flushing. The accumulators keep decaying at the
+  ** operator's averaging time either way, but the weight in force is the
+  ** last one measured on a real signal, which is what is wanted across a
+  ** gap. Flushing would put the loop one block from the start, where the
+  ** single-block cross spectrum is perfectly coherent by construction and
+  ** any bin at all looks like a signal.
+  **/
   if (acc_sig > 0.0 && cur_sig * pow(10.0, DIV_STALE_DB / 10.0) < acc_sig) {
     div_auto_occ_valid = 0;
     div_auto_holding = 1;
     return;
   }
 
-  //
-  // Publish the occupied span for the overlay and the status line, back
-  // in the shifted frame the operator's controls use. Half a bin either
-  // side so a single occupied bin still has a width to draw. The mapping
-  // inverts, so the edges swap - see div_shift_to_bin().
-  //
+  /*
+  ** Publish the occupied span for the overlay and the status line, back
+  ** in the shifted frame the operator's controls use. Half a bin either
+  ** side so a single occupied bin still has a width to draw. The mapping
+  ** inverts, so the edges swap - see div_shift_to_bin().
+  **/
   {
     const double fo = div_frame_off(ctx);
     const double sa = -((double)kmin - 0.5) * binhz - fo;
@@ -2879,12 +2879,12 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   }
 
   div_auto_holding = 0;
-  //
-  // Per-arm SNR, from the same two sets of bins the solve uses: the
-  // channel ratio over the occupied ones, the two noise powers over the
-  // rest. Where occupancy found no noise bins there is nothing to divide
-  // by and the estimate is simply unavailable.
-  //
+  /*
+  ** Per-arm SNR, from the same two sets of bins the solve uses: the
+  ** channel ratio over the occupied ones, the two noise powers over the
+  ** rest. Where occupancy found no noise bins there is nothing to divide
+  ** by and the estimate is simply unavailable.
+  **/
   {
     double db = 0.0;
     int ok = 0;
@@ -2908,39 +2908,39 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   }
 
   if (div_auto_mode == DIV_AUTO_NULL) {
-    //
-    // Null cancels what the region is sitting on, which is the occupied
-    // part of it - the same objective as everywhere else, restricted to
-    // the bins that carry something. MVDR has no part in it: it maximises
-    // the signal-to-interference ratio of the thing it is pointed at, and
-    // Null exists to do the opposite.
-    //
+    /*
+    ** Null cancels what the region is sitting on, which is the occupied
+    ** part of it - the same objective as everywhere else, restricted to
+    ** the bins that carry something. MVDR has no part in it: it maximises
+    ** the signal-to-interference ratio of the thing it is pointed at, and
+    ** Null exists to do the opposite.
+    **/
     div_apply_weight(-sig_xy_re / sig_yy, -sig_xy_im / sig_yy);
     return;
   }
 
   if (nnoise < DIV_OCC_MIN_BINS || r00 <= 0.0 || r11 <= 0.0) {
-    //
-    // The signal fills the region, so there are no noise bins to build R
-    // from. Diagonal loading would not rescue an empty covariance - it
-    // would just return the unweighted answer through a longer route - so
-    // take the maximum ratio combining weight directly and say nothing:
-    // it is the correct answer when nothing is known about the noise.
-    //
+    /*
+    ** The signal fills the region, so there are no noise bins to build R
+    ** from. Diagonal loading would not rescue an empty covariance - it
+    ** would just return the unweighted answer through a longer route - so
+    ** take the maximum ratio combining weight directly and say nothing:
+    ** it is the correct answer when nothing is known about the noise.
+    **/
     div_apply_weight(sig_xy_re / sig_xx, sig_xy_im / sig_xx);
     return;
   }
 
-  //
-  // h with arm 0 as the reference. Writing z_m = a_m s + n_m and
-  // accumulating over the signal bins,
-  //
-  //   Sxx = |a0|^2 S,   Sxy = a0 conj(a1) S
-  //
-  // so h0 = Sxx = a0 * (conj(a0) S) and h1 = conj(Sxy) = a1 * (conj(a0) S)
-  // are the two channels scaled by one common complex factor, which is
-  // all MVDR needs since the solve normalises arm 0 to unity.
-  //
+  /*
+  ** h with arm 0 as the reference. Writing z_m = a_m s + n_m and
+  ** accumulating over the signal bins,
+  **
+  **   Sxx = |a0|^2 S,   Sxy = a0 conj(a1) S
+  **
+  ** so h0 = Sxx = a0 * (conj(a0) S) and h1 = conj(Sxy) = a1 * (conj(a0) S)
+  ** are the two channels scaled by one common complex factor, which is
+  ** all MVDR needs since the solve normalises arm 0 to unity.
+  **/
   {
     double wr, wi;
     div_mvdr2(r00, r11, r01re, r01im,
@@ -2950,40 +2950,40 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   }
 }
 
-//
-// CW / Morse: the keyed tone in the passband.
-//
-// The search region is the RX filter (or a hand-placed window), as for
-// FSK/Digital. Each block the strongest tone in it is found, and the
-// cross spectrum is accumulated over that tone and DIV_CW_BINS bins
-// either side - nothing else in the region, so the rest of a filter wide
-// enough to hold other stations does not dilute the estimate.
-//
-// The peak search is weighted by a Gaussian centred on the region. In CW
-// that is not an arbitrary prior: rx_set_filter() folds the sidetone into
-// the filter edges, so the centre of the passband is the note the operator
-// zero-beat, and a signal near the edge is by construction not the one
-// being tuned. Over eleven CW captures it put the tracker on the wanted
-// tone on 82.6 % of key-down blocks against 80.5 % for a plain argmax
-// (Finding AD-50).
-//
-// The averages age every block, whether or not the block is accepted.
-// Every bin in the region is scaled by (1 - alpha) each block, and only
-// an accepted block adds alpha of its own tone bins back. So the average
-// forgets at the operator's Averaging time however seldom a block is
-// accepted - between letters, between overs, through keyclicks - and
-// the first accepted block after a long gap dominates, rather than being
-// averaged into data from a transmission that ended seconds ago. This is
-// also why CW runs before the window accumulation in
-// div_process_block() rather than after it: after it, every key-up block
-// was averaged into the tone bins as noise, and every accepted block was
-// counted twice.
-//
-// The Sum weight carries the branch noise ratio, from the off-tone bins
-// smoothed at the Averaging time. The antenna pairs in the capture set run 8 to 12 dB
-// apart in noise and leaving the term out costs about 1 dB. Null is not
-// scaled: minimum output power is what Null means.
-//
+/*
+** CW / Morse: the keyed tone in the passband.
+**
+** The search region is the RX filter (or a hand-placed window), as for
+** FSK/Digital. Each block the strongest tone in it is found, and the
+** cross spectrum is accumulated over that tone and DIV_CW_BINS bins
+** either side - nothing else in the region, so the rest of a filter wide
+** enough to hold other stations does not dilute the estimate.
+**
+** The peak search is weighted by a Gaussian centred on the region. In CW
+** that is not an arbitrary prior: rx_set_filter() folds the sidetone into
+** the filter edges, so the centre of the passband is the note the operator
+** zero-beat, and a signal near the edge is by construction not the one
+** being tuned. Over eleven CW captures it put the tracker on the wanted
+** tone on 82.6 % of key-down blocks against 80.5 % for a plain argmax
+** (Finding AD-50).
+**
+** The averages age every block, whether or not the block is accepted.
+** Every bin in the region is scaled by (1 - alpha) each block, and only
+** an accepted block adds alpha of its own tone bins back. So the average
+** forgets at the operator's Averaging time however seldom a block is
+** accepted - between letters, between overs, through keyclicks - and
+** the first accepted block after a long gap dominates, rather than being
+** averaged into data from a transmission that ended seconds ago. This is
+** also why CW runs before the window accumulation in
+** div_process_block() rather than after it: after it, every key-up block
+** was averaged into the tone bins as noise, and every accepted block was
+** counted twice.
+**
+** The Sum weight carries the branch noise ratio, from the off-tone bins
+** smoothed at the Averaging time. The antenna pairs in the capture set run 8 to 12 dB
+** apart in noise and leaving the term out costs about 1 dB. Null is not
+** scaled: minimum output power is what Null means.
+**/
 static void div_cw_age(int klo, int khi, double d) {
   for (int k = klo; k <= khi; k++) {
     int idx = k % nfft;
@@ -2995,10 +2995,10 @@ static void div_cw_age(int klo, int khi, double d) {
     bin_xx[idx]    *= d;
     bin_yy[idx]    *= d;
 
-    //
-    // A bin the tone has not visited for minutes would otherwise decay
-    // into denormals, which are slow; by then it holds nothing.
-    //
+    /*
+    ** A bin the tone has not visited for minutes would otherwise decay
+    ** into denormals, which are slow; by then it holds nothing.
+    **/
     if (bin_xx[idx] < DIV_CW_FLUSH && bin_yy[idx] < DIV_CW_FLUSH) {
       bin_xy_re[idx] = bin_xy_im[idx] = bin_xx[idx] = bin_yy[idx] = 0.0;
     }
@@ -3008,18 +3008,18 @@ static void div_cw_age(int klo, int khi, double d) {
   acc_w2 *= d * d;
 }
 
-//
-// One arm's noise floor over the off-tone bins of the region, per bin:
-// the mean of the quieter half. Other stations in a wide filter sit in the
-// upper half, so it is not raised by them, and averaging a couple of dozen
-// bins is far steadier than a low percentile - the 10th percentile of the
-// forty-odd bins a CW filter leaves is the fourth smallest, which moved by
-// 10 dB from block to block and put that into the noise ratio. The scale
-// is not the noise power's, and needs not be: only ratios of these are
-// used. Strided into occ_scratch as the occupancy split is, so the sort
-// stays bounded however wide the region. Returns 0 when there are too few
-// bins to say.
-//
+/*
+** One arm's noise floor over the off-tone bins of the region, per bin:
+** the mean of the quieter half. Other stations in a wide filter sit in the
+** upper half, so it is not raised by them, and averaging a couple of dozen
+** bins is far steadier than a low percentile - the 10th percentile of the
+** forty-odd bins a CW filter leaves is the fourth smallest, which moved by
+** 10 dB from block to block and put that into the noise ratio. The scale
+** is not the noise power's, and needs not be: only ratios of these are
+** used. Strided into occ_scratch as the occupancy split is, so the sort
+** stays bounded however wide the region. Returns 0 when there are too few
+** bins to say.
+**/
 static double div_cw_floor(const struct div_context *ctx, int klo, int khi,
                            int peak, const fftwf_complex *fft) {
   const int n = khi - klo + 1;
@@ -3052,9 +3052,9 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
 
   if (acc_valid) { div_cw_age(klo, khi, 1.0 - alpha); }
 
-  //
-  // The peak, weighted towards the centre of the region.
-  //
+  /*
+   * The peak, weighted towards the centre of the region.
+   */
   const double k_centre = 0.5 * (double)(klo + khi);
   const double sigma = 0.25 * (double)(khi - klo + 1);
   int peak = klo;
@@ -3090,13 +3090,13 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     return;
   }
 
-  //
-  // This block's noise floor per arm and per bin, off the tone, and the
-  // same smoothed at the Averaging time for the noise ratio and the per-arm
-  // SNR: one block's floor still moves by a dB or so, and used raw it went
-  // straight into the Sum weight's gain. Every block updates it, keyed or
-  // not - the noise is there either way.
-  //
+  /*
+  ** This block's noise floor per arm and per bin, off the tone, and the
+  ** same smoothed at the Averaging time for the noise ratio and the per-arm
+  ** SNR: one block's floor still moves by a dB or so, and used raw it went
+  ** straight into the Sum weight's gain. Every block updates it, keyed or
+  ** not - the noise is there either way.
+  **/
   const double n0 = div_cw_floor(ctx, klo, khi, peak, fftout0);
   const double n1 = div_cw_floor(ctx, klo, khi, peak, fftout1);
   const int floors = (n0 > 0.0 && n1 > 0.0);
@@ -3112,26 +3112,26 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     }
   }
 
-  //
-  // Is anything being keyed?
-  //
-  // Not the keying rate: at 10 to 35 WPM the envelope moves at 4 to 15 Hz,
-  // and one block per 43 to 171 ms samples that below Nyquist at every
-  // bin width. What survives the block rate is that Morse stops - between
-  // letters, words and overs - and a carrier does not. So the peak's power
-  // against the quietest the peak has recently been: a minimum that falls
-  // at once and climbs back at DIV_CW_ACT_RISE_DB. The peak over bins, not
-  // a per-bin contrast - one noise bin swings 15 dB on its own, and the
-  // maximum over bins is far steadier. On the capture with a carrier two
-  // bins from the zero beat it reads 0.0 dB through the gap between overs,
-  // 31.1 dB while stations work and 42.2 dB on key-down (AD-50).
-  //
-  // Seeded from this block's own noise (both arms, as peak_raw is), not
-  // from the first peak: seeded from the peak it would read 0 dB until the
-  // other station first paused, after every reset. From the noise the first
-  // block reads the tone's own SNR, and a steady carrier still closes the
-  // gate as the floor climbs into it.
-  //
+  /*
+  ** Is anything being keyed?
+  **
+  ** Not the keying rate: at 10 to 35 WPM the envelope moves at 4 to 15 Hz,
+  ** and one block per 43 to 171 ms samples that below Nyquist at every
+  ** bin width. What survives the block rate is that Morse stops - between
+  ** letters, words and overs - and a carrier does not. So the peak's power
+  ** against the quietest the peak has recently been: a minimum that falls
+  ** at once and climbs back at DIV_CW_ACT_RISE_DB. The peak over bins, not
+  ** a per-bin contrast - one noise bin swings 15 dB on its own, and the
+  ** maximum over bins is far steadier. On the capture with a carrier two
+  ** bins from the zero beat it reads 0.0 dB through the gap between overs,
+  ** 31.1 dB while stations work and 42.2 dB on key-down (AD-50).
+  **
+  ** Seeded from this block's own noise (both arms, as peak_raw is), not
+  ** from the first peak: seeded from the peak it would read 0 dB until the
+  ** other station first paused, after every reset. From the noise the first
+  ** block reads the tone's own SNR, and a steady carrier still closes the
+  ** gate as the floor climbs into it.
+  **/
   {
     const double rise = pow(10.0, 0.1 * DIV_CW_ACT_RISE_DB * blocktime);
 
@@ -3154,10 +3154,10 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     return;
   }
 
-  //
-  // The tone: the peak and DIV_CW_BINS either side, inside the region and
-  // clear of the operator's notches.
-  //
+  /*
+  ** The tone: the peak and DIV_CW_BINS either side, inside the region and
+  ** clear of the operator's notches.
+  **/
   double p_tone = 0.0;
   int ntone = 0;
 
@@ -3175,10 +3175,10 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     ntone++;
   }
 
-  //
-  // Keyclicks and impulses raise the whole region at once, so the tone
-  // stops standing out of it. See DIV_CW_CREST_THRESH.
-  //
+  /*
+  ** Keyclicks and impulses raise the whole region at once, so the tone
+  ** stops standing out of it. See DIV_CW_CREST_THRESH.
+  **/
   const double crest = p_tone * (double)nregion / ((double)ntone * p_region);
 
   if (!(crest >= DIV_CW_CREST_THRESH)) {
@@ -3186,10 +3186,10 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     return;
   }
 
-  //
-  // The readout, and the span the panadapter shades: the tone's frequency
-  // smoothed at the Averaging time, as the carrier tracker does.
-  //
+  /*
+  ** The readout, and the span the panadapter shades: the tone's frequency
+  ** smoothed at the Averaging time, as the carrier tracker does.
+  **/
   const double hz = -(double)peak * binhz - div_frame_off(ctx);
 
   if (!div_auto_carrier_valid) {
@@ -3208,10 +3208,10 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     div_auto_occ_valid = 1;
   }
 
-  //
-  // Accept the block: alpha of its tone bins goes into averages that have
-  // already been aged above. The first block after a reset is taken whole.
-  //
+  /*
+  ** Accept the block: alpha of its tone bins goes into averages that have
+  ** already been aged above. The first block after a reset is taken whole.
+  **/
   if (!acc_valid) {
     alpha = 1.0;
     acc_valid = 1;
@@ -3256,10 +3256,10 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
   }
 
   div_auto_holding = 0;
-  //
-  // Per-arm SNR, as the advantage of arm 1 - div_apply_best() reads a
-  // positive value as "switch to arm 1".
-  //
+  /*
+  ** Per-arm SNR, as the advantage of arm 1 - div_apply_best() reads a
+  ** positive value as "switch to arm 1".
+  **/
   div_arm_publish(cw_nf_valid,
                   cw_nf_valid ? 10.0 * log10((sig_yy / cw_nf1) / (sig_xx / cw_nf0)) : 0.0);
 
@@ -3273,20 +3273,20 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
     return;
   }
 
-  //
-  // The noise ratio for Sum: from the bins outside the filter when that
-  // floor is valid, else from the off-tone bins of the region
-  // (cw_nf0/cw_nf1, as before LC-029).
-  //
-  // The off-tone floor fails twice on T-017/T-018 (docs/test-findings.md).
-  // At a 50 Hz filter the region is 6 bins, and the bins 4 or more from
-  // the tone are one or two at its edge, full of keyclick sideband: it
-  // read one arm 10-15 dB better with the arms level and drove the weight
-  // to +20 dB. And in a 15 dB fade on one arm it was 2.4 dB worse than
-  // Window. The outside-filter floor is clear of both: +1.23 -> +2.08 dB
-  // on the filter sweep, +1.39 -> +1.99 on the pileup, against the better
-  // antenna. Best still reads the per-arm SNR from the off-tone floor.
-  //
+  /*
+  ** The noise ratio for Sum: from the bins outside the filter when that
+  ** floor is valid, else from the off-tone bins of the region
+  ** (cw_nf0/cw_nf1, as before LC-029).
+  **
+  ** The off-tone floor fails twice on T-017/T-018 (docs/test-findings.md).
+  ** At a 50 Hz filter the region is 6 bins, and the bins 4 or more from
+  ** the tone are one or two at its edge, full of keyclick sideband: it
+  ** read one arm 10-15 dB better with the arms level and drove the weight
+  ** to +20 dB. And in a 15 dB fade on one arm it was 2.4 dB worse than
+  ** Window. The outside-filter floor is clear of both: +1.23 -> +2.08 dB
+  ** on the filter sweep, +1.39 -> +1.99 on the pileup, against the better
+  ** antenna. Best still reads the per-arm SNR from the off-tone floor.
+  **/
   double nratio = cw_nf_valid ? cw_nf0 / cw_nf1 : 1.0;
 
   if (div_nf_valid && div_nf0 > 0.0 && div_nf1 > 0.0) {
@@ -3296,25 +3296,25 @@ static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
   div_apply_weight(nratio * sig_xy_re / sig_xx, nratio * sig_xy_im / sig_xx);
 }
 
-//
-// Process one block. Runs on the analysis thread.
-//
+/*
+** Process one block. Runs on the analysis thread.
+**/
 #ifdef DIVERSITY_CAPTURE
-//
-// DEVELOPMENT TOOL - remove with the rest of the capture instrument.
-//
-// The context the previous captured block was taken with, so that the
-// record can say whether this one differs. lastctx is no use for that:
-// div_process_block() only writes it when it resets, so a change inside
-// DIV_RETUNE_HZ - or an attenuator step on a block that also reset for
-// another reason - would never show.
-//
-// The comparison is exact, deliberately. div_context_changed() is the
-// engine's question ("is the estimate still valid?") and it tolerates a
-// 20 Hz dial move; this is the reader's question ("did anything move in
-// this file?"), and an analyst looking for the block where an attenuator
-// or a filter changed wants every one of them.
-//
+/*
+** DEVELOPMENT TOOL - remove with the rest of the capture instrument.
+**
+** The context the previous captured block was taken with, so that the
+** record can say whether this one differs. lastctx is no use for that:
+** div_process_block() only writes it when it resets, so a change inside
+** DIV_RETUNE_HZ - or an attenuator step on a block that also reset for
+** another reason - would never show.
+**
+** The comparison is exact, deliberately. div_context_changed() is the
+** engine's question ("is the estimate still valid?") and it tolerates a
+** 20 Hz dial move; this is the reader's question ("did anything move in
+** this file?"), and an analyst looking for the block where an attenuator
+** or a filter changed wants every one of them.
+**/
 static struct div_context divcap_prevctx;
 static int divcap_haveprev = 0;
 
@@ -3353,10 +3353,10 @@ static void div_process_block(void) {
 #endif
 
   if (div_context_changed(&ctx, &lastctx)) {
-    //
-    // The radio moved under us: anything we accumulated describes a
-    // different measurement.
-    //
+    /*
+    ** The radio moved under us: anything we accumulated describes a
+    ** different measurement.
+    **/
     div_reset_stats();
     rade_corr_reset();
     lastctx = ctx;
@@ -3367,23 +3367,23 @@ static void div_process_block(void) {
 
 #ifdef DIVERSITY_CAPTURE
 
-  //
-  // DEVELOPMENT TOOL - remove with the rest of the capture instrument.
-  //
-  // The tap. This block is what the correlator is about to be given, and
-  // the correlator globals still hold what the previous block left, so a
-  // record written here is an (input, state) pair the replay can be
-  // checked against. See src/diversity_capture.h.
-  //
+  /*
+  ** DEVELOPMENT TOOL - remove with the rest of the capture instrument.
+  **
+  ** The tap. This block is what the correlator is about to be given, and
+  ** the correlator globals still hold what the previous block left, so a
+  ** record written here is an (input, state) pair the replay can be
+  ** checked against. See src/diversity_capture.h.
+  **/
   if (div_capture_active) {
     struct divcap_block m;
     memset(&m, 0, sizeof(m));
     m.dropped         = (guint32)divcap_dropped;
-    //
-    // Bit 0: this block's context differs from the previous captured
-    // block's. The first block of a file never sets it - there is nothing
-    // before it to differ from.
-    //
+    /*
+    ** Bit 0: this block's context differs from the previous captured
+    ** block's. The first block of a file never sets it - there is nothing
+    ** before it to differ from.
+    **/
     m.rec_flags       = 0u;
 
     if (divcap_haveprev && divcap_ctx_differs(&ctx, &divcap_prevctx)) {
@@ -3392,12 +3392,12 @@ static void div_process_block(void) {
 
     if (divcap_reset) { m.rec_flags |= DIVCAP_FLAG_ENGINE_RESET; }
 
-    //
-    // Which converter arm 0 came from: RX1's ADC, so ADC2 sets the bit. It
-    // only describes the recording (the engine does not act on it), and
-    // lives in the flags word because the block record is full: see
-    // DIVCAP_FLAG_ARM_SWAP.
-    //
+    /*
+    ** Which converter arm 0 came from: RX1's ADC, so ADC2 sets the bit. It
+    ** only describes the recording (the engine does not act on it), and
+    ** lives in the flags word because the block record is full: see
+    ** DIVCAP_FLAG_ARM_SWAP.
+    **/
     if (receiver[0] != NULL && receiver[0]->adc == 1) { m.rec_flags |= DIVCAP_FLAG_ARM_SWAP; }
 
     divcap_prevctx    = ctx;
@@ -3417,11 +3417,11 @@ static void div_process_block(void) {
     m.att1            = ctx.att1;
     m.centre          = ctx.centre;
     m.width           = ctx.width;
-    //
-    // Recorded whatever the reference is, so a capture taken while
-    // watching one mode can still be replayed into another. The RADE
-    // branch below derives these two the same way.
-    //
+    /*
+    ** Recorded whatever the reference is, so a capture taken while
+    ** watching one mode can still be replayed into another. The RADE
+    ** branch below derives these two the same way.
+    **/
     {
       const int expect = div_rade_side_expected(&ctx);
       m.expect_bank = (expect == 0) ? -1 : (expect < 0 ? 0 : 1);
@@ -3449,92 +3449,92 @@ static void div_process_block(void) {
 #endif
 
   if (ctx.ref == DIV_REF_RADE_V1) {
-    //
-    // Pilot-correlating path. This one does not use the FFT at all: it
-    // downconverts to the 8 kHz modem rate and correlates against the
-    // known RADE V1 pilot, which separates the wanted signal from noise
-    // and QRM well enough to estimate the two separately.
-    //
+    /*
+    ** Pilot-correlating path. This one does not use the FFT at all: it
+    ** downconverts to the 8 kHz modem rate and correlates against the
+    ** known RADE V1 pilot, which separates the wanted signal from noise
+    ** and QRM well enough to estimate the two separately.
+    **/
     double wr, wi;
-    //
-    // The operator's sideband, as the pilot bank to search.
-    //
-    // Bank 0 is the pilot as transmitted, carriers at +750..+2200 Hz in
-    // the tapped buffer. The buffer is inverted with respect to RF, so
-    // those positive bin frequencies are *below* the dial: bank 0 is the
-    // LSB bank and bank 1 the USB one. See the frequency bookkeeping note
-    // at the top - this is the mapping the on-air logs give, and it is
-    // the opposite of the one reading the code suggests.
-    //
-    // -1 means the passband straddles the carrier and does not say.
-    //
+    /*
+    ** The operator's sideband, as the pilot bank to search.
+    **
+    ** Bank 0 is the pilot as transmitted, carriers at +750..+2200 Hz in
+    ** the tapped buffer. The buffer is inverted with respect to RF, so
+    ** those positive bin frequencies are *below* the dial: bank 0 is the
+    ** LSB bank and bank 1 the USB one. See the frequency bookkeeping note
+    ** at the top - this is the mapping the on-air logs give, and it is
+    ** the opposite of the one reading the code suggests.
+    **
+    ** -1 means the passband straddles the carrier and does not say.
+    **/
     const int expect = div_rade_side_expected(&ctx);
     const int bank = (expect == 0) ? -1 : (expect < 0 ? 0 : 1);
-    //
-    // The one reference a manual notch does not reach: the correlator is
-    // given the block in the time domain, so div_bin_notched() has nothing
-    // to act on here. See the note there.
-    //
+    /*
+    ** The one reference a manual notch does not reach: the correlator is
+    ** given the block in the time domain, so div_bin_notched() has nothing
+    ** to act on here. See the note there.
+    **/
     int ok = rade_corr_process(work0, work1, nfft, bank,
                                div_frame_off(&ctx), div_auto_tau, &wr, &wi);
-    //
-    // The overlay follows the passband, locked or not. It used to switch
-    // to the bank the correlator reported once it locked, which is how a
-    // lock on the wrong side of an LSB passband announced itself: the
-    // green box jumped across the carrier at the moment of locking. There
-    // is nothing to report any more - the correlator only searches the
-    // bank the passband names - and the only case where it still chooses
-    // is AM/SAM/FM, where the passband says nothing and the correlator's
-    // answer is the only one there is.
-    //
+    /*
+    ** The overlay follows the passband, locked or not. It used to switch
+    ** to the bank the correlator reported once it locked, which is how a
+    ** lock on the wrong side of an LSB passband announced itself: the
+    ** green box jumped across the carrier at the moment of locking. There
+    ** is nothing to report any more - the correlator only searches the
+    ** bank the passband names - and the only case where it still chooses
+    ** is AM/SAM/FM, where the passband says nothing and the correlator's
+    ** answer is the only one there is.
+    **/
     div_rade_side = (expect != 0) ? expect
                     : (rade_corr_locked ? (rade_corr_mirrored ? 1 : -1) : div_rade_side);
 
-    //
-    // The correlator measures both arms whenever it is locked, whether or
-    // not it produced a weight this block.
-    //
+    /*
+    ** The correlator measures both arms whenever it is locked, whether or
+    ** not it produced a weight this block.
+    **/
     div_arm_publish(rade_corr_arm_valid, rade_corr_arm_db);
 
-    //
-    // No Min coherence gate here: the pilot already gates (see
-    // div_band_cohmin, and LC-016/LC-049 in docs/changes/lc-rade.md).
-    //
+    /*
+    ** No Min coherence gate here: the pilot already gates (see
+    ** div_band_cohmin, and LC-016/LC-049 in docs/changes/lc-rade.md).
+    **/
     if (ok) {
       div_auto_coherence = rade_corr_quality;
       div_auto_holding = 0;
 
       if (div_auto_mode == DIV_AUTO_BEST) {
-        //
-        // rade_corr_arm_cos/sin is the unit weight that brings arm 1 onto
-        // arm 0 in phase, which is all div_apply_best() wants. The MVDR
-        // weight in wr/wi would do at a pinch but its phase is not the
-        // co-phasing one - measured 18 degrees off on the capture where
-        // arm 1 won - and the whole point of this mode is not to depend
-        // on that solve.
-        //
+        /*
+        ** rade_corr_arm_cos/sin is the unit weight that brings arm 1 onto
+        ** arm 0 in phase, which is all div_apply_best() wants. The MVDR
+        ** weight in wr/wi would do at a pinch but its phase is not the
+        ** co-phasing one - measured 18 degrees off on the capture where
+        ** arm 1 won - and the whole point of this mode is not to depend
+        ** on that solve.
+        **/
         div_apply_best(rade_corr_arm_cos, rade_corr_arm_sin);
         return;
       }
 
-      //
-      // Respect the objective, as every other reference does.
-      //
-      // The correlator always solves for the weight that maximises the
-      // pilot's SINR - that is what MVDR against the interference
-      // covariance means, and there is no second answer to compute.
-      // Turning it through 180 degrees is what Null asks for here:
-      // cancel the signal the pilot is pointing at rather than combine
-      // for it, which is how an operator checks that the array really is
-      // pointed at the RADE station and not at something else.
-      //
-      // Without this the objective and the Invert button were inert in
-      // this mode. diversity_auto_invert() turns auto_div_cos/auto_div_sin over
-      // immediately, so the audio changed - and then the next block
-      // applied the un-inverted answer again and slewed straight back,
-      // which looks like a control that does not work rather than one
-      // that is not implemented.
-      //
+      /*
+      ** Respect the objective, as every other reference does.
+      **
+      ** The correlator always solves for the weight that maximises the
+      ** pilot's SINR - that is what MVDR against the interference
+      ** covariance means, and there is no second answer to compute.
+      ** Turning it through 180 degrees is what Null asks for here:
+      ** cancel the signal the pilot is pointing at rather than combine
+      ** for it, which is how an operator checks that the array really is
+      ** pointed at the RADE station and not at something else.
+      **
+      ** Without this the objective and the Invert button were inert in
+      ** this mode. diversity_auto_invert() turns auto_div_cos/auto_div_sin over
+      ** immediately, so the audio changed - and then the next block
+      ** applied the un-inverted answer again and slewed straight back,
+      ** which looks like a control that does not work rather than one
+      ** that is not implemented.
+      **/
       const double sign = (div_auto_mode == DIV_AUTO_SUM) ? 1.0 : -1.0;
       div_apply_weight(sign * wr, sign * wi);
     } else {
@@ -3546,13 +3546,13 @@ static void div_process_block(void) {
   }
 
   if (!div_bin_range(&ctx, &klo, &khi)) {
-    //
-    // Nothing worth transforming: an empty or nonsensical window.
-    //
-    // Note this runs *before* the transform, so nothing computed from the
-    // spectrum may be required to make it succeed - see the note in
-    // div_bin_range() about the carrier tracker.
-    //
+    /*
+    ** Nothing worth transforming: an empty or nonsensical window.
+    **
+    ** Note this runs *before* the transform, so nothing computed from the
+    ** spectrum may be required to make it succeed - see the note in
+    ** div_bin_range() about the carrier tracker.
+    **/
     div_auto_holding = 1;
     return;
   }
@@ -3569,33 +3569,33 @@ static void div_process_block(void) {
   div_norm_update(&ctx);
 
   if (ctx.ref == DIV_REF_CARRIER) {
-    //
-    // Find the carrier ourselves rather than asking the SAM PLL.
-    //
-    // WDSP's SAM PLL is set up for fast acquisition and drift following:
-    // omegaN 250 rad/s with unity damping is a 39.8 Hz natural frequency
-    // and about 25 Hz of loop noise bandwidth, which on a weak carrier
-    // gives several Hz of frequency jitter. That is the right choice for
-    // demodulating SAM and the wrong one for measuring a stable carrier,
-    // and it cannot be narrowed without spoiling the audio it exists to
-    // produce.
-    //
-    // The spectrum is already in front of us, so the peak bin plus a
-    // parabolic interpolation over its neighbours gives a sub-bin
-    // estimate, and it can then be smoothed as slowly as the operator
-    // likes. It also works in plain AM, where the SAM PLL does not run at
-    // all.
-    //
-    //
-    // Search where the operator pointed us, not blindly around the tuned
-    // frequency. Parking a 1 kHz window on +5 kHz is what lets a carrier
-    // other than the primary be tracked - and nulled - since the primary
-    // is then outside the search entirely. The selection has no memory
-    // between blocks, so restricting the region is the whole mechanism.
-    //
-    // With Follow RX Filter ticked the region is the default width in the
-    // middle of the filter; the operator's window is for when it is not.
-    //
+    /*
+    ** Find the carrier ourselves rather than asking the SAM PLL.
+    **
+    ** WDSP's SAM PLL is set up for fast acquisition and drift following:
+    ** omegaN 250 rad/s with unity damping is a 39.8 Hz natural frequency
+    ** and about 25 Hz of loop noise bandwidth, which on a weak carrier
+    ** gives several Hz of frequency jitter. That is the right choice for
+    ** demodulating SAM and the wrong one for measuring a stable carrier,
+    ** and it cannot be narrowed without spoiling the audio it exists to
+    ** produce.
+    **
+    ** The spectrum is already in front of us, so the peak bin plus a
+    ** parabolic interpolation over its neighbours gives a sub-bin
+    ** estimate, and it can then be smoothed as slowly as the operator
+    ** likes. It also works in plain AM, where the SAM PLL does not run at
+    ** all.
+    **
+    **
+    ** Search where the operator pointed us, not blindly around the tuned
+    ** frequency. Parking a 1 kHz window on +5 kHz is what lets a carrier
+    ** other than the primary be tracked - and nulled - since the primary
+    ** is then outside the search entirely. The selection has no memory
+    ** between blocks, so restricting the region is the whole mechanism.
+    **
+    ** With Follow RX Filter ticked the region is the default width in the
+    ** middle of the filter; the operator's window is for when it is not.
+    **/
     double wlo, whi;
 
     if (ctx.follow) {
@@ -3620,11 +3620,11 @@ static void div_process_block(void) {
     double peakval = -1.0;
 
     for (int k = klo_s; k <= khi_s; k++) {
-      //
-      // A notched carrier is one the operator has said they do not want
-      // tracked, which is exactly the heterodyne this search would
-      // otherwise lock to first.
-      //
+      /*
+      ** A notched carrier is one the operator has said they do not want
+      ** tracked, which is exactly the heterodyne this search would
+      ** otherwise lock to first.
+      **/
       if (div_bin_notched(&ctx, k)) { continue; }
 
       int idx = k % nfft;
@@ -3643,10 +3643,10 @@ static void div_process_block(void) {
     double delta = 0.0;
 
     if (peakval > 0.0) {
-      //
-      // Parabolic interpolation on log power over the three bins about
-      // the peak. Good to a small fraction of a bin for a windowed tone.
-      //
+      /*
+      ** Parabolic interpolation on log power over the three bins about
+      ** the peak. Good to a small fraction of a bin for a windowed tone.
+      **/
       double m[3];
 
       for (int j = 0; j < 3; j++) {
@@ -3670,18 +3670,18 @@ static void div_process_block(void) {
       if (delta < -0.5) { delta = -0.5; }
     }
 
-    //
-    // Bin frequency back to the shifted frame, which is what the menu,
-    // the overlay and div_bin_range() all work in: the inverse of
-    // div_shift_to_bin(), which is its own inverse up to the sign.
-    //
+    /*
+    ** Bin frequency back to the shifted frame, which is what the menu,
+    ** the overlay and div_bin_range() all work in: the inverse of
+    ** div_shift_to_bin(), which is its own inverse up to the sign.
+    **/
     double hz = -((double)peak + delta) * binhz - div_frame_off(&ctx);
 
     if (!div_auto_carrier_valid) {
-      //
-      // First look after a reset: take it, rather than crawling towards
-      // it from the tuned frequency over one averaging time.
-      //
+      /*
+      ** First look after a reset: take it, rather than crawling towards
+      ** it from the tuned frequency over one averaging time.
+      **/
       div_carrier_hz = hz;
       div_auto_carrier_valid = 1;
     } else {
@@ -3690,40 +3690,40 @@ static void div_process_block(void) {
 
     div_auto_carrier = div_carrier_hz;
 
-    //
-    // Re-aim the window now the carrier is known.
-    //
-    // The second call can fail where the first succeeded - the carrier can
-    // be near enough the Nyquist limit that its few bins clamp away to
-    // nothing - and klo/khi would then still hold the whole search window.
-    // Accumulating that as if it were the carrier bin is worse than not
-    // measuring at all.
-    //
+    /*
+    ** Re-aim the window now the carrier is known.
+    **
+    ** The second call can fail where the first succeeded - the carrier can
+    ** be near enough the Nyquist limit that its few bins clamp away to
+    ** nothing - and klo/khi would then still hold the whole search window.
+    ** Accumulating that as if it were the carrier bin is worse than not
+    ** measuring at all.
+    **/
     if (!div_bin_range(&ctx, &klo, &khi)) {
       div_auto_holding = 1;
       return;
     }
   }
 
-  //
-  // CW takes it from here, before the window accumulation below: it
-  // accumulates the tone bins only, on the blocks it accepts, and ages the
-  // rest. See div_cw_solve().
-  //
+  /*
+  ** CW takes it from here, before the window accumulation below: it
+  ** accumulates the tone bins only, on the blocks it accepts, and ages the
+  ** rest. See div_cw_solve().
+  **/
   if (ctx.ref == DIV_REF_CW) {
-    //
-    // The floor from outside the filter, for the Sum noise ratio in
-    // div_cw_solve(). CW returns before the update below, so it is taken
-    // here; klo/khi are the CW region, which is the filter.
-    //
+    /*
+    ** The floor from outside the filter, for the Sum noise ratio in
+    ** div_cw_solve(). CW returns before the update below, so it is taken
+    ** here; klo/khi are the CW region, which is the filter.
+    **/
     div_noise_floor_update(&ctx, klo, khi);
     div_cw_solve(&ctx, klo, khi);
     return;
   }
 
-  //
-  // Exponential forgetting across blocks, applied per bin.
-  //
+  /*
+  ** Exponential forgetting across blocks, applied per bin.
+  **/
   double alpha = 1.0 - exp(-blocktime / div_auto_tau);
 
   if (!acc_valid) {
@@ -3731,26 +3731,26 @@ static void div_process_block(void) {
     acc_valid = 1;
   }
 
-  //
-  // Alpha 1 on the first block after a reset makes these 1 and 1 whatever
-  // they held before. See div_coh_floor_n().
-  //
+  /*
+  ** Alpha 1 on the first block after a reset makes these 1 and 1 whatever
+  ** they held before. See div_coh_floor_n().
+  **/
   acc_w1 = (1.0 - alpha) * acc_w1 + alpha;
   acc_w2 = (1.0 - alpha) * (1.0 - alpha) * acc_w2 + alpha * alpha;
 
   double cur_xx = 0.0, cur_yy = 0.0;
-  //
-  // Bins actually accumulated: the window less whatever the operator has
-  // notched out of it. div_arm_from_floor() scales the per-bin noise floor
-  // by this to compare it with the window powers, so it has to be the
-  // count summed and not the width of the window.
-  //
+  /*
+  ** Bins actually accumulated: the window less whatever the operator has
+  ** notched out of it. div_arm_from_floor() scales the per-bin noise floor
+  ** by this to compare it with the window powers, so it has to be the
+  ** count summed and not the width of the window.
+  **/
   int used_bins = 0;
 
-  //
-  // Per-bin running spectra, kept per bin so that a bin can be left out
-  // (a notch, a bin outside the signal) without disturbing the rest.
-  //
+  /*
+  ** Per-bin running spectra, kept per bin so that a bin can be left out
+  ** (a notch, a bin outside the signal) without disturbing the rest.
+  **/
   for (int k = klo; k <= khi; k++) {
     if (div_bin_notched(&ctx, k)) { continue; }
 
@@ -3760,51 +3760,51 @@ static void div_process_block(void) {
 
     double i0 = fftout0[idx][0], q0 = fftout0[idx][1];
     double i1 = fftout1[idx][0], q1 = fftout1[idx][1];
-    //
-    // X0 * conj(X1)
-    //
+    /*
+    ** X0 * conj(X1)
+    **/
     bin_xy_re[idx] += alpha * ((i0 * i1 + q0 * q1) - bin_xy_re[idx]);
     bin_xy_im[idx] += alpha * ((q0 * i1 - i0 * q1) - bin_xy_im[idx]);
     bin_xx[idx]    += alpha * ((i0 * i0 + q0 * q0) - bin_xx[idx]);
     bin_yy[idx]    += alpha * ((i1 * i1 + q1 * q1) - bin_yy[idx]);
-    //
-    // Unweighted window power per arm, for the noise floor tracker. It
-    // has to be unweighted and it has to be per arm: a coherence-weighted
-    // sum follows the signal, which is the one thing a noise floor must
-    // not do.
-    //
+    /*
+    ** Unweighted window power per arm, for the noise floor tracker. It
+    ** has to be unweighted and it has to be per arm: a coherence-weighted
+    ** sum follows the signal, which is the one thing a noise floor must
+    ** not do.
+    **/
     cur_xx += i0 * i0 + q0 * q0;
     cur_yy += i1 * i1 + q1 * q1;
     used_bins++;
   }
 
-  //
-  // FSK/Digital takes it from here. The region has been accumulated;
-  // which of its bins are signal is decided from the spectrum, which is
-  // why this cannot happen in div_bin_range() with the rest.
-  //
+  /*
+  ** FSK/Digital takes it from here. The region has been accumulated;
+  ** which of its bins are signal is decided from the spectrum, which is
+  ** why this cannot happen in div_bin_range() with the rest.
+  **/
   if (ctx.ref == DIV_REF_DIGITAL_IQ) {
     div_digital_solve(&ctx, klo, khi);
     return;
   }
 
-  //
-  // Combine the bins.
-  //
-  // Flat: sum everything and divide, which is a power-weighted average of
-  // h(f). It is dominated by the loudest bins whether or not the antennas
-  // agree there, and noise-only bins dilute it by adding to the
-  // denominator but not the numerator. (An earlier Coherence weighting,
-  // each bin by its own coherence, was retired: see docs/changes/lc-gate.md,
-  // LC-006 and LC-049.)
-  //
+  /*
+  ** Combine the bins.
+  **
+  ** Flat: sum everything and divide, which is a power-weighted average of
+  ** h(f). It is dominated by the loudest bins whether or not the antennas
+  ** agree there, and noise-only bins dilute it by adding to the
+  ** denominator but not the numerator. (An earlier Coherence weighting,
+  ** each bin by its own coherence, was retired: see docs/changes/lc-gate.md,
+  ** LC-006 and LC-049.)
+  **/
   acc_xy_re = acc_xy_im = acc_xx = acc_yy = 0.0;
   int nacc = 0;
-  //
-  // This block's power against the smoothed power, over the same bins, so
-  // the staleness test below asks about exactly what the estimate is being
-  // made from. See DIV_STALE_DB.
-  //
+  /*
+  ** This block's power against the smoothed power, over the same bins, so
+  ** the staleness test below asks about exactly what the estimate is being
+  ** made from. See DIV_STALE_DB.
+  **/
   double cur_p = 0.0, acc_p = 0.0;
 
   for (int k = klo; k <= khi; k++) {
@@ -3828,48 +3828,48 @@ static void div_process_block(void) {
     nacc++;
   }
 
-  //
-  // Per-arm signal and noise, before any of the gates below: the floor
-  // has to go on learning while the loop is holding, because holding is
-  // mostly what it does between overs and between overs is when the floor
-  // is measurable.
-  //
+  /*
+  ** Per-arm signal and noise, before any of the gates below: the floor
+  ** has to go on learning while the loop is holding, because holding is
+  ** mostly what it does between overs and between overs is when the floor
+  ** is measurable.
+  **/
   arm_pw0 += alpha * (cur_xx - arm_pw0);
   arm_pw1 += alpha * (cur_yy - arm_pw1);
   {
-    //
-    // A second, much shorter smoothing, for the floor only. See
-    // DIV_FLOOR_TAU.
-    //
-    // Both smoothers deliberately start at zero rather than at their
-    // first sample. Seeding them looks tidier and is worse: the floor
-    // tracker takes its minimum from the fast smoother, so a seeded start
-    // sets the floor to the first block's power - signal included - and
-    // on a signal with no gaps nothing ever pulls it back down. Starting
-    // low and letting DIV_FLOOR_RISE_DB carry it up into place is what
-    // makes the floor a floor. Measured: seeding costs 0.3 to 2.0 dB on
-    // every capture in Finding 22's table.
-    //
+    /*
+    ** A second, much shorter smoothing, for the floor only. See
+    ** DIV_FLOOR_TAU.
+    **
+    ** Both smoothers deliberately start at zero rather than at their
+    ** first sample. Seeding them looks tidier and is worse: the floor
+    ** tracker takes its minimum from the fast smoother, so a seeded start
+    ** sets the floor to the first block's power - signal included - and
+    ** on a signal with no gaps nothing ever pulls it back down. Starting
+    ** low and letting DIV_FLOOR_RISE_DB carry it up into place is what
+    ** makes the floor a floor. Measured: seeding costs 0.3 to 2.0 dB on
+    ** every capture in Finding 22's table.
+    **/
     const double fa = 1.0 - exp(-blocktime / DIV_FLOOR_TAU);
     arm_fast0 += fa * (cur_xx - arm_fast0);
     arm_fast1 += fa * (cur_yy - arm_fast1);
   }
-  //
-  // The noise floor, from the bins outside the filter. Here rather than
-  // beside the transform because this is where it is consumed and because
-  // the Carrier reference recomputes klo/khi after the tracker has run -
-  // the exclusion has to take in the window that was actually
-  // accumulated, not the search region it was found in.
-  //
+  /*
+  ** The noise floor, from the bins outside the filter. Here rather than
+  ** beside the transform because this is where it is consumed and because
+  ** the Carrier reference recomputes klo/khi after the tracker has run -
+  ** the exclusion has to take in the window that was actually
+  ** accumulated, not the search region it was found in.
+  **/
   div_noise_floor_update(&ctx, klo, khi);
   div_arm_floor_update(arm_fast0, arm_fast1);
   {
-    //
-    // Evaluated into a local first: the order in which a call's arguments
-    // are evaluated is unspecified, so passing the estimate and the
-    // function that produces it in one expression reads the estimate
-    // before it has been written.
-    //
+    /*
+    ** Evaluated into a local first: the order in which a call's arguments
+    ** are evaluated is unspecified, so passing the estimate and the
+    ** function that produces it in one expression reads the estimate
+    ** before it has been written.
+    **/
     double db = 0.0;
     const int ok = div_arm_from_floor(arm_pw0, arm_pw1, used_bins, &db);
     div_arm_publish(ok, db);
@@ -3882,11 +3882,11 @@ static void div_process_block(void) {
     return;
   }
 
-  //
-  // Is what these statistics describe still on the air?
-  //
-  // The comparison runs over the bins the estimate rests on.
-  //
+  /*
+  ** Is what these statistics describe still on the air?
+  **
+  ** The comparison runs over the bins the estimate rests on.
+  **/
   if (acc_p > 0.0 && cur_p * pow(10.0, DIV_STALE_DB / 10.0) < acc_p) {
     div_auto_holding = 1;
     return;
@@ -3898,11 +3898,11 @@ static void div_process_block(void) {
   if (div_auto_coherence > 1.0) { div_auto_coherence = 1.0; }
 
   if (div_auto_coherence < div_gate_threshold(nacc)) {
-    //
-    // Nothing the two antennas agree on - or no more than two noises agree
-    // by accident over this many bins and blocks. Hold what we have rather
-    // than chase noise.
-    //
+    /*
+    ** Nothing the two antennas agree on - or no more than two noises agree
+    ** by accident over this many bins and blocks. Hold what we have rather
+    ** than chase noise.
+    **/
     div_auto_holding = 1;
     return;
   }
@@ -3917,10 +3917,10 @@ static void div_process_block(void) {
   double den = (div_auto_mode == DIV_AUTO_SUM) ? acc_xx : acc_yy;
   double sign = (div_auto_mode == DIV_AUTO_SUM) ? 1.0 : -1.0;
 
-  //
-  // Sum is maximum ratio combining and wants the branch noise ratio in
-  // it; Null minimises power and does not. See div_wideband_sum_scale().
-  //
+  /*
+  ** Sum is maximum ratio combining and wants the branch noise ratio in
+  ** it; Null minimises power and does not. See div_wideband_sum_scale().
+  **/
   if (div_auto_mode == DIV_AUTO_SUM) { sign *= div_wideband_sum_scale(); }
 
   div_apply_weight(sign * acc_xy_re / den, sign * acc_xy_im / den);
@@ -3958,20 +3958,20 @@ static gpointer div_worker_thread(gpointer data) {
     }
 
 #ifdef DIVERSITY_CAPTURE
-    //
-    // DEVELOPMENT TOOL - the capture hook in div_process_block() marks
-    // the discontinuity in the file. Remove with the rest.
-    //
+    /*
+    ** DEVELOPMENT TOOL - the capture hook in div_process_block() marks
+    ** the discontinuity in the file. Remove with the rest.
+    **/
     divcap_dropped = dropped;
 #endif
 
     if (dropped > 0) {
-      //
-      // The block about to be processed is the first after a hole in the
-      // sample stream. Everything the correlator knows about where the
-      // pilot is refers to a clock that has just skipped, so start again
-      // rather than track something that has moved.
-      //
+      /*
+      ** The block about to be processed is the first after a hole in the
+      ** sample stream. Everything the correlator knows about where the
+      ** pilot is refers to a clock that has just skipped, so start again
+      ** rather than track something that has moved.
+      **/
       t_print("%s: dropped %d analysis block(s), re-acquiring\n", __func__, dropped);
       rade_corr_reset();
     }
@@ -3988,14 +3988,14 @@ static gpointer div_worker_thread(gpointer data) {
 }
 
 void diversity_auto_sample(double i0, double q0, double i1, double q1) {
-  //
-  // Called once per sample pair from rx_add_div_iq_samples(), on the
-  // protocol receive thread. Nothing but stores happens here.
-  //
-  // A transmit gap signalled since the last sample: the partly filled
-  // block holds samples from before it, so start the block again here, on
-  // the boundary, and mark the next block as following a gap.
-  //
+  /*
+  ** Called once per sample pair from rx_add_div_iq_samples(), on the
+  ** protocol receive thread. Nothing but stores happens here.
+  **
+  ** A transmit gap signalled since the last sample: the partly filled
+  ** block holds samples from before it, so start the block again here, on
+  ** the boundary, and mark the next block as following a gap.
+  **/
   static int gap_seen = 0;
   const int gap_now = g_atomic_int_get(&gap_gen);
 
@@ -4018,14 +4018,14 @@ void diversity_auto_sample(double i0, double q0, double i1, double q1) {
   fillptr = 0;
   g_mutex_lock(&mbox_mutex);
 
-  //
-  // One slot is always reserved for filling, so the most that can be
-  // waiting is DIV_QUEUE-1 and the head never collides with the tail.
-  //
+  /*
+  ** One slot is always reserved for filling, so the most that can be
+  ** waiting is DIV_QUEUE-1 and the head never collides with the tail.
+  **/
   if (q_count < DIV_QUEUE - 1) {
-    //
-    // This block is the first one after any gap, so it carries the count.
-    //
+    /*
+    ** This block is the first one after any gap, so it carries the count.
+    **/
     q_gap[q_head] = q_pending_drop;
     q_pending_drop = 0;
     q_count++;
@@ -4040,45 +4040,45 @@ void diversity_auto_sample(double i0, double q0, double i1, double q1) {
   g_mutex_unlock(&mbox_mutex);
 }
 
-//
-// Called from rxtx() on both edges of a transmission.
-//
-// Both protocols stop feeding rx_add_div_iq_samples() for the whole over:
-// new_protocol only sets RXACTION_DIV when !xmit - duplex included, see
-// update_action_table() - and old_protocol guards the diversity mixer on
-// !radio_is_transmitting(). So the analysis stream acquires a hole that
-// nothing else reports. q_pending_drop counts only blocks lost to a full
-// queue, and no context has changed, so without this the correlator would
-// track straight through it: the first block after the over would splice
-// pre-TX and post-TX samples into one transform, and lock_a would keep
-// advancing by RADE_CORR_NMF against a ringtotal that has skipped an
-// arbitrary number of samples. That is exactly the failure the gap
-// mechanism exists to prevent, so route the transmit gap into it and let
-// the worker re-acquire off the first clean block.
-//
-// Nothing here touches the applied weight. auto_div_cos/auto_div_sin are written
-// only by div_apply_weight(), and every path that has no answer to give
-// sets div_auto_holding and returns without calling it - so the gain and
-// phase in force when the over started stay in force until a new lock
-// produces a better fit. That is deliberate: they may not be ideal for
-// the returning signal, but they are a great deal better than nothing.
-//
-// This runs on the GTK thread and only bumps gap_gen. It used to zero
-// fillptr and bump q_pending_drop itself, racing the protocol thread that
-// owns them: the store could land in the middle of a block being
-// written. Now the sample path does both on its first sample after the
-// signal, which is exactly on the boundary. Both edges are signalled
-// because samples can still arrive between the RX->TX call and the stream
-// stopping; the TX->RX signal discards that remnant before post-TX
-// samples are added to it.
-//
+/*
+** Called from rxtx() on both edges of a transmission.
+**
+** Both protocols stop feeding rx_add_div_iq_samples() for the whole over:
+** new_protocol only sets RXACTION_DIV when !xmit - duplex included, see
+** update_action_table() - and old_protocol guards the diversity mixer on
+** !radio_is_transmitting(). So the analysis stream acquires a hole that
+** nothing else reports. q_pending_drop counts only blocks lost to a full
+** queue, and no context has changed, so without this the correlator would
+** track straight through it: the first block after the over would splice
+** pre-TX and post-TX samples into one transform, and lock_a would keep
+** advancing by RADE_CORR_NMF against a ringtotal that has skipped an
+** arbitrary number of samples. That is exactly the failure the gap
+** mechanism exists to prevent, so route the transmit gap into it and let
+** the worker re-acquire off the first clean block.
+**
+** Nothing here touches the applied weight. auto_div_cos/auto_div_sin are written
+** only by div_apply_weight(), and every path that has no answer to give
+** sets div_auto_holding and returns without calling it - so the gain and
+** phase in force when the over started stay in force until a new lock
+** produces a better fit. That is deliberate: they may not be ideal for
+** the returning signal, but they are a great deal better than nothing.
+**
+** This runs on the GTK thread and only bumps gap_gen. It used to zero
+** fillptr and bump q_pending_drop itself, racing the protocol thread that
+** owns them: the store could land in the middle of a block being
+** written. Now the sample path does both on its first sample after the
+** signal, which is exactly on the boundary. Both edges are signalled
+** because samples can still arrive between the RX->TX call and the stream
+** stopping; the TX->RX signal discards that remnant before post-TX
+** samples are added to it.
+**/
 void diversity_auto_gap(void) {
-  //
-  // div_auto_running is now also set on a remote client, from the status
-  // the radio sends, so that its menu reads the same as the radio's. The
-  // engine is not running here though, and there is no sample path to
-  // have a gap in.
-  //
+  /*
+  ** div_auto_running is now also set on a remote client, from the status
+  ** the radio sends, so that its menu reads the same as the radio's. The
+  ** engine is not running here though, and there is no sample path to
+  ** have a gap in.
+  **/
   if (!div_auto_running || radio_is_remote) { return; }
 
   g_atomic_int_inc(&gap_gen);
@@ -4091,27 +4091,27 @@ void diversity_auto_start(void) {
 
   if (!diversity_enabled || receivers < 1 || receiver[0] == NULL) { return; }
 
-  //
-  // On a remote client the samples are combined on the server side and
-  // rx_add_div_iq_samples() never runs here, so there would be nothing to
-  // analyse.
-  //
+  /*
+  ** On a remote client the samples are combined on the server side and
+  ** rx_add_div_iq_samples() never runs here, so there would be nothing to
+  ** analyse.
+  **/
   if (radio_is_remote) { return; }
 
   nfft = div_choose_nfft(receiver[0]->sample_rate, div_target_hz());
   binhz = (double)receiver[0]->sample_rate / (double)nfft;
   div_auto_binhz = binhz;
   blocktime = (double)nfft / (double)receiver[0]->sample_rate;
-  //
-  // The buffers are allocated once, at the largest size we will ever use,
-  // and then kept for the lifetime of the program. The RX sample path
-  // checks div_auto_running without any lock and can already be inside
-  // diversity_auto_sample() when diversity_auto_stop() runs, so freeing
-  // these on stop would be a use-after-free. Holding on to them costs a
-  // few MB and makes start/stop trivially safe: a write that arrives late
-  // lands in a buffer that is still valid, and the worst that happens is
-  // one block of stale data.
-  //
+  /*
+  ** The buffers are allocated once, at the largest size we will ever use,
+  ** and then kept for the lifetime of the program. The RX sample path
+  ** checks div_auto_running without any lock and can already be inside
+  ** diversity_auto_sample() when diversity_auto_stop() runs, so freeing
+  ** these on stop would be a use-after-free. Holding on to them costs a
+  ** few MB and makes start/stop trivially safe: a write that arrives late
+  ** lands in a buffer that is still valid, and the worst that happens is
+  ** one block of stale data.
+  **/
   if (window == NULL) {
     window  = g_new(float, DIV_MAX_NFFT);
     bin_xy_re = g_new0(double, DIV_MAX_NFFT);
@@ -4133,20 +4133,20 @@ void diversity_auto_start(void) {
   }
 
   div_make_window();
-  //
-  // Plan creation is not thread safe, so it happens here, before the
-  // analysis thread exists. ESTIMATE rather than MEASURE: planning a
-  // 65536-point transform with MEASURE can stall for seconds, which is
-  // not acceptable when the operator has just flipped a switch.
-  //
+  /*
+  ** Plan creation is not thread safe, so it happens here, before the
+  ** analysis thread exists. ESTIMATE rather than MEASURE: planning a
+  ** 65536-point transform with MEASURE can stall for seconds, which is
+  ** not acceptable when the operator has just flipped a switch.
+  **/
   plan0 = fftwf_plan_dft_1d(nfft, fftin0, fftout0, FFTW_FORWARD, FFTW_ESTIMATE);
   plan1 = fftwf_plan_dft_1d(nfft, fftin1, fftout1, FFTW_FORWARD, FFTW_ESTIMATE);
   have_plans = 1;
-  //
-  // Under the mutex: a sample-path call that was still in flight when the
-  // previous stop cleared div_auto_running could otherwise enqueue a
-  // stale block after these were reset.
-  //
+  */*
+  ** Under the mutex: a sample-path call that was still in flight when the
+  ** previous stop cleared div_auto_running could otherwise enqueue a
+  ** stale block after these were reset.
+  **/
   g_mutex_lock(&mbox_mutex);
   fillptr = 0;
   q_head = q_tail = q_count = 0;
@@ -4160,38 +4160,38 @@ void diversity_auto_start(void) {
   div_get_context(&lastctx);
   t_print("%s: nfft=%d bin=%0.2f Hz block=%0.1f ms rate=%d\n", __func__,
           nfft, binhz, 1000.0 * blocktime, receiver[0]->sample_rate);
-  //
-  // The correlator needs a DDC rate that is a whole multiple of the
-  // 8 kHz modem rate, which every rate piHPSDR offers is. Should that
-  // ever fail, the reference is left as the operator set it - it is the
-  // menu's - and the loop simply holds: rade_corr_process() produces no
-  // weight while the correlator is not running.
-  //
+  /*
+  ** The correlator needs a DDC rate that is a whole multiple of the
+  ** 8 kHz modem rate, which every rate piHPSDR offers is. Should that
+  ** ever fail, the reference is left as the operator set it - it is the
+  ** menu's - and the loop simply holds: rade_corr_process() produces no
+  ** weight while the correlator is not running.
+  **/
   if (div_auto_ref == DIV_REF_RADE_V1) {
     (void)rade_corr_start(receiver[0]->sample_rate);
   }
 
   worker = g_thread_new("div_auto", div_worker_thread, NULL);
-  //
-  // Set last: the sample path tests this without any lock.
-  //
+  /*
+  ** Set last: the sample path tests this without any lock.
+  **/
   div_auto_running = 1;
 }
 
 #ifdef DIVERSITY_CAPTURE
-//
-// DEVELOPMENT TOOL - remove with the rest of the capture instrument.
-//
-// The menu arms the capture through here because the block geometry it
-// has to be sized for - nfft - is private to this file.
-//
+/*
+** DEVELOPMENT TOOL - remove with the rest of the capture instrument.
+**
+** The menu arms the capture through here because the block geometry it
+** has to be sized for - nfft - is private to this file.
+**/
 int diversity_auto_capture_start(void) {
   if (!div_auto_running || receivers < 1 || receiver[0] == NULL) { return 0; }
 
-  //
-  // A new file starts with nothing before it, so the first block must not
-  // be marked as differing from the last block of the previous one.
-  //
+  /*
+  ** A new file starts with nothing before it, so the first block must not
+  ** be marked as differing from the last block of the previous one.
+  **/
   divcap_haveprev = 0;
   return diversity_capture_start(receiver[0]->sample_rate, nfft);
 }
@@ -4199,34 +4199,34 @@ int diversity_auto_capture_start(void) {
 #endif
 
 void diversity_auto_stop(void) {
-  //
-  // div_auto_running is kept current on a client too, from the radio's
-  // status, so it can no longer stand alone as "there is an engine here".
-  // There never is one on a client - diversity_auto_start() refuses - so
-  // there is nothing to tear down and a worker of NULL to not join.
-  //
+  /*
+  ** div_auto_running is kept current on a client too, from the radio's
+  ** status, so it can no longer stand alone as "there is an engine here".
+  ** There never is one on a client - diversity_auto_start() refuses - so
+  ** there is nothing to tear down and a worker of NULL to not join.
+  **/
   if (radio_is_remote) { return; }
 
   if (!div_auto_running) { return; }
 
 #ifdef DIVERSITY_CAPTURE
-  //
-  // The blocks stop here, so the file has to be closed here: a capture
-  // left armed across a sample-rate change would otherwise be waiting for
-  // a thread that is never going to feed it again.
-  //
+  /*
+  ** The blocks stop here, so the file has to be closed here: a capture
+  ** left armed across a sample-rate change would otherwise be waiting for
+  ** a thread that is never going to feed it again.
+  **/
   diversity_capture_stop();
 #endif
 
-  //
-  // Stop the sample path feeding us first, then wake the thread so it can
-  // see the quit flag.
-  //
+  /*
+  ** Stop the sample path feeding us first, then wake the thread so it can
+  ** see the quit flag.
+  **/
   div_auto_running = 0;
-  //
-  // No engine, no level to hold: the output goes back to what the weight
-  // alone gives. See div_norm_refresh().
-  //
+  /*
+  ** No engine, no level to hold: the output goes back to what the weight
+  ** alone gives. See div_norm_refresh().
+  **/
   div_norm = 1.0;
   g_mutex_lock(&mbox_mutex);
   mbox_quit = 1;
@@ -4245,10 +4245,10 @@ void diversity_auto_stop(void) {
   }
 
   rade_corr_stop();
-  //
-  // The sample and FFT buffers are deliberately not freed here; see the
-  // note in diversity_auto_start().
-  //
+  /*
+  ** The sample and FFT buffers are deliberately not freed here; see the
+  ** note in diversity_auto_start().
+  **/
   div_auto_coherence = 0.0;
   div_auto_holding = 1;
 }
@@ -4261,23 +4261,23 @@ void diversity_auto_restart(void) {
   }
 }
 
-//
-// Unticking "Follow RX Filter" hands the window to the operator.
-// If the selected reference has no window of the operator's own yet -
-// still at its built-in default - start it on the passband that was being
-// followed a moment ago, rather than on a default that can straddle the
-// carrier. A window the operator has placed is left alone, however
-// narrow: 20 Hz is a width the slider offers, and anything below it has
-// already been put back to the default by div_settings_validate().
-//
-// The window is returned, not written: div_auto_centre and div_auto_width
-// are the menu's settings, so the menu stores the result (returns 1), files
-// it under the reference and shows it. Returns 0 to leave the window alone.
-//
-// The follow window is filter_low..filter_high and a hand-placed one is
-// div_window_zero() + centre +/- width/2, so this reproduces it exactly,
-// CW included.
-//
+/*
+** Unticking "Follow RX Filter" hands the window to the operator.
+** If the selected reference has no window of the operator's own yet -
+** still at its built-in default - start it on the passband that was being
+** followed a moment ago, rather than on a default that can straddle the
+** carrier. A window the operator has placed is left alone, however
+** narrow: 20 Hz is a width the slider offers, and anything below it has
+** already been put back to the default by div_settings_validate().
+**
+** The window is returned, not written: div_auto_centre and div_auto_width
+** are the menu's settings, so the menu stores the result (returns 1), files
+** it under the reference and shows it. Returns 0 to leave the window alone.
+**
+** The follow window is filter_low..filter_high and a hand-placed one is
+** div_window_zero() + centre +/- width/2, so this reproduces it exactly,
+** CW included.
+**/
 int diversity_auto_seed_window(double *centre, double *width) {
   if (div_auto_ref == DIV_REF_RADE_V1) { return 0; }
 
@@ -4324,12 +4324,12 @@ void diversity_auto_get_settings(DIV_SETTINGS *s) {
   s->cw_width       = div_cw_width;
 }
 
-//
-// The globals a settings block names, and nothing else: no restarts, no
-// resets, no inversion. Hold is deliberately not among them - it is a
-// momentary operator control rather than a setting, and the two callers
-// below want opposite things done with it.
-//
+/*
+** The globals a settings block names, and nothing else: no restarts, no
+** resets, no inversion. Hold is deliberately not among them - it is a
+** momentary operator control rather than a setting, and the two callers
+** below want opposite things done with it.
+**/
 static void div_settings_load(const DIV_SETTINGS *s) {
   div_auto_mode          = s->mode;
   div_auto_ref           = s->ref;
@@ -4341,18 +4341,18 @@ static void div_settings_load(const DIV_SETTINGS *s) {
   div_carrier_cohmin     = s->carrier_cohmin;
   div_digital_cohmin     = s->digital_cohmin;
   div_cw_cohmin          = s->cw_cohmin;
-  //
-  // The live threshold always belongs to the selected reference. Taking
-  // it from the slot rather than from s->coherence_min is what makes that
-  // true on every path into here - a modal block, a client, a properties
-  // restore - rather than only on the one the menu takes. Without it a
-  // radio starting up in RADE V1 would gate on whatever the *previous*
-  // reference was set to, which for a file written before this existed is
-  // 0.30 against a mode that had no gate at all.
-  //
-  // The slot is taken from the block itself, so this needs nothing the
-  // menu keeps.
-  //
+  /*
+  ** The live threshold always belongs to the selected reference. Taking
+  ** it from the slot rather than from s->coherence_min is what makes that
+  ** true on every path into here - a modal block, a client, a properties
+  ** restore - rather than only on the one the menu takes. Without it a
+  ** radio starting up in RADE V1 would gate on whatever the *previous*
+  ** reference was set to, which for a file written before this existed is
+  ** 0.30 against a mode that had no gate at all.
+  **
+  ** The slot is taken from the block itself, so this needs nothing the
+  ** menu keeps.
+  **/
   switch (s->ref) {
   case DIV_REF_CARRIER:    div_auto_coherence_min = s->carrier_cohmin; break;
 
@@ -4375,19 +4375,19 @@ static void div_settings_load(const DIV_SETTINGS *s) {
   div_cw_width           = s->cw_width;
 }
 
-//
-// Adopt a settings block, and do whatever the change of state calls for.
-//
-// This is the one description of what moving a control means. The menu
-// callbacks used to hold it, which was fine while the only operator was
-// sitting at the radio; with the UI able to run on a client, the server
-// has to draw the same conclusions from a settings block that the menu
-// used to draw from a widget, and two copies of these rules would drift.
-//
-// The conclusions are drawn by comparing against what is in force rather
-// than being sent, so a client need only ship its control state and never
-// has to reason about restarts.
-//
+/*
+** Adopt a settings block, and do whatever the change of state calls for.
+**
+** This is the one description of what moving a control means. The menu
+** callbacks used to hold it, which was fine while the only operator was
+** sitting at the radio; with the UI able to run on a client, the server
+** has to draw the same conclusions from a settings block that the menu
+** used to draw from a widget, and two copies of these rules would drift.
+**
+** The conclusions are drawn by comparing against what is in force rather
+** than being sent, so a client need only ship its control state and never
+** has to reason about restarts.
+**/
 void diversity_auto_apply_settings(const DIV_SETTINGS *s, int action) {
   const int    old_mode   = div_auto_mode;
   const int    old_ref    = div_auto_ref;
@@ -4397,48 +4397,48 @@ void diversity_auto_apply_settings(const DIV_SETTINGS *s, int action) {
   const double old_res    = div_target_hz();
   div_settings_load(s);
 
-  //
-  // A remote client adopts the values and stops there: the analysis, and
-  // every consequence of changing it, belongs to the radio. Its own menu
-  // reads these globals, so adopting them is the whole job here.
-  //
-  // Hold is taken directly rather than through diversity_auto_set_hold(),
-  // whose job is the weight handover on release - there is no weight to
-  // hand over here, and the button still has to show what the radio has.
-  //
+  /*
+  ** A remote client adopts the values and stops there: the analysis, and
+  ** every consequence of changing it, belongs to the radio. Its own menu
+  ** reads these globals, so adopting them is the whole job here.
+  **
+  ** Hold is taken directly rather than through diversity_auto_set_hold(),
+  ** whose job is the weight handover on release - there is no weight to
+  ** hand over here, and the button still has to show what the radio has.
+  **/
   if (radio_is_remote) {
     div_auto_hold = s->hold;
     return;
   }
 
-  //
-  // Null and Sum are the same measurement 180 degrees apart, so crossing
-  // between them turns the weight in force over at once rather than
-  // waiting for a loop that may not be applying anything. This is also
-  // the path the Invert button takes - it moves the objective, and the
-  // objective is what carries the meaning.
-  //
+  /*
+  ** Null and Sum are the same measurement 180 degrees apart, so crossing
+  ** between them turns the weight in force over at once rather than
+  ** waiting for a loop that may not be applying anything. This is also
+  ** the path the Invert button takes - it moves the objective, and the
+  ** objective is what carries the meaning.
+  **/
   if ((old_mode == DIV_AUTO_NULL && s->mode == DIV_AUTO_SUM) ||
       (old_mode == DIV_AUTO_SUM  && s->mode == DIV_AUTO_NULL)) {
     diversity_auto_invert();
   }
 
-  //
-  // The thread has to come up or go down when the objective crosses Off;
-  // the transform has to be rebuilt when its length changes; and the
-  // pilot correlator's front end has to be built or torn down when a RADE
-  // reference is selected or left.
-  //
+  /*
+  ** The thread has to come up or go down when the objective crosses Off;
+  ** the transform has to be rebuilt when its length changes; and the
+  ** pilot correlator's front end has to be built or torn down when a RADE
+  ** reference is selected or left.
+  **/
   if ((old_mode == DIV_MANUAL) != (s->mode == DIV_MANUAL) ||
       old_res != div_target_hz() ||
       (old_ref != s->ref && (old_ref == DIV_REF_RADE_V1 || s->ref == DIV_REF_RADE_V1))) {
     diversity_auto_restart();
   }
 
-  //
-  // Anything that changes which bins are accumulated, or how, invalidates
-  // what has been accumulated so far.
-  //
+  /*
+  ** Anything that changes which bins are accumulated, or how, invalidates
+  ** what has been accumulated so far.
+  **/
   if (action == DIV_ACTION_RESET || old_ref != s->ref || old_follow != s->follow_filter ||
       old_centre != s->centre || old_width != s->width) {
     diversity_auto_reset();
@@ -4474,21 +4474,21 @@ void diversity_auto_get_status(DIV_STATUS *st) {
   st->rade_quality    = rade_corr_quality;
 }
 
-//
-// Remote client: write the radio's status into the globals every consumer
-// already reads, so the status line, the antenna line and the panadapter
-// overlay need no remote-aware code of their own.
-//
-// auto_div_gain/auto_div_phase are the applied weight and are written here too: on
-// a client they are what the sliders show, and while the loop owns them
-// the radio is the only thing that knows what they are.
-//
+/*
+** Remote client: write the radio's status into the globals every consumer
+** already reads, so the status line, the antenna line and the panadapter
+** overlay need no remote-aware code of their own.
+**
+** auto_div_gain/auto_div_phase are the applied weight and are written here too: on
+** a client they are what the sliders show, and while the loop owns them
+** the radio is the only thing that knows what they are.
+**/
 void diversity_auto_apply_status(const DIV_STATUS *st) {
   diversity_enabled      = st->enabled;
-  //
-  // The attenuators travel with the status rather than waiting for the
-  // next INFO_ADC, so a client's menu follows one moved at the radio.
-  //
+  /*
+  ** The attenuators travel with the status rather than waiting for the
+  ** next INFO_ADC, so a client's menu follows one moved at the radio.
+  **/
   adc[0].attenuation     = st->att0;
   adc[1].attenuation     = st->att1;
   div_auto_running       = st->running;
@@ -4514,11 +4514,11 @@ void diversity_auto_apply_status(const DIV_STATUS *st) {
   rade_corr_quality      = st->rade_quality;
 }
 
-//
-// Remote client: the radio has sent its settings - on connect, or because
-// someone moved a control on the radio's own panel. Adopt them. Runs on
-// the GTK thread, put there by the client read loop.
-//
+/*
+** Remote client: the radio has sent its settings - on connect, or because
+** someone moved a control on the radio's own panel. Adopt them. Runs on
+** the GTK thread, put there by the client read loop.
+**/
 void diversity_settings_slot(DIV_SETTINGS *s, int ref,
                              double **cohmin, double **centre, double **width) {
   *cohmin = *centre = *width = NULL;
@@ -4549,12 +4549,12 @@ static void div_settings_validate(DIV_SETTINGS *s);
 
 gboolean diversity_client_set_settings(gpointer data) {
   const DIV_SETTINGS_COMMAND *c = (const DIV_SETTINGS_COMMAND *)data;
-  //
-  // Start from the settings in force, so a field the command does not
-  // carry (or a slot it leaves at zero) keeps a defined value instead of
-  // whatever the stack held, and run the result through the same check a
-  // props file gets.
-  //
+  /*
+  ** Start from the settings in force, so a field the command does not
+  ** carry (or a slot it leaves at zero) keeps a defined value instead of
+  ** whatever the stack held, and run the result through the same check a
+  ** props file gets.
+  **/
   DIV_SETTINGS set;
   diversity_auto_get_settings(&set);
   set.mode           = c->mode;
@@ -4583,11 +4583,11 @@ gboolean diversity_client_set_settings(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-//
-// Remote client: what the loop is measuring. Written straight into the
-// globals the status line, the antenna line and the panadapter overlay
-// already read, so none of them needs to know where it came from.
-//
+/*
+** Remote client: what the loop is measuring. Written straight into the
+** globals the status line, the antenna line and the panadapter overlay
+** already read, so none of them needs to know where it came from.
+**/
 gboolean diversity_client_set_status(gpointer data) {
   const DIV_STATUS_DATA *d = (const DIV_STATUS_DATA *)data;
   DIV_STATUS st;
@@ -4621,35 +4621,35 @@ gboolean diversity_client_set_status(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-//
-// ----------------------------------------------------------------------
-// Modal settings
-// ----------------------------------------------------------------------
-//
-// One block of settings per group of modes, rather than one for the radio.
-//
-// Which reference, which window and which objective are right is a
-// property of what is being received, and the mode is the operator's own
-// statement of that: a carrier to track in AM and SAM, an FSK occupancy
-// to find in DIGU and DIGL, a filter-wide window in SSB, and in CW a
-// window narrow enough to sit on one note. Carrying a single set across a
-// mode change therefore hands the loop settings chosen for a signal that
-// is no longer there - the carrier tracker hunting a carrier SSB does not
-// have, or the 100 Hz window left over from CW swallowing an SSB passband
-// whole - and the operator has to notice and undo it every time.
-//
-// So each group keeps its own block. Changing mode files what is in force
-// under the outgoing group and adopts the incoming one, and every block
-// is saved, so the settings an operator built up for RTTY are still there
-// after an evening on SSB.
-//
-// The groups are the coarsest division that never mixes two signals
-// wanting different answers. DSB sits with AM and SAM because its
-// passband is symmetric about the carrier, so a window and a carrier
-// search mean the same thing there. Anything not named - presently only
-// SPEC - shares one block, which costs nothing and means a mode added
-// later still lands somewhere sensible.
-//
+/*
+** ----------------------------------------------------------------------
+** Modal settings
+** ----------------------------------------------------------------------
+**
+** One block of settings per group of modes, rather than one for the radio.
+**
+** Which reference, which window and which objective are right is a
+** property of what is being received, and the mode is the operator's own
+** statement of that: a carrier to track in AM and SAM, an FSK occupancy
+** to find in DIGU and DIGL, a filter-wide window in SSB, and in CW a
+** window narrow enough to sit on one note. Carrying a single set across a
+** mode change therefore hands the loop settings chosen for a signal that
+** is no longer there - the carrier tracker hunting a carrier SSB does not
+** have, or the 100 Hz window left over from CW swallowing an SSB passband
+** whole - and the operator has to notice and undo it every time.
+**
+** So each group keeps its own block. Changing mode files what is in force
+** under the outgoing group and adopts the incoming one, and every block
+** is saved, so the settings an operator built up for RTTY are still there
+** after an evening on SSB.
+**
+** The groups are the coarsest division that never mixes two signals
+** wanting different answers. DSB sits with AM and SAM because its
+** passband is symmetric about the carrier, so a window and a carrier
+** search mean the same thing there. Anything not named - presently only
+** SPEC - shares one block, which costs nothing and means a mode added
+** later still lands somewhere sensible.
+**/
 enum {
   DIV_GROUP_SSB = 0,    // LSB, USB
   DIV_GROUP_CW,         // CWL, CWU
@@ -4689,27 +4689,27 @@ static int div_group_of_mode(int mode) {
 
 static DIV_SETTINGS div_group_set[DIV_GROUPS];
 
-//
-// The group whose block the div_auto_* globals currently hold. -1 until
-// the first mode change is announced, which says "nothing has been filed
-// away yet": the globals at that point are what the props file restored,
-// and the mode being announced is the mode they were saved under, so the
-// group's own block is the one to believe.
-//
+/*
+** The group whose block the div_auto_* globals currently hold. -1 until
+** the first mode change is announced, which says "nothing has been filed
+** away yet": the globals at that point are what the props file restored,
+** and the mode being announced is the mode they were saved under, so the
+** group's own block is the one to believe.
+**/
 static int div_group_current = -1;
 
-//
-// The operator changed mode.
-//
-// Called on the radio for RX0 from rx_mode_changed(), which covers every
-// route a mode can change by - the menu, CAT, a bandstack recall, a VFO
-// swap, and a client asking for one.
-//
+/*
+** The operator changed mode.
+**
+** Called on the radio for RX0 from rx_mode_changed(), which covers every
+** route a mode can change by - the menu, CAT, a bandstack recall, a VFO
+** swap, and a client asking for one.
+**/
 void diversity_auto_mode_changed(int mode) {
-  //
-  // The blocks live with the analysis, on the radio. A client is told the
-  // outcome the way it is told about any other change to the settings.
-  //
+  /*
+  ** The blocks live with the analysis, on the radio. A client is told the
+  ** outcome the way it is told about any other change to the settings.
+  **/
   if (radio_is_remote) { return; }
 
   const int g = div_group_of_mode(mode);
@@ -4726,13 +4726,13 @@ void diversity_auto_mode_changed(int mode) {
   const double old_res = div_target_hz();
   div_settings_load(&div_group_set[g]);
 
-  //
-  // The same three conditions diversity_auto_apply_settings() draws: the
-  // thread comes up or goes down when the objective crosses Off, the
-  // transform is rebuilt when its length changes, and the pilot
-  // correlator's front end is built or torn down when a RADE reference is
-  // taken up or left.
-  //
+  /*
+  ** The same three conditions diversity_auto_apply_settings() draws: the
+  ** thread comes up or goes down when the objective crosses Off, the
+  ** transform is rebuilt when its length changes, and the pilot
+  ** correlator's front end is built or torn down when a RADE reference is
+  ** taken up or left.
+  **/
   if (was_off != (div_auto_mode == DIV_MANUAL) ||
       old_res != div_target_hz() ||
       (old_ref != div_auto_ref &&
@@ -4740,25 +4740,25 @@ void diversity_auto_mode_changed(int mode) {
     diversity_auto_restart();
   }
 
-  //
-  // Deliberately not diversity_auto_invert(), even when the objective
-  // crosses between Null and Sum. There the operator asked for the weight
-  // in force to be turned over; here two unrelated blocks merely happen
-  // to differ, and the retune has invalidated the statistics behind the
-  // old weight anyway.
-  //
+  /*
+  ** Deliberately not diversity_auto_invert(), even when the objective
+  ** crosses between Null and Sum. There the operator asked for the weight
+  ** in force to be turned over; here two unrelated blocks merely happen
+  ** to differ, and the retune has invalidated the statistics behind the
+  ** old weight anyway.
+  **/
   diversity_auto_reset();
 }
 
-//
-// Clamp everything in a settings block to what the controls can express.
-//
-// A props file can be hand-edited or written by a future version, and an
-// out-of-range value is hard to diagnose from the UI: a bad reference
-// shows a blank combo, and a coherence threshold above 1.0 wedges the
-// loop in permanent HOLD with nothing on screen to say why. Every block
-// goes through here, not just the live one.
-//
+/*
+** Clamp everything in a settings block to what the controls can express.
+**
+** A props file can be hand-edited or written by a future version, and an
+** out-of-range value is hard to diagnose from the UI: a bad reference
+** shows a blank combo, and a coherence threshold above 1.0 wedges the
+** loop in permanent HOLD with nothing on screen to say why. Every block
+** goes through here, not just the live one.
+**/
 static void div_settings_validate(DIV_SETTINGS *s) {
   if (s->mode < DIV_MANUAL || s->mode > DIV_AUTO_BEST) {
     s->mode = DIV_MANUAL;
@@ -4770,10 +4770,10 @@ static void div_settings_validate(DIV_SETTINGS *s) {
 
   s->follow_filter = s->follow_filter ? 1 : 0;
 
-  //
-  // Each reference's own threshold, and the live one. These share the
-  // slider's range; RADE V1's is pinned below.
-  //
+  /*
+  ** Each reference's own threshold, and the live one. These share the
+  ** slider's range; RADE V1's is pinned below.
+  **/
   {
     double *c[] = { &s->coherence_min, &s->band_cohmin, &s->carrier_cohmin,
                     &s->digital_cohmin, &s->cw_cohmin
@@ -4786,40 +4786,40 @@ static void div_settings_validate(DIV_SETTINGS *s) {
     }
   }
 
-  //
-  // Values no control can produce - zero or less, or not a number - are
-  // treated as missing and given the default, not clamped to the nearest
-  // legal value. A settings block saved before it was ever restored is all
-  // zeros, and clamping that yields 0.2 s averaging and a 20 Hz window
-  // with Follow off: legal, and useless.
-  //
+  /*
+  ** Values no control can produce - zero or less, or not a number - are
+  ** treated as missing and given the default, not clamped to the nearest
+  ** legal value. A settings block saved before it was ever restored is all
+  ** zeros, and clamping that yields 0.2 s averaging and a 20 Hz window
+  ** with Follow off: legal, and useless.
+  **/
   if (!(s->tau > 0.0))        { s->tau = 2.0; }
 
-  //
-  // 0.2, not 0.1, to match the slider's minimum.
-  //
+  /*
+  ** 0.2, not 0.1, to match the slider's minimum.
+  **/
   if (s->tau < 0.2)  { s->tau = 0.2; }
 
-  //
-  // 6 s is the slider's top (DIV_TAU_MAX in diversity_menu.c). A props file
-  // or client from before the cap is brought down to it.
-  //
+  /*
+  ** 6 s is the slider's top (DIV_TAU_MAX in diversity_menu.c). A props file
+  ** or client from before the cap is brought down to it.
+  **/
   if (s->tau > 6.0)  { s->tau = 6.0; }
 
-  //
-  // The widths: 20.0, not 10.0, because the spin button's minimum is 20
-  // and a restored value below it was silently snapped up the first time
-  // the menu was opened.
-  //
-  // The centres are deliberately generous: the window is allowed outside
-  // the passband, and how far is a function of the sample rate, so
-  // div_bin_range() does the real limiting against the Nyquist frequency
-  // at the rate in use.
-  //
-  // A width below 20 Hz cannot have been set from the menu, so it is not
-  // an operator's window: that reference goes back to its default window,
-  // and if it is the live one, back to following the RX filter.
-  //
+  /*
+  ** The widths: 20.0, not 10.0, because the spin button's minimum is 20
+  ** and a restored value below it was silently snapped up the first time
+  ** the menu was opened.
+  **
+  ** The centres are deliberately generous: the window is allowed outside
+  ** the passband, and how far is a function of the sample rate, so
+  ** div_bin_range() does the real limiting against the Nyquist frequency
+  ** at the rate in use.
+  **
+  ** A width below 20 Hz cannot have been set from the menu, so it is not
+  ** an operator's window: that reference goes back to its default window,
+  ** and if it is the live one, back to following the RX filter.
+  **/
   double *widths[]  = { &s->width, &s->band_width, &s->carrier_width, &s->digital_width,
                         &s->cw_width
                       };
@@ -4868,35 +4868,35 @@ static void div_group_save(int g, const DIV_SETTINGS *s) {
   SetPropF1("diversity_group[%d].cw_width",       g, s->cw_width);
 }
 
-//
-// The block arrives seeded with the settings that were in force, and
-// GetProp leaves a field alone when its key is absent, so a props file
-// written before this existed gives every group what the radio was last
-// set to - which is exactly the old single-block behaviour, until the
-// operator moves a control in one mode and not another.
-//
-//
-// What a group starts from when the props file holds no diversity
-// settings at all - a fresh install. An operator with settings of their
-// own keeps them in every mode: a file from before the per-group blocks
-// seeds every group from its flat keys, and a group's own keys win over
-// both (div_group_restore() runs after this).
-//
-// CW starts on the CW reference, at 0.2 s averaging. The CW captures were
-// recorded at 0.33 to 1.05 s; swept over eleven of them the short end of
-// the slider scored +0.20 dB mean against -0.40 at 1.0 s and -0.19 at
-// 2.0 s (feature/auto-diversity, 565c6e40) - a CW result, not a general
-// one, so it is a seed for this group and not a global default. The live
-// window and threshold are the CW reference's own, as a reference change
-// would bring them in.
-//
-// AM, SAM and DSB start on the Carrier reference: a carrier is what those
-// modes have to lock to. The digital modes start on FSK/Digital. Both
-// take the reference's own threshold and hand-placed window, as CW does,
-// and keep the 2.0 s averaging. Follow RX Filter stays ticked in every
-// group, so the window only takes effect once an operator unticks it. These two are chosen by what the modes carry, not by a
-// sweep (LC-061).
-//
+/*
+** The block arrives seeded with the settings that were in force, and
+** GetProp leaves a field alone when its key is absent, so a props file
+** written before this existed gives every group what the radio was last
+** set to - which is exactly the old single-block behaviour, until the
+** operator moves a control in one mode and not another.
+**
+**
+** What a group starts from when the props file holds no diversity
+** settings at all - a fresh install. An operator with settings of their
+** own keeps them in every mode: a file from before the per-group blocks
+** seeds every group from its flat keys, and a group's own keys win over
+** both (div_group_restore() runs after this).
+**
+** CW starts on the CW reference, at 0.2 s averaging. The CW captures were
+** recorded at 0.33 to 1.05 s; swept over eleven of them the short end of
+** the slider scored +0.20 dB mean against -0.40 at 1.0 s and -0.19 at
+** 2.0 s (feature/auto-diversity, 565c6e40) - a CW result, not a general
+** one, so it is a seed for this group and not a global default. The live
+** window and threshold are the CW reference's own, as a reference change
+** would bring them in.
+**
+** AM, SAM and DSB start on the Carrier reference: a carrier is what those
+** modes have to lock to. The digital modes start on FSK/Digital. Both
+** take the reference's own threshold and hand-placed window, as CW does,
+** and keep the 2.0 s averaging. Follow RX Filter stays ticked in every
+** group, so the window only takes effect once an operator unticks it. These two are chosen by what the modes carry, not by a
+** sweep (LC-061).
+**/
 static void div_group_seed(int g, DIV_SETTINGS *s) {
   switch (g) {
   case DIV_GROUP_CW:
@@ -4949,17 +4949,17 @@ static void div_group_restore(int g, DIV_SETTINGS *s) {
 }
 
 void diversity_auto_save_state(void) {
-  //
-  // The radio owns these. A client adopts what it finds on connect, so
-  // saving them here would leave it carrying the last radio's settings
-  // into its own next session as a standalone radio.
-  //
+  /*
+  ** The radio owns these. A client adopts what it finds on connect, so
+  ** saving them here would leave it carrying the last radio's settings
+  ** into its own next session as a standalone radio.
+  **/
   if (radio_is_remote) { return; }
 
-  //
-  // The live values are the current group's, and have not been filed
-  // away since the last mode change.
-  //
+  /*
+  ** The live values are the current group's, and have not been filed
+  ** away since the last mode change.
+  **/
   if (div_group_current >= 0) {
     diversity_auto_get_settings(&div_group_set[div_group_current]);
   }
@@ -4992,11 +4992,11 @@ void diversity_auto_save_state(void) {
 }
 
 void diversity_auto_restore_state(void) {
-  //
-  // Whether the file holds any diversity settings at all. GetProp leaves
-  // a variable alone when its key is absent, so a value no reference can
-  // take says the key was not there. See div_group_seed().
-  //
+  /*
+  ** Whether the file holds any diversity settings at all. GetProp leaves
+  ** a variable alone when its key is absent, so a value no reference can
+  ** take says the key was not there. See div_group_seed().
+  **/
   int saved_ref = -1;
   GetPropI0("diversity_auto_ref",            saved_ref);
   const int fresh = (saved_ref < 0);
@@ -5006,12 +5006,12 @@ void diversity_auto_restore_state(void) {
   GetPropF0("diversity_auto_width",          div_auto_width);
   GetPropF0("diversity_auto_tau",            div_auto_tau);
   GetPropF0("diversity_auto_coherence_min",  div_auto_coherence_min);
-  //
-  // A file written before these existed carries none of them, and GetProp
-  // leaves a field alone when its key is absent - so each reference
-  // inherits the single diversity_auto_coherence_min just read, which is
-  // exactly the behaviour that file was written under.
-  //
+  /*
+  ** A file written before these existed carries none of them, and GetProp
+  ** leaves a field alone when its key is absent - so each reference
+  ** inherits the single diversity_auto_coherence_min just read, which is
+  ** exactly the behaviour that file was written under.
+  **/
   div_band_cohmin = div_carrier_cohmin = div_digital_cohmin = div_auto_coherence_min;
   GetPropF0("diversity_band_cohmin",         div_band_cohmin);
   GetPropF0("diversity_carrier_cohmin",      div_carrier_cohmin);
@@ -5022,11 +5022,11 @@ void diversity_auto_restore_state(void) {
   GetPropF0("diversity_carrier_width",       div_carrier_width);
   GetPropF0("diversity_digital_centre",      div_digital_centre);
   GetPropF0("diversity_digital_width",       div_digital_width);
-  //
-  // Not seeded from diversity_auto_coherence_min as the three above are:
-  // a file written before CW existed was never run on it, so it gets
-  // CW's own default.
-  //
+  /*
+  ** Not seeded from diversity_auto_coherence_min as the three above are:
+  ** a file written before CW existed was never run on it, so it gets
+  ** CW's own default.
+  **/
   GetPropF0("diversity_cw_cohmin",           div_cw_cohmin);
   GetPropF0("diversity_cw_centre",           div_cw_centre);
   GetPropF0("diversity_cw_width",            div_cw_width);
@@ -5035,10 +5035,10 @@ void diversity_auto_restore_state(void) {
   div_auto_normalise = div_auto_normalise ? 1 : 0;
 #endif
 
-  //
-  // Validate what came out of the file, then use it to seed every group
-  // that the file has nothing of its own to say about.
-  //
+  /*
+  ** Validate what came out of the file, then use it to seed every group
+  ** that the file has nothing of its own to say about.
+  **/
   DIV_SETTINGS base;
   diversity_auto_get_settings(&base);
   div_settings_validate(&base);
@@ -5053,14 +5053,14 @@ void diversity_auto_restore_state(void) {
     div_settings_validate(&div_group_set[g]);
   }
 
-  //
-  // Back to "nothing filed away yet". No receiver exists yet, so
-  // diversity_auto_mode_changed() has not announced a mode and which
-  // group the live values belong to is not knowable here; the first call
-  // adopts that group's block, which for a file written by this version
-  // is the same thing the flat keys just gave us. Without the reset, that
-  // first call would file the live values under whichever group was
-  // current before the restore and overwrite the block just read for it.
-  //
+  /*
+  ** Back to "nothing filed away yet". No receiver exists yet, so
+  ** diversity_auto_mode_changed() has not announced a mode and which
+  ** group the live values belong to is not knowable here; the first call
+  ** adopts that group's block, which for a file written by this version
+  ** is the same thing the flat keys just gave us. Without the reset, that
+  ** first call would file the live values under whichever group was
+  ** current before the restore and overwrite the block just read for it.
+  **/
   div_group_current = -1;
 }

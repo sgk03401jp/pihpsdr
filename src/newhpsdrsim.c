@@ -16,16 +16,16 @@
 *
 */
 
-//
-// Some compile time options to be defined:
-//
-// TXIQ_FIFO:   monitors the TX FIFO filling
-// LOGFIRST:    dumps the TX IQ samples to a file,
-//              the first ones after an RX/TX transition
-// LOGNUM:      Number of samples to be dumped if LOGFIRST is define
-// RXIQPLAY:    If LOGFIRST is defined, use samples from the LOGFIRST buffer
-//              and re-play them in the ADC1 (without noise)
-//
+/*
+** Some compile time options to be defined:
+**
+** TXIQ_FIFO:   monitors the TX FIFO filling
+** LOGFIRST:    dumps the TX IQ samples to a file,
+**              the first ones after an RX/TX transition
+** LOGNUM:      Number of samples to be dumped if LOGFIRST is define
+** RXIQPLAY:    If LOGFIRST is defined, use samples from the LOGFIRST buffer
+**              and re-play them in the ADC1 (without noise)
+**/
 
 //#define TXIQ_FIFO
 //#define LOGFIRST

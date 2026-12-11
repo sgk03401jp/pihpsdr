@@ -111,7 +111,7 @@ void sendRawData(pcap_t *handle, unsigned char hw[6], unsigned char *data, off_t
 #define HAVE_MAC_ADDRESS 0x03  /* Sent as response to READ_METIS_MAC */
 #define HAVE_IP_ADDRESS  0x04  /* Sent as response to READ_METIS_IP */
 
-// The state of our program.
+/* The state of our program. */
 
 #define STATE_QUERYMAC  0  /* Query MAC address of radio */
 #define STATE_QUERYIP   1  /* Query IP address of radio */
@@ -210,7 +210,7 @@ int main(int argc, char **argv) {
   have_addr = 0;
   while (ifp != NULL) {
     if (do_lookup && strcmp(ifp->name, dev)) {
-      // we are looking for a specific interface, skip all others
+      /* we are looking for a specific interface, skip all others */
       ifp = ifp->next;
       continue;
     }
@@ -348,7 +348,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     close(rbffd);
-    // pad with 0xFF up to the next multiple of 256
+    /* pad with 0xFF up to the next multiple of 256 */
     for (i = rbflen; i < rbfxfr; i++) {
       rbfcontent[i] = 0xff;
     }

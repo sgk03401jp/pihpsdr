@@ -247,12 +247,12 @@ int main(int argc, char **argv) {
           printf("IP address set to (%d,%d,%d,%d)\n", myip[0], myip[1], myip[2], myip[3]);
           break;
         case ERASE_METIS_FLASH:
-          sleep(2);  // well, erase takes  some time
+          sleep(2);  /* well, erase takes  some time */
           sendRawCommand(descr, hismac, ERASE_DONE, NULL, 0);
           printf("Erased.\n");
           break;
         case PROGRAM_METIS_FLASH:
-          // data is 276 bytes long
+          /* data is 276 bytes long */
           if (outfd < 0 && outfile != NULL) {
             progress = 0;
             outfd = open(outfile, O_WRONLY | O_CREAT | O_TRUNC, 0600);
@@ -265,7 +265,7 @@ int main(int argc, char **argv) {
             write (outfd, packet + 20, 256);
             printf("Writing to file %s: %5d\r", outfile, progress++);
             fflush(stdout);
-            count = 100; // timeout is 10msec so we wait for 1 sec.
+            count = 100; /* timeout is 10msec so we wait for 1 sec. */
           }
           sendRawCommand(descr, hismac, SEND_MORE, NULL, 0);
           break;

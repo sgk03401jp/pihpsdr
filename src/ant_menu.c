@@ -216,8 +216,10 @@ static void show_xvtr(void) {
   gtk_widget_set_name(label, "boldlabel");
   gtk_grid_attach(GTK_GRID(mygrid), label, 2, 0, 1, 1);
   if (num > 1) {
-    // Only if there is more than one xvtr band, the
-    // second column is used
+    /* 
+     * Only if there is more than one xvtr band, the
+     * second column is used
+     */
     label = gtk_label_new("   ");
     gtk_grid_attach(GTK_GRID(mygrid), label, 3, 0, 1, 1);
     label = gtk_label_new("Band");

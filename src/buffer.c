@@ -16,36 +16,36 @@
 *
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//                                                                            //
-// This file contains all code for dynamic buffer allocation/release          //
-// management. The buffers are all similar, but contain data blocks           //
-// of different size (P1 Metis: 1032 bytes, P1 Ozy: 2048 bytes,               //
-// P2: 1500 bytes).                                                           //
-//                                                                            //
-// Buffers are allocated once and stay alive during the whole duration        //
-// of the program. They are put in a linear linked list, such that            //
-// the search for a free buffer can take much time (cycling through           //
-// the whole list). But this seemingly dumb method has two advantages:        //
-// - no malloc/free/mutex/atomic test-and-set during allocating and release,  //
-// - in normal operation, when only few buffers are used, the same            //
-//   buffers are used again and again so they stay in L1 cache                //
-//                                                                            //
-// To address possible problems with the "O(N)" cycling through the           //
-// buffer list, each buffer lists exists as eight siblings which are          //
-// used in a round-robin fashion.                                             //
-//                                                                            //
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**                                                                            **
+** This file contains all code for dynamic buffer allocation/release          **
+** management. The buffers are all similar, but contain data blocks           **
+** of different size (P1 Metis: 1032 bytes, P1 Ozy: 2048 bytes,               **
+** P2: 1500 bytes).                                                           **
+**                                                                            **
+** Buffers are allocated once and stay alive during the whole duration        **
+** of the program. They are put in a linear linked list, such that            **
+** the search for a free buffer can take much time (cycling through           **
+** the whole list). But this seemingly dumb method has two advantages:        **
+** - no malloc/free/mutex/atomic test-and-set during allocating and release,  **
+** - in normal operation, when only few buffers are used, the same            **
+**   buffers are used again and again so they stay in L1 cache                **
+**                                                                            **
+** To address possible problems with the "O(N)" cycling through the           **
+** buffer list, each buffer lists exists as eight siblings which are          **
+** used in a round-robin fashion.                                             **
+**                                                                            **
+*******************************************************************************/
 
 #include "buffer.h"
 #include "main.h"
 #include "message.h"
 
-////////////////////////////////////////////////////////////////////////////////
-//                                                                            //
-//                             METIS buffers                                  //
-//                                                                            //
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**                                                                            **
+**                             METIS buffers                                  **
+**                                                                            **
+********************************************************************************/
 
 static metisbuffer *metisbuflist[8];
 static unsigned int nummetisbuf;
@@ -83,11 +83,11 @@ metisbuffer *get_metisbuffer(void) {
 }
 
 #ifdef USBOZY
-////////////////////////////////////////////////////////////////////////////////
-//                                                                            //
-//                            USB OZY buffers                                 //
-//                                                                            //
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**                                                                            **
+**                            USB OZY buffers                                 **
+**                                                                            **
+********************************************************************************/
 
 static ozybuffer *ozybuflist[8];
 static unsigned int numozybuf;
@@ -126,11 +126,11 @@ ozybuffer *get_ozybuffer(void) {
 
 #endif
 
-////////////////////////////////////////////////////////////////////////////////
-//                                                                            //
-//                               P2 buffers                                   //
-//                                                                            //
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**                                                                            **
+**                               P2 buffers                                   **
+**                                                                            **
+********************************************************************************/
 
 static p2buffer *p2buflist[8];
 static unsigned int p2numbuf;
@@ -201,22 +201,22 @@ void mark_p2buffers_free(void) {
   }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                                                                            //
-//                             P2 XDMA buffers                                //
-//                                                                            //
-////////////////////////////////////////////////////////////////////////////////
-//
-// The XDMA code allocates buffers from three independend threads
-// HighPrio, MicAudio, and a combined thread for all DDCs).
-//
-// To avoid thread synchronization (mutexes), different buffer pools
-// must be used for the three cases. We use three different functions so we can
-// do pre-allocation in different amounts.  // We allocate buffers in bunches of 64 for the DDC thread, and in smaller
-// bunches of 16 for the HP and MicAudio thread. So the minimum number of
-// buffers allocated at program start is 512 for DDC, 128 for HP, and 128 for MicAudio.
-//
-////////////////////////////////////////////////////////////////////////////////
+/*******************************************************************************
+**                                                                            **
+**                             P2 XDMA buffers                                **
+**                                                                            **
+********************************************************************************
+**
+** The XDMA code allocates buffers from three independend threads
+** HighPrio, MicAudio, and a combined thread for all DDCs).
+**
+** To avoid thread synchronization (mutexes), different buffer pools
+** must be used for the three cases. We use three different functions so we can
+** do pre-allocation in different amounts.  ** We allocate buffers in bunches of 64 for the DDC thread, and in smaller
+** bunches of 16 for the HP and MicAudio thread. So the minimum number of
+** buffers allocated at program start is 512 for DDC, 128 for HP, and 128 for MicAudio.
+**
+********************************************************************************/
 
 static p2buffer *satrxbuflist[8];   // for XMDA DDC thread buffers
 static p2buffer *sathpbuflist[8];   // for XDMA high-prio thread buffers

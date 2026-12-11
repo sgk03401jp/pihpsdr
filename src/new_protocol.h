@@ -59,15 +59,15 @@ extern void saturn_post_iq_data(int ddc, p2buffer *buffer);
 extern void saturn_post_micaudio(p2buffer *buffer);
 extern void saturn_post_high_priority(p2buffer *buffer);
 
-//
-// if DUMP_TX_DATA is #defined, the first 1000000 samples
-// after a RXTX transition are dumped to a file at the
-// next TXRX transition. The value of DUMP_TX_DATA
-// allows to dump either the TX IQ data sent to the radio,
-// or the RX or TX feedback data. PURESIGNAL must be enabled
-// to use TXFDBK or RXFDBK.
-// (This is only implemented for P2).
-//
+/*
+** if DUMP_TX_DATA is #defined, the first 1000000 samples
+** after a RXTX transition are dumped to a file at the
+** next TXRX transition. The value of DUMP_TX_DATA
+** allows to dump either the TX IQ data sent to the radio,
+** or the RX or TX feedback data. PURESIGNAL must be enabled
+** to use TXFDBK or RXFDBK.
+** (This is only implemented for P2).
+**/
 #define DUMP_TXIQ   1
 #define DUMP_TXFDBK 2
 #define DUMP_RXFDBK 3

@@ -79,11 +79,11 @@ guint check_vfo_timer_id = 0;
 static int cl_sock_udp = -1;
 static struct sockaddr_in server_address;
 
-//
-// old_rx1mode and old_txmode store the current RX1 and TX mode
-// and this is used to detect mode changes which may then
-// induce a change of the local audio setup
-//
+/*
+ * old_rx1mode and old_txmode store the current RX1 and TX mode
+ * and this is used to detect mode changes which may then
+ * induce a change of the local audio setup
+ */
 static int old_rx1mode = -1;
 static int old_txmode = -1;
 
@@ -92,10 +92,10 @@ OpusDecoder *opus_dec[2];
 
 static gpointer client_tcp_thread(gpointer arg);
 
-//
-// version of connect() which takes a time-out.
-// take from monoxid.net
-//
+/*
+ * version of connect() which takes a time-out.
+ * take from monoxid.net
+ */
 
 static int connect_wait (int sockno, struct sockaddr *addr, size_t addrlen, struct timeval *timeout) {
   int res, opt;
@@ -146,22 +146,22 @@ static int connect_wait (int sockno, struct sockaddr *addr, size_t addrlen, stru
   return 0;
 }
 
-//
-// Return values:
-//  0  successfully connected
-// -1  general error
-// -2  timeout upon connecting
-// -3  host name could not be resolved
-// -4  wrong version number
-// -5  wrong password
-//
+/*
+ * Return values:
+ *  0  successfully connected
+ * -1  general error
+ * -2  timeout upon connecting
+ * -3  host name could not be resolved
+ * -4  wrong version number
+ * -5  wrong password
+ */
 int radio_connect_remote(char *host, int port, const char *pwd) {
   struct timeval timeout;
   int on = 1;
   int rc, err;
-  //
-  // store data for reconnect
-  //
+  /*
+   * store data for reconnect
+   */
   client_port = port;
   snprintf(client_host, sizeof(client_host), "%s", host);
   snprintf(client_pwd,  sizeof(client_pwd),  "%s", pwd);
@@ -226,11 +226,11 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     return -5;
   }
   snprintf(server_host, sizeof(server_host), "%s:%d", host, port);
-  //
-  // Negotiate Audio compression. We first check if we can initialise
-  // the Opus codecs, and then send what we want. The server then
-  // tries to initialise its codecs as well, and sends back what he can.
-  //
+  /*
+   * Negotiate Audio compression. We first check if we can initialise
+   * the Opus codecs, and then send what we want. The server then
+   * tries to initialise its codecs as well, and sends back what he can.
+   */
   switch (audio_compression) {
   case 0:
   default:
@@ -240,10 +240,12 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     opus_dec[1] = NULL;
     break;
   case 1:
-    // application = VOIP
-    // bitrate     = 32000
-    // complexity  = 5
-    // signal      = voice
+    /*
+     * application = VOIP
+     * bitrate     = 32000
+     * complexity  = 5
+     * signal      = voice
+     */
     tx_opus_enc = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_VOIP, &err);
     if (err != OPUS_OK || tx_opus_enc == NULL) {
       t_print("TX Opus encoder create failed: %s\n", opus_strerror(err));
@@ -255,10 +257,12 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     }
     break;
   case 2:
-    // application = AUDIO
-    // bitrate     = 64000
-    // complexity  = 5
-    // signal      = music
+    /*
+     * application = AUDIO
+     * bitrate     = 64000
+     * complexity  = 5
+     * signal      = music
+     */
     tx_opus_enc = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_AUDIO, &err);
     if (err != OPUS_OK || tx_opus_enc == NULL) {
       t_print("TX Opus encoder create failed: %s\n", opus_strerror(err));
@@ -270,10 +274,12 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     }
     break;
   case 3:
-    // application = AUDIO
-    // bitrate     = 64000
-    // complexity  = 5
-    // signal      = music
+    /*
+     * application = AUDIO
+     * bitrate     = 64000
+     * complexity  = 5
+     * signal      = music
+     */
     tx_opus_enc = opus_encoder_create(OPUS_SAMPLE_RATE, 1, OPUS_APPLICATION_AUDIO, &err);
     if (err != OPUS_OK || tx_opus_enc == NULL) {
       t_print("TX Opus encoder create failed: %s\n", opus_strerror(err));
@@ -316,26 +322,26 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     t_print("%s: 64 kbps AUDIO Compression used.\n", __func__);
     break;
   }
-  //
-  // Open UDP socket.
-  //
+  /*
+   * Open UDP socket.
+   */
   if ((cl_sock_udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
     t_perror("Client: UDP socket");
     close(cl_sock_tcp);
     return -1;
   }
-  //
-  // "connect" the UDP socket, that is, associate it with the server addr/port.
-  // This implies we must use "send" rather than "sentto" on this socket
-  //
+  /*
+   * "connect" the UDP socket, that is, associate it with the server addr/port.
+   * This implies we must use "send" rather than "sentto" on this socket
+   */
   if (connect(cl_sock_udp, (struct sockaddr *)&server_address, sizeof(server_address)) < 0) {
     t_perror("Client UDP connect");
   }
-  //
-  // Wait shortly before sending first UDP packet, to allow the server setting up
-  // the UDP port. This is almost never necessary, but hit me when debugging and
-  // running client and server on the same machine.
-  //
+  /*
+   * Wait shortly before sending first UDP packet, to allow the server setting up
+   * the UDP port. This is almost never necessary, but hit me when debugging and
+   * running client and server on the same machine.
+   */
   usleep(100000);
   if (send(cl_sock_udp, sha, SHA512_DIGEST_LENGTH, 0) < 0) {
     t_perror("Client: UDP test packet");
@@ -343,22 +349,22 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
     close(cl_sock_udp);
     return -1;
   }
-  //
-  // Start TCP thread. This thread will start the radio if it gets
-  // the START_RADIO command.
-  // UDP and CW thread will be created at the end of radio_client_start()
-  //
+  /*
+   * Start TCP thread. This thread will start the radio if it gets
+   * the START_RADIO command.
+   * UDP and CW thread will be created at the end of radio_client_start()
+   */
   g_thread_new("remote_client_tcp", client_tcp_thread, &server_host);
   return 0;
 }
 
-//
-// In remote operation, this thread is called instead of
-// tx_add_mic_sample. It fires exactly every 2 msec,
-// and then calls for 96 microphone samples which it puts into
-// a buffer. When this is full (after possible compression), it
-// is sent to the server.
-//
+/*
+ * In remote operation, this thread is called instead of
+ * tx_add_mic_sample. It fires exactly every 2 msec,
+ * and then calls for 96 microphone samples which it puts into
+ * a buffer. When this is full (after possible compression), it
+ * is sent to the server.
+ */
 static gpointer remote_txaudio_thread(gpointer data) {
   TRANSMITTER *tx = (TRANSMITTER *) data;
   struct timespec ts;
@@ -379,24 +385,24 @@ static gpointer remote_txaudio_thread(gpointer data) {
         sample = audio_get_next_mic_sample(tx);
       }
 #ifdef TCI
-      //
-      // This overwrites _sample if TCI audio is available
-      //
+      /*
+       * This overwrites _sample if TCI audio is available
+       */
       if (tci_audio_tx_active) {
         sample = tci_get_next_mic_sample();
       }
 #endif
-      //
-      // VOX START
-      //
+      /*
+       * VOX START
+       */
       if (cwmode) {
         vox_triggered = 0;
         vox_count = 0;
         sample = 0.0;
       }
-      //
-      // Set vox_max1/2 even when VOX is not enabled
-      //
+      /*
+       * Set vox_max1/2 even when VOX is not enabled
+       */
       double amplitude = fabs(sample);
       if (amplitude > vox_max1) {
         vox_max1 = amplitude;
@@ -420,21 +426,21 @@ static gpointer remote_txaudio_thread(gpointer data) {
           }
         }
       }
-      //
-      // VOX END
-      //
+      /*
+       * VOX END
+       */
       if (tx_opus_enc) {
-        //
-        // Put sample into OPUS buffer.
-        // If this if full, compress and send it.
-        //
+        /*
+         * Put sample into OPUS buffer.
+         * If this if full, compress and send it.
+         */
         tx_pcm_buf[tx_pcm_idx++] = (opus_int16)(sample * 32767.0);
         if (tx_pcm_idx >= OPUS_FRAME_SIZE) {
           if ((radio_is_transmitting() || vox_triggered) && !cwmode) {
-            //
-            // The actual transmission of the mic audio samples only takes  place
-            // if we *need* them (note VOX is handled locally)
-            //
+            /*
+             * The actual transmission of the mic audio samples only takes  place
+             * if we *need* them (note VOX is handled locally)
+             */
             static OPUS_AUDIO_DATA tx_pkt;
             SYNC(tx_pkt.header.sync);
             tx_pkt.header.data_type = to_16(INFO_TXAUDIO_OPUS);
@@ -449,10 +455,10 @@ static gpointer remote_txaudio_thread(gpointer data) {
             }
             tx_pcm_idx = 0;
           } else {
-            //
-            // Since we are NOT transmitting, delete first half of the buffer
-            // so that if a RX/TX transition occurs, there  is "some" data available
-            //
+            /*
+             * Since we are NOT transmitting, delete first half of the buffer
+             * so that if a RX/TX transition occurs, there  is "some" data available
+             */
             memcpy(tx_pcm_buf, tx_pcm_buf + (OPUS_FRAME_SIZE / 2), (OPUS_FRAME_SIZE / 2) * sizeof(opus_int16));
             tx_pcm_idx = (OPUS_FRAME_SIZE / 2);
           }
@@ -564,12 +570,12 @@ void start_vfo_timer(void) {
   check_vfo_timer_id = gdk_threads_add_timeout_full(G_PRIORITY_HIGH_IDLE, 100, check_vfo, NULL, NULL);
 }
 
-////////////////////////////////////////////////////////////////////////////
-//
-// Functions to be run in the GTK idle queue. These functions have to
-// deallocate the data provided to them at the end
-//
-////////////////////////////////////////////////////////////////////////////
+/****************************************************************************
+**
+** Functions to be run in the GTK idle queue. These functions have to
+** deallocate the data provided to them at the end
+**
+****************************************************************************/
 
 static int client_info_display(gpointer ptr) {
   const DISPLAY_DATA *data  = (DISPLAY_DATA *)ptr;
@@ -715,24 +721,24 @@ static int client_spectrum(gpointer ptr) {
   g_free(ptr);
   return G_SOURCE_REMOVE;
 }
-////////////////////////////////////////////////////////////////////////////
-//
-// client_tcp_thread and client_udp_thread are running on the "remote"
-// computer (which communicates with the server on the "local" computer)
-//
-// It receives a lot of data which is stored to get the proper menus etc.,
-// but this data does not affect any radio operation (all of which runs
-// on the "local" computer)
-//
-// The UDP thread receives the periodically sent data which should be
-// discarded if the connection "hangs" for a short time. Currently this is
-//  - RX audio
-//  - RX and TX spectrum
-//  - INFO_DISPLAY and INFO_PS data
-//
-// The TCP thread receives all messages that should not get lost, and that
-// make sense to receive after a short "hang"
-////////////////////////////////////////////////////////////////////////////
+/****************************************************************************
+**
+** client_tcp_thread and client_udp_thread are running on the "remote"
+** computer (which communicates with the server on the "local" computer)
+**
+** It receives a lot of data which is stored to get the proper menus etc.,
+** but this data does not affect any radio operation (all of which runs
+** on the "local" computer)
+**
+** The UDP thread receives the periodically sent data which should be
+** discarded if the connection "hangs" for a short time. Currently this is
+**  - RX audio
+**  - RX and TX spectrum
+**  - INFO_DISPLAY and INFO_PS data
+**
+** The TCP thread receives all messages that should not get lost, and that
+** make sense to receive after a short "hang"
+****************************************************************************/
 
 gpointer client_udp_thread(gpointer arg) {
   char *buffer;

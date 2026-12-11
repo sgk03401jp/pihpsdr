@@ -51,10 +51,10 @@
 MIDI_DEVICE midi_devices[MAX_MIDI_DEVICES];
 int n_midi_devices;
 
-//
-// The following must not reside in midi_devices since it
-// needs special #includes
-//
+/*
+ * The following must not reside in midi_devices since it
+ * needs special #includes
+ */
 static pthread_t midi_thread_id[MAX_MIDI_DEVICES];
 static char *midi_port[MAX_MIDI_DEVICES];
 static snd_rawmidi_t *midi_input[MAX_MIDI_DEVICES];
@@ -78,7 +78,7 @@ static void *midi_thread(void *arg) {
     midi_devices[index].active = 0;
     return NULL;
   }
-  // replaced alloca by variable-length array
+  /* replaced alloca by variable-length array */
   struct pollfd pfds[npfds];
   //pfds = alloca(npfds * sizeof(struct pollfd));
   ret = snd_rawmidi_poll_descriptors(input, pfds, npfds);
@@ -109,16 +109,16 @@ static void *midi_thread(void *arg) {
       break;
     }
     if (!(revents & POLLIN)) { continue; }
-    // something has arrived
+    /* something has arrived */
     ret = snd_rawmidi_read(input, buf, sizeof(buf));
     if (ret == 0) { continue; }
     if (ret < 0) {
       t_print("%s: cannot read from port \"%s\": %s\n", __func__, port, snd_strerror(ret));
       continue;
     }
-    //
-    // Parse all bytes in the buffer
-    //
+    /*
+     * Parse all bytes in the buffer
+     */
     for (i = 0; i < ret; i++) {
       parse_midi_byte((int)buf[i], &parser);
     }
@@ -157,24 +157,25 @@ void close_midi_device(int index) {
   t_print("%s: index=%d\n", __func__, index);
   if (index < 0 || index >= MAX_MIDI_DEVICES) { return; }
   if (midi_devices[index].active == 0 && midi_input[index] == NULL) { return; }
-  //
-  // Note that if this is called from get_midi_devices(),
-  // the port and device names do exist but may be wrong.
-  //
-  // Tell thread to stop
-  //
+  /*
+   * Note that if this is called from get_midi_devices(),
+   * the port and device names do exist but may be wrong.
+   *
+   * Tell thread to stop
+   */
   midi_devices[index].active = 0;
-  //
-  // wait for thread to complete
-  //
+  /*
+   * wait for thread to complete
+   */
   if (midi_input[index] != NULL) {
     int ret;
     ret = pthread_join(midi_thread_id[index], NULL);
     if (ret  != 0)  {
       t_print("%s: cannot join: %s\n", __func__, strerror(ret));
     }
-    //
-    // Close MIDI device
+    /*
+     * Close MIDI device
+     */
     if ((ret = snd_rawmidi_close(midi_input[index])) < 0) {
       t_print("%s: cannot close port: %s\n", __func__, snd_strerror(ret));
     }
@@ -206,7 +207,7 @@ void get_midi_devices(void) {
       continue;
     }
     device = -1;
-    // loop through devices of the card
+    /* loop through devices of the card */
     for (;;) {
       if (n_midi_devices >= MAX_MIDI_DEVICES) {
         break;
@@ -217,7 +218,7 @@ void get_midi_devices(void) {
       }
       if (device < 0) { break; }
       //t_print("%s: Found Device=%d on Card=%d\n", __func__, device, card);
-      // found sub-device
+      /* found sub-device */
       snd_rawmidi_info_alloca(&info);
       snd_rawmidi_info_set_device(info, device);
       snd_rawmidi_info_set_stream(info, SND_RAWMIDI_STREAM_INPUT);
@@ -229,7 +230,7 @@ void get_midi_devices(void) {
       }
       //t_print("%s: Number of MIDI input devices: %d\n", __func__, subs);
       if (!subs) { continue; }
-      // subs: number of sub-devices to device on card
+      /* subs: number of sub-devices to device on card */
       for (sub = 0; sub < subs; ++sub) {
         if (n_midi_devices >= MAX_MIDI_DEVICES) {
           break;
@@ -244,21 +245,23 @@ void get_midi_devices(void) {
         }
         devnam = snd_rawmidi_info_get_name(info);
         subnam = snd_rawmidi_info_get_subdevice_name(info);
-        // If there is only one sub-device and it has no name, we  use
-        // devnam for comparison and make a portname of form "hw:x,y",
-        // else we use subnam for comparison and make a portname of form "hw:x,y,z".
+        /*
+         * If there is only one sub-device and it has no name, we  use
+         * devnam for comparison and make a portname of form "hw:x,y",
+         * else we use subnam for comparison and make a portname of form "hw:x,y,z".
+         */
         if (sub == 0 && subnam[0] == '\0') {
           snprintf(portname, sizeof(portname), "hw:%d,%d", card, device);
         } else {
           snprintf(portname, sizeof(portname), "hw:%d,%d,%d", card, device, sub);
           devnam = subnam;
         }
-        //
-        // If the name/port is unchanged at the same position, keep the
-        // existing strings and the running thread. If either changes, close
-        // the old device before replacing midi_port[], because the MIDI
-        // thread keeps a local pointer to that string for diagnostics.
-        //
+        /*
+         * If the name/port is unchanged at the same position, keep the
+         * existing strings and the running thread. If either changes, close
+         * the old device before replacing midi_port[], because the MIDI
+         * thread keeps a local pointer to that string for diagnostics.
+         */
         int match = 1;
         if (midi_devices[n_midi_devices].name == NULL ||
             strcmp(devnam, midi_devices[n_midi_devices].name) != 0) {
@@ -288,7 +291,7 @@ void get_midi_devices(void) {
     if (n_midi_devices >= MAX_MIDI_DEVICES) {
       break;
     }
-    // next card
+    /* next card */
     if ((ret = snd_card_next(&card)) < 0) {
       t_print("%s: cannot determine card number: %s\n", __func__, snd_strerror(ret));
       break;

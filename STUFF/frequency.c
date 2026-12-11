@@ -510,11 +510,11 @@ g_print("getBand for %lld is %s (%d)\n",frequency,info->info,info->band);
     return result;
 }
 
-///////////////////////////////////////////////////////
-//                                                   //
-//   New, self-contained  version of canTransmit()   //
-//                                                   //
-///////////////////////////////////////////////////////
+/******************************************************
+**                                                   **
+**   New, self-contained  version of canTransmit()   **
+**                                                   **
+******************************************************/
 
 #include "radio.h"
 #include "vfo.h"
