@@ -4142,7 +4142,7 @@ void diversity_auto_start(void) {
   plan0 = fftwf_plan_dft_1d(nfft, fftin0, fftout0, FFTW_FORWARD, FFTW_ESTIMATE);
   plan1 = fftwf_plan_dft_1d(nfft, fftin1, fftout1, FFTW_FORWARD, FFTW_ESTIMATE);
   have_plans = 1;
-  */*
+  /*
   ** Under the mutex: a sample-path call that was still in flight when the
   ** previous stop cleared div_auto_running could otherwise enqueue a
   ** stale block after these were reset.
