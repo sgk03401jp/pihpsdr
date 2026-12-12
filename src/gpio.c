@@ -834,7 +834,8 @@ void gpio_set_defaults(int ctrlr) {
      *
      * GPIO17 is connected to the "button" in the WaveShare audio hat,
      *        but may be used for an active-low output if you
-     */        do not use the button.
+     *        do not use the button.
+     */
     CWL_LINE = 5;
     CWR_LINE = 6;
     CWKEY_LINE = 12;

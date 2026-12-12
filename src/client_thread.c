@@ -1362,7 +1362,8 @@ static gpointer client_tcp_thread(gpointer arg) {
     case INFO_VFO: {
       /* sent by the server upon initialisation and as a response to many things (CMD_FREQ, CMD_STEP,
        * CMD_MOVE, CMD_MOVETO, CMD_RCL, CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_CTUN,
-       */ CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
+       * CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
+       */
       VFO_DATA vfo_data;
       if (recv_tcp(cl_sock_tcp, (char *)&vfo_data + sizeof(HEADER), sizeof(VFO_DATA) - sizeof(HEADER)) < 0) { goto ReadErr; }
       int v = vfo_data.vfo;
