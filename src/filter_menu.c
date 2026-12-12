@@ -92,16 +92,16 @@ static gboolean mn_default_cb (GtkWidget *widget, GdkEventButton *event, gpointe
   int n = GPOINTER_TO_INT(data);
   double c;
   double w;
-  //
-  // This is to restore the notch filter to some default value:
-  // place notch in the center of the current pass-band, and
-  // set its width to the minimum
-  //
+  /*
+   * This is to restore the notch filter to some default value:
+   * place notch in the center of the current pass-band, and
+   * set its width to the minimum
+   */
   w = myrx->notch_min_width;
   c = 0.5 * (myrx->filter_low + myrx->filter_high) + vfo[myrx->id].offset;
-  //
-  // setting the spin buttons activates the call backs
-  //
+  /*
+   * setting the spin buttons activates the call backs
+   */
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(mn_center[n]), c);
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(mn_width[n]), w);
   return FALSE;
@@ -166,10 +166,10 @@ static gboolean filter_select_cb (GtkWidget *widget, gpointer data) {
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(current->button), current == choice);
     g_signal_handler_unblock(G_OBJECT(current->button), current->signal);
   }
-  //
-  // if current == choice, the filter will not be changed but the RX filter edges
-  // will be restored to their default values
-  //
+  /*
+   * if current == choice, the filter will not be changed but the RX filter edges
+   * will be restored to their default values
+   */
   current = choice;
   vfo_filter_changed(current->info);
   return FALSE;
@@ -213,9 +213,9 @@ static void mn_width_cb (GtkWidget *widget, gpointer data) {
   rx_set_notch(myrx);
 }
 
-//
-// var_spin_low controls the width for modes that ajust width/shift
-//
+/*
+ * var_spin_low controls the width for modes that ajust width/shift
+ */
 static void var_spin_low_cb (GtkWidget *widget, gpointer data) {
   int f = GPOINTER_TO_UINT(data);
   FILTER *mode_filters = filters[mymode];
@@ -230,18 +230,18 @@ static void var_spin_low_cb (GtkWidget *widget, gpointer data) {
   case modeSAM:
   case modeSPEC:
   case modeDRM:
-    //
-    // Set new width but keep the current shift
-    //
+    /*
+     * Set new width but keep the current shift
+     */
     shift = (filter->low + filter->high) / 2;
     filter->low = shift - val / 2;
     filter->high = shift + val / 2;
     break;
   case modeLSB:
   case modeDIGL:
-    //
-    // The value corresponds to an audio frequency
-    //
+    /*
+     * The value corresponds to an audio frequency
+     */
     filter->high = -val;
     break;
   case modeUSB:
@@ -252,10 +252,10 @@ static void var_spin_low_cb (GtkWidget *widget, gpointer data) {
   if (radio_is_remote) {
     send_filter_var(cl_sock_tcp, mymode, f);
   }
-  //
-  // Perform a "filter changed" operation on all receivers which
-  // use THIS filter.
-  //
+  /*
+   * Perform a "filter changed" operation on all receivers which
+   * use THIS filter.
+   */
   for (int v = 0; v < receivers; v++) {
     if ((vfo[v].mode == mymode) && (vfo[v].filter == f)) {
       vfo_id_filter_changed(v, f);
@@ -263,9 +263,9 @@ static void var_spin_low_cb (GtkWidget *widget, gpointer data) {
   }
 }
 
-//
-// var_spin_low controls the shift for modes that ajust width/shift
-//
+/*
+ * var_spin_low controls the shift for modes that ajust width/shift
+ */
 static void var_spin_high_cb (GtkWidget *widget, gpointer data) {
   int f = GPOINTER_TO_UINT(data);
   int id = myrx->id;
@@ -275,10 +275,10 @@ static void var_spin_high_cb (GtkWidget *widget, gpointer data) {
   int width;
   switch (mymode) {
   case modeCWL:
-    //
-    // Set new shift but keep the current width.
-    // (The shift is in the audio domain)
-    //
+    /*
+     * Set new shift but keep the current width.
+     * (The shift is in the audio domain)
+     */
     width = (filter->high - filter->low);
     filter->low = -val - width / 2;
     filter->high = -val + width / 2;
@@ -289,18 +289,18 @@ static void var_spin_high_cb (GtkWidget *widget, gpointer data) {
   case modeSAM:
   case modeSPEC:
   case modeDRM:
-    //
-    // Set new shift but keep the current width
-    //
+    /*
+     * Set new shift but keep the current width
+     */
     width = (filter->high - filter->low);
     filter->low = val - width / 2;
     filter->high = val + width / 2;
     break;
   case modeLSB:
   case modeDIGL:
-    //
-    // The value corresponds to an audio frequency
-    //
+    /*
+     * The value corresponds to an audio frequency
+     */
     filter->low = -val;
     break;
   case modeUSB:
@@ -311,10 +311,10 @@ static void var_spin_high_cb (GtkWidget *widget, gpointer data) {
   if (radio_is_remote) {
     send_filter_var(cl_sock_tcp, mymode, f);
   }
-  //
-  // Perform a "filter changed" operation on all receivers which
-  // use THIS filter.
-  //
+  /*
+   * Perform a "filter changed" operation on all receivers which
+   * use THIS filter.
+   */
   for (int v = 0; v < receivers; v++) {
     if ((vfo[v].mode == mymode) && (vfo[v].filter == f)) {
       vfo_id_filter_changed(v, f);
@@ -327,13 +327,13 @@ void filter_menu(GtkWidget *parent, int id) {
   dialog = gtk_dialog_new();
   gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(parent));
   char title[64];
-  //
-  // This guards against changing the active receiver while the menu is open
-  //
+  /*
+   * This guards against changing the active receiver while the menu is open
+   */
   if (id >= receivers) {
-    //
-    // If this is VFO-B and only one RX running, we cannot update filters
-    //
+    /*
+     * If this is VFO-B and only one RX running, we cannot update filters
+     */
     return;
   }
   myrx = receiver[id];
@@ -420,15 +420,15 @@ void filter_menu(GtkWidget *parent, int id) {
       col += 2;
     }
     row++;
-    //
-    // Var1 and Var2 separated by a small horizontal line
-    //
+    /*
+     * Var1 and Var2 separated by a small horizontal line
+     */
     w = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
     gtk_widget_set_size_request(w, -1, 3);
     gtk_grid_attach(GTK_GRID(grid), w, 0, row++, 10, 1);
-    //
-    // Place Var1 and Var2 buttons in row+1, row+2
-    //
+    /*
+     * Place Var1 and Var2 buttons in row+1, row+2
+     */
     const FILTER* filter1 = &band_filters[filterVar1];
     const FILTER* filter2 = &band_filters[filterVar2];
     w = gtk_toggle_button_new_with_label(band_filters[filterVar1].title);
@@ -457,9 +457,9 @@ void filter_menu(GtkWidget *parent, int id) {
       gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w), TRUE);
     }
     choice->signal = g_signal_connect(w, "toggled", G_CALLBACK(filter_select_cb), choice);
-    //
-    // The spin buttons either control low/high or width/shift
-    //
+    /*
+     * The spin buttons either control low/high or width/shift
+     */
     switch (mymode) {
     case modeCWL:
     case modeCWU:
@@ -542,9 +542,9 @@ void filter_menu(GtkWidget *parent, int id) {
     g_signal_connect (var2_default_b, "button-press-event", G_CALLBACK(var_default_cb), GINT_TO_POINTER(filterVar2));
     gtk_grid_attach(GTK_GRID(grid), var2_default_b, 8, row + 2, 2, 1);
     row += 3;
-    //
-    // Add a checkbox for the CW audio peak filter, if the mode is CWU/CWL
-    //
+    /*
+     * Add a checkbox for the CW audio peak filter, if the mode is CWU/CWL
+     */
     if (mymode == modeCWU || mymode == modeCWL) {
       w = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
       gtk_widget_set_size_request(w, -1, 3);
@@ -565,9 +565,9 @@ void filter_menu(GtkWidget *parent, int id) {
       row++;
     }
   }
-  //
-  // Add manual multi notch area
-  //
+  /*
+   * Add manual multi notch area
+   */
   w = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_widget_set_size_request(w, -1, 3);
   gtk_grid_attach(GTK_GRID(grid), w, 0, row++, 10, 1);
@@ -584,10 +584,10 @@ void filter_menu(GtkWidget *parent, int id) {
   gtk_widget_set_halign(w, GTK_ALIGN_START);
   gtk_grid_attach(GTK_GRID(grid), w, 5, row, 3, 1);
   row++;
-  //
-  // It is not meant to "spin" until the maxoffset, but the
-  // "Default" button should allow this
-  //
+  /*
+   * It is not meant to "spin" until the maxoffset, but the
+   * "Default" button should allow this
+   */
   double maxoffset = 0.5 * (double)myrx->sample_rate;
   for (int i = 0; i < 3; i++) {
     w = gtk_check_button_new();

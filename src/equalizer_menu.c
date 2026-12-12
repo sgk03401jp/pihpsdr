@@ -140,10 +140,10 @@ void equalizer_menu(GtkWidget *parent) {
   GtkWidget *label;
   int row = 0;
   int col = 0;
-  //
-  // Start the menu with the "old" eqid, but if it refers to RX2 and
-  // this one is no longer running, set it to RX1
-  //
+  /*
+   * Start the menu with the "old" eqid, but if it refers to RX2 and
+   * this one is no longer running, set it to RX1
+   */
   if ((eqid == 1 && receivers == 1) || (eqid == 2 && transmitter == NULL)) {
     eqid = 0;
   }
@@ -189,10 +189,10 @@ void equalizer_menu(GtkWidget *parent) {
   rx2_container = gtk_fixed_new();
   tx_container = gtk_fixed_new();
   for (int myeq = 0; myeq < 3; myeq++) {
-    //
-    // Depending on the value of eqid, set spinbuttons, scales, etc.
-    // and connect the signals
-    //
+    /*
+     * Depending on the value of eqid, set spinbuttons, scales, etc.
+     * and connect the signals
+     */
     GtkWidget *mycontainer;
     const double *freqs;
     const double *gains;
@@ -279,12 +279,12 @@ void equalizer_menu(GtkWidget *parent) {
   gtk_container_add(GTK_CONTAINER(content), grid);
   sub_menu = dialog;
   gtk_widget_show_all(dialog);
-  //
-  // Only show one of the three containers
-  // This is the TX container upon first invocation of the TX menu,
-  // but subsequent TX menu openings will show the container that
-  // was active when leaving this menu before.
-  //
+  /*
+   * Only show one of the three containers
+   * This is the TX container upon first invocation of the TX menu,
+   * but subsequent TX menu openings will show the container that
+   * was active when leaving this menu before.
+   */
   switch (eqid) {
   case 0:
     gtk_widget_hide(rx2_container);

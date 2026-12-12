@@ -23,9 +23,9 @@ extern int radio_reconfigure_screen_done;
 
 extern int ext_set_title(gpointer data);
 
-//
-// The following calls functions can be called usig g_idle_add
-//
+/*
+ * The following calls functions can be called usig g_idle_add
+ */
 extern int ext_start_radio(gpointer data);
 extern int ext_vfo_update(gpointer data);
 extern int ext_radio_set_tune(gpointer data);
@@ -39,16 +39,16 @@ extern int ext_radio_set_vox(gpointer data);
 extern int ext_radio_set_duplex(gpointer data);
 extern int ext_radio_reconfigure_screen(gpointer data);
 
-///////////////////////////////////////////////////////////
-//
-// Obsolete functions removed. Note that calls  such as
-//
-// g_idle_add(ext_menu_filter,NULL);
-//
-// can/should be replaced by
-//
-// schedule_action(MENU_FILTER, PRESSED, 0);
-//
-// to avoid duplicate code
-//
-///////////////////////////////////////////////////////////
+/*********************************************************
+**
+** Obsolete functions removed. Note that calls  such as
+**
+** g_idle_add(ext_menu_filter,NULL);
+**
+** can/should be replaced by
+**
+** schedule_action(MENU_FILTER, PRESSED, 0);
+**
+** to avoid duplicate code
+**
+**********************************************************/

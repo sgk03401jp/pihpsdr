@@ -32,11 +32,11 @@
 #include "sliders.h"
 #include "vfo.h"
 
-//
-// mode-specific defaults for the Var1 and Var2 filters
-// These are now stored separately to allow for a
-// "set variable filters to default" action
-//
+/*
+ * mode-specific defaults for the Var1 and Var2 filters
+ * These are now stored separately to allow for a
+ * "set variable filters to default" action
+ */
 #define  LSB_VAR_DEFAULT_LOW  -2850
 #define  LSB_VAR_DEFAULT_HIGH  -150
 #define DIGL_VAR_DEFAULT_LOW  -3000
@@ -90,11 +90,11 @@ static FILTER filterUSB[FILTERS] = {
   {USB_VAR_DEFAULT_LOW, USB_VAR_DEFAULT_HIGH, "Var2"}
 };
 
-//
-// DigiMode Filters up to 3000 Hz wide are centered
-// around 1500, the broader ones start at
-// zero (this also holds for DIGU).
-//
+/*
+ * DigiMode Filters up to 3000 Hz wide are centered
+ * around 1500, the broader ones start at
+ * zero (this also holds for DIGU).
+ */
 static FILTER filterDIGL[FILTERS] = {
   {-5000,    0, "5.0k"},
   {-4000,    0, "4.0k"},
@@ -125,9 +125,9 @@ static FILTER filterDIGU[FILTERS] = {
   {DIGU_VAR_DEFAULT_LOW, DIGU_VAR_DEFAULT_HIGH, "Var2"}
 };
 
-//
-// CW filter edges refer to a CW signal at zero frequency
-//
+/*
+ * CW filter edges refer to a CW signal at zero frequency
+ */
 static FILTER filterCWL[FILTERS] = {
   {-500, 500, "1.0k"},
   {-400, 400, "800"},
@@ -158,10 +158,10 @@ static FILTER filterCWU[FILTERS] = {
   {CWU_VAR_DEFAULT_LOW, CWU_VAR_DEFAULT_HIGH, "Var2"}
 };
 
-//
-// DSB, AM, SAM, SPEC and DRM  filters normally have low/high edges
-// that only differ in sign
-//
+/*
+ * DSB, AM, SAM, SPEC and DRM  filters normally have low/high edges
+ * that only differ in sign
+ */
 static FILTER filterDSB[FILTERS] = {
   {-8000, 8000, "16k"},
   {-6000, 6000, "12k"},
@@ -237,10 +237,10 @@ static FILTER filterDRM[FILTERS] = {
   {DRM_VAR_DEFAULT_LOW, DRM_VAR_DEFAULT_HIGH, "Var2"}
 };
 
-//
-// This FMN filter edges are nowhere used, this data is
-// just there to avoid voids.
-//
+/*
+ * This FMN filter edges are nowhere used, this data is
+ * just there to avoid voids.
+ */
 static FILTER filterFMN[FILTERS] = {
   {0, 0, "FM"},
   {0, 0, "FM"},
@@ -256,10 +256,10 @@ static FILTER filterFMN[FILTERS] = {
   {0, 0, "FM"}
 };
 
-//
-// The filters in this list must be in exactly the same
-// order as the modes in enum mode_list (see mode.h)!
-//
+/*
+ * The filters in this list must be in exactly the same
+ * order as the modes in enum mode_list (see mode.h)!
+ */
 FILTER *filters[MODES] = {
   filterLSB,
   filterUSB,
@@ -275,13 +275,13 @@ FILTER *filters[MODES] = {
   filterDRM
 };
 
-//
-// These arrays contain the default low/high filter edges
-// for the Var1/Var2 filters for each mode.
-// There is now a "set default" action that restores the
-// default.
-// The order of modes must be exactly as in the mode_list enum.
-//
+/*
+ * These arrays contain the default low/high filter edges
+ * for the Var1/Var2 filters for each mode.
+ * There is now a "set default" action that restores the
+ * default.
+ * The order of modes must be exactly as in the mode_list enum.
+ */
 const int var_default_low[MODES] = {
   LSB_VAR_DEFAULT_LOW,
   USB_VAR_DEFAULT_LOW,
@@ -313,10 +313,10 @@ const int var_default_high[MODES] = {
 };
 
 void filter_save_state(void) {
-  //
-  // Modes and filter names are converted to lower case
-  // simply for backwards compatibility
-  //
+  /*
+   * Modes and filter names are converted to lower case
+   * simply for backwards compatibility
+   */
   for (int m = 0; m < MODES; m++) {
     const FILTER *filter = filters[m];
     for (int i = 0; i < FILTERS; i++) {
@@ -332,10 +332,10 @@ void filter_save_state(void) {
 }
 
 void filter_restore_state(void) {
-  //
-  // Modes and filter names are converted to lower case
-  // simply for backwards compatibility
-  //
+  /*
+   * Modes and filter names are converted to lower case
+   * simply for backwards compatibility
+   */
   for (int m = 0; m < MODES; m++) {
     FILTER *filter = filters[m];
     for (int i = 0; i < FILTERS; i++) {
@@ -350,27 +350,27 @@ void filter_restore_state(void) {
   }
 }
 
-//
-// The following functions work adjust the filter edges in the receiver #id
-// but do not change the filters themselves.
-// So these changes are temporary, and nominal filter edges will be restored
-// upon the next filter/mode/band change.
-//
-// Note that we do not allow filter shifts for FMN, but this may change in
-// the future. Currently, the notion is that FM filter edges are calculated
-// from the deviation according to Carson's rule, and that deviations are
-// are fixed (at 2500 or 5000).
-//
-//
+/*
+ * The following functions work adjust the filter edges in the receiver #id
+ * but do not change the filters themselves.
+ * So these changes are temporary, and nominal filter edges will be restored
+ * upon the next filter/mode/band change.
+ *
+ * Note that we do not allow filter shifts for FMN, but this may change in
+ * the future. Currently, the notion is that FM filter edges are calculated
+ * from the deviation according to Carson's rule, and that deviations are
+ * are fixed (at 2500 or 5000).
+ *
+ */
 
 void filter_edges_changed(int id, int low, int high) {
   int mode = vfo[id].mode;
   // Assertions
   if (id >= receivers || mode == modeFMN) { return; }
   RECEIVER *rx = receiver[id];
-  //
-  // Apply changed filter settings to the running rx
-  //
+  /*
+   * Apply changed filter settings to the running rx
+   */
   if (mode == modeCWU) {
     rx->filter_low = low + cw_keyer_sidetone_frequency;
     rx->filter_high = high + cw_keyer_sidetone_frequency;
@@ -395,9 +395,9 @@ void filter_edges_changed(int id, int low, int high) {
 }
 
 void filter_cut_default(int id) {
-  //
-  // This will restore the nominal filter edges of the filter being used
-  //
+  /*
+   * This will restore the nominal filter edges of the filter being used
+   */
   int mode = vfo[id].mode;
   // Assertions
   if (id >= receivers || mode == modeFMN) { return; }
@@ -407,14 +407,14 @@ void filter_cut_default(int id) {
   filter_edges_changed(rx->id, filter->low, filter->high);
 }
 
-//
-// The notion of "high" and "low" is referenced to the audio, that is,
-// they have to be reversed for LSB/DIGU.
-//
-//
-// Note that sliders_filter_* *only* puts a scale on the screen
-// but does not do anything.
-//
+/*
+ * The notion of "high" and "low" is referenced to the audio, that is,
+ * they have to be reversed for LSB/DIGU.
+ *
+ *
+ * Note that sliders_filter_* *only* puts a scale on the screen
+ * but does not do anything.
+ */
 void filter_high_changed(int id, int increment) {
   int mode = vfo[id].mode;
   // Assertions
@@ -512,9 +512,9 @@ void filter_low_changed(int id, int increment) {
   }
 }
 
-//
-// This function changes the width but keeps the mid-point unchanged
-//
+/*
+ * This function changes the width but keeps the mid-point unchanged
+ */
 void filter_width_changed(int id, int increment) {
   int mode = vfo[id].mode;
   // Assertions
@@ -577,9 +577,9 @@ void filter_width_changed(int id, int increment) {
   }
 }
 
-//
-// This function changes the shift but leaves the width unchanged
-//
+/*
+ * This function changes the shift but leaves the width unchanged
+ */
 void filter_shift_changed(int id, int increment) {
   int mode = vfo[id].mode;
   // Assertions
@@ -623,9 +623,9 @@ void filter_shift_changed(int id, int increment) {
   shft += increment * fac * sgn;
   low =  ref + shft - wid / 2;
   high = ref + shft + wid / 2;
-  //
-  // Apply changed filter settings to the running rx
-  //
+  /*
+   * Apply changed filter settings to the running rx
+   */
   filter_edges_changed(rx->id, low, high);
   shft = sgn * shft;
   if (mode == modeCWU ||  mode == modeCWL) {

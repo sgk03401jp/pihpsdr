@@ -24,11 +24,11 @@
 #include "radio.h"
 #include "vfo.h"
 
-//
-// The following calls functions can be called usig g_idle_add
-// Their return value is G_SOURCE_REMOVE so they will be called only
-// once.
-//
+/*
+ * The following calls functions can be called usig g_idle_add
+ * Their return value is G_SOURCE_REMOVE so they will be called only
+ * once.
+ */
 
 // cppcheck-suppress constParameterPointer
 int ext_start_radio(gpointer data) {
@@ -36,11 +36,11 @@ int ext_start_radio(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-//
-// ALL calls to vfo_update should go through g_idle_add(ext_vfo_update)
-// The first call starts a periodic GTK task that updates the VFO bar.
-// (so it will be redrawn even if one forgets the vfo_update()
-//
+/*
+ * ALL calls to vfo_update should go through g_idle_add(ext_vfo_update)
+ * The first call starts a periodic GTK task that updates the VFO bar.
+ * (so it will be redrawn even if one forgets the vfo_update()
+ */
 static guint vfo_timeout = 0;
 
 // cppcheck-suppress constParameterCallback
@@ -54,10 +54,10 @@ static int vfo_timeout_cb(gpointer data) {
 }
 
 int ext_vfo_update(gpointer data) {
-  //
-  // If no timeout is pending, then a vfo_update() is to
-  // be scheduled soon.
-  //
+  /*
+   * If no timeout is pending, then a vfo_update() is to
+   * be scheduled soon.
+   */
   if (vfo_timeout == 0) {
     vfo_timeout = g_timeout_add(100, vfo_timeout_cb, NULL);
   }

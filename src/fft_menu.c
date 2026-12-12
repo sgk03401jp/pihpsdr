@@ -171,11 +171,11 @@ void fft_menu(GtkWidget *parent) {
     }
     gtk_grid_attach(GTK_GRID(grid), w, col, 1, 1, 1);
     if (chan == 8) {
-      //
-      // To enable CESSB overshoot correction with TX compression, we cannot
-      // allow low latency filters for TX. Likewise, we force to use the BH7
-      // Window for the TX.
-      //
+      /*
+       * To enable CESSB overshoot correction with TX compression, we cannot
+       * allow low latency filters for TX. Likewise, we force to use the BH7
+       * Window for the TX.
+       */
       w = gtk_label_new("Linear Phase");
       gtk_widget_set_name(w, "boldlabel");
       gtk_grid_attach(GTK_GRID(grid), w, col, 2, 1, 1);
@@ -196,10 +196,10 @@ void fft_menu(GtkWidget *parent) {
       my_combo_attach(GTK_GRID(grid), w, col, 4, 1, 1);
       g_signal_connect(w, "changed", G_CALLBACK(window_type_cb), GINT_TO_POINTER(chan));
     }
-    //
-    // The filter size must be a power of two and at least equal to the dsp size
-    // Apart from that, we allow values from 1k ... 32k.
-    //
+    /*
+     * The filter size must be a power of two and at least equal to the dsp size
+     * Apart from that, we allow values from 1k ... 32k.
+     */
     w = gtk_combo_box_text_new();
     s = 512;
     j = 0;
@@ -218,9 +218,9 @@ void fft_menu(GtkWidget *parent) {
     }
     my_combo_attach(GTK_GRID(grid), w, col, 3, 1, 1);
     g_signal_connect(w, "changed", G_CALLBACK(filter_size_cb), GINT_TO_POINTER(chan));
-    //
-    // RX only: binaural
-    //
+    /*
+     * RX only: binaural
+     */
     if (i < receivers) {
       w = gtk_check_button_new();
       gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w), receiver[i]->binaural);

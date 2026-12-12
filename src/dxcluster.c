@@ -171,9 +171,9 @@ static int parse_spot_line(const char *line, DX_SPOT *out) {
       while (remain > 0 && p[remain - 1] == ' ') { remain--; }
     }
   }
-  //
-  // UTF characters are not valid for PANGO, so we filter them out
-  //
+  /*
+   * UTF characters are not valid for PANGO, so we filter them out
+   */
   char *q = out->comment;
   for (;;) {
     char c = *p++;
@@ -236,10 +236,10 @@ static int spotter_in_region(const char *call, const DXC_SETTINGS *s) {
 
 static int mode_passes_filter(const char *mode, const DXC_SETTINGS *s) {
   if (!mode || !mode[0]) {
-    //
-    // Very many spots leave the "Mode" field empty. So in case of doubt,
-    // accept them.
-    //
+    /*
+     * Very many spots leave the "Mode" field empty. So in case of doubt,
+     * accept them.
+     */
     //return s->mode_other;
     return 1;  // empty modes pass test
   }
@@ -498,10 +498,10 @@ static void *worker_main(void *arg) {
         if (c == '\r') { continue; }
         if (c == '\n') {
           line_buf[line_pos] = '\0';
-          //
-          // It is important that the database is not touched
-          // after worker_stop has been set
-          //
+          /*
+           * It is important that the database is not touched
+           * after worker_stop has been set
+           */
           if (line_pos > 0 && !worker_stop) { handle_line(line_buf); }
           line_pos = 0;
         } else if (line_pos < (int)sizeof(line_buf) - 1) {
@@ -563,14 +563,14 @@ static void set_default_settings(DXC_SETTINGS *s) {
   s->blacklist[0] = '\0';
 }
 
-//
-// Note this is called after dxcluster_restore_state
-//
+/*
+ * Note this is called after dxcluster_restore_state
+ */
 void dxcluster_init(void) {
-  //
-  // dxcluster_restore_state has already been called,
-  // but just in case . . .
-  //
+  /*
+   * dxcluster_restore_state has already been called,
+   * but just in case . . .
+   */
   if (!settings_initialised) {
     pthread_mutex_lock(&state_lock);
     set_default_settings(&settings);
@@ -606,12 +606,12 @@ void dxcluster_init(void) {
 }
 
 void dxcluster_shutdown(void) {
-  //
-  // This is called when the program terminates.
-  // Do not wait too long for threads etc.
-  // Set worker_stop to 1 and wait a small while.
-  // Then we know the worker will not access the database any more
-  //
+  /*
+   * This is called when the program terminates.
+   * Do not wait too long for threads etc.
+   * Set worker_stop to 1 and wait a small while.
+   * Then we know the worker will not access the database any more
+   */
   if (!worker_running) { return; }
   worker_stop = 1;
   usleep(50000);
@@ -619,12 +619,12 @@ void dxcluster_shutdown(void) {
   close_socket_locked();
   pthread_mutex_unlock(&state_lock);
   wake_worker();
-  //
-  // If the worker is busy in tcp_connect() or sock_read(), it can take a while
-  // to "join" the thread. Since we call this when exiting the program, it may
-  // be allowed to skip the join here. Care has been taken in the worker thread
-  // that worker_stop is queried after each action which may have taken long.
-  //
+  /*
+   * If the worker is busy in tcp_connect() or sock_read(), it can take a while
+   * to "join" the thread. Since we call this when exiting the program, it may
+   * be allowed to skip the join here. Care has been taken in the worker thread
+   * that worker_stop is queried after each action which may have taken long.
+   */
   //pthread_join(worker_tid, NULL);
   worker_running = 0;
   /* Persist ring buffer */
@@ -915,10 +915,10 @@ void dxcluster_draw_spots(cairo_t *cr, int rx_id,
     double label_x = (double)L->x - te.width * 0.5;
     /* Placed at y=30 to clear the panadapter's frequency labels (drawn at y≈10) */
     double label_y = 30.0;
-    //
-    // Coloring the DX spot is so involved here that we keep this and
-    // do not use COLOUR_DXSPOT
-    //
+    /*
+     * Coloring the DX spot is so involved here that we keep this and
+     * do not use COLOUR_DXSPOT
+     */
     cairo_set_source_rgba(cr, r, gc, bc, alpha);
     cairo_move_to(cr, label_x, label_y);
     cairo_show_text(cr, label);

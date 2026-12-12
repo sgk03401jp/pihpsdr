@@ -16,12 +16,12 @@
 *
 */
 
-//
-// This file implements the ANDROMEDA commands for the
-// controller types 4 (updated G2MkI) and 5 (G2-Ultra).
-// Commands can now be dynamically assiged to push-buttons
-// and encoders (with the exception of the VFO encoder).
-//
+/*
+ * This file implements the ANDROMEDA commands for the
+ * controller types 4 (updated G2MkI) and 5 (G2-Ultra).
+ * Commands can now be dynamically assiged to push-buttons
+ * and encoders (with the exception of the VFO encoder).
+ */
 
 #include <gtk/gtk.h>
 #include <stdlib.h>
@@ -31,13 +31,13 @@
 #include "property.h"
 
 int *g2panel_default_buttons(int andromeda_type) {
-  //
-  // allocate a vector defining the ANDROMEDA button commands
-  // and populate it with the default commands.
-  // From the CAT protocol, button numbers can be between 0 and 99.
-  //
-  // Return NULL for "unknown" controller types.
-  //
+  /*
+   * allocate a vector defining the ANDROMEDA button commands
+   * and populate it with the default commands.
+   * From the CAT protocol, button numbers can be between 0 and 99.
+   *
+   * Return NULL for "unknown" controller types.
+   */
   int *result;
   switch (andromeda_type) {
   case 4:
@@ -178,13 +178,13 @@ int *g2panel_default_buttons(int andromeda_type) {
 }
 
 int *g2panel_default_encoders(int andromeda_type) {
-  //
-  // allocate a vector defining the ANDROMEDA button commands
-  // and populate it with the default commands.
-  // From the CAT protocol, encoder numbers can be between 0 and 49.
-  //
-  // Return NULL for "unknown" controller types.
-  //
+  /*
+   * allocate a vector defining the ANDROMEDA button commands
+   * and populate it with the default commands.
+   * From the CAT protocol, encoder numbers can be between 0 and 49.
+   *
+   * Return NULL for "unknown" controller types.
+   */
   int *result;
   switch (andromeda_type) {
   case 4:
@@ -247,9 +247,9 @@ void g2panel_execute_button(int type, const int *vec, int button, int tr01, int 
   if (vec == NULL || button < 0 || button > 99) { return; }
   action = vec[button];
   if (action == NO_ACTION) { return; }
-  //
-  // Some actions have a special second "longpress" meaning
-  //
+  /*
+   * Some actions have a special second "longpress" meaning
+   */
   switch (action) {
   case BAND_PLUS:
   case BAND_MINUS:
@@ -293,10 +293,10 @@ void g2panel_execute_button(int type, const int *vec, int button, int tr01, int 
     if (tr12) { schedule_action(MENU_PS, PRESSED, 0); } // no need to schedule a release here
     break;
   default:
-    //
-    // For all other commands, this simply schedules a PRESSED upon initial press,
-    // and a RELEASED when releasing. No short/long press distinction is made
-    //
+    /*
+     * For all other commands, this simply schedules a PRESSED upon initial press,
+     * and a RELEASED when releasing. No short/long press distinction is made
+     */
     if (tr01) { schedule_action(action, PRESSED, 0); }
     if (tr10 || tr20) { schedule_action(action, RELEASED, 0); }
     break;
@@ -311,9 +311,9 @@ void g2panel_execute_encoder(int type, const int *vec, int encoder, int val) {
   schedule_action(action, RELATIVE, val);
 }
 
-//
-// Save ANDROMEDA state to props data base
-//
+/*
+ * Save ANDROMEDA state to props data base
+ */
 void g2panel_save_state(int andromeda_type, const int *buttonvec, const int *encodervec) {
   if (buttonvec != NULL) {
     for (int i = 0; i < 100; i++) {
@@ -327,9 +327,9 @@ void g2panel_save_state(int andromeda_type, const int *buttonvec, const int *enc
   }
 }
 
-//
-// Restore ANDROMEDA state from props database
-//
+/*
+ * Restore ANDROMEDA state from props database
+ */
 void g2panel_restore_state(int andromeda_type, int *buttonvec, int *encodervec) {
   if (buttonvec != NULL) {
     for (int i = 0; i < 100; i++) {

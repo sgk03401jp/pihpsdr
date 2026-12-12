@@ -464,17 +464,17 @@ static gpointer remote_txaudio_thread(gpointer data) {
           }
         }
       } else {
-        //
-        // Put sample into small buffer, if full, send it.
-        //
+        /*
+         * Put sample into small buffer, if full, send it.
+         */
         int32_t s = (int32_t)(sample  * 32766.672 + 32767.5) - 32767;
         txaudio_data.samples[txaudio_buffer_index++] = to_16(s);
         if (txaudio_buffer_index >= AUDIO_DATA_SIZE) {
           if ((radio_is_transmitting() || vox_triggered) && !cwmode) {
-            //
-            // The actual transmission of the mic audio samples only takes  place
-            // if we *need* them (note VOX is handled locally)
-            //
+            /*
+             * The actual transmission of the mic audio samples only takes  place
+             * if we *need* them (note VOX is handled locally)
+             */
             SYNC(txaudio_data.header.sync);
             txaudio_data.header.data_type = to_16(INFO_TXAUDIO);
             txaudio_data.header.s1 = to_16(txaudio_buffer_index);
@@ -483,19 +483,19 @@ static gpointer remote_txaudio_thread(gpointer data) {
             }
             txaudio_buffer_index = 0;
           } else {
-            //
-            // Since we are NOT transmitting, delete first half of the buffer
-            // so that if a RX/TX transition occurs, there  is "some" data available
-            //
+            /*
+             * Since we are NOT transmitting, delete first half of the buffer
+             * so that if a RX/TX transition occurs, there  is "some" data available
+             */
             memcpy(txaudio_data.samples, txaudio_data.samples + (AUDIO_DATA_SIZE / 2), (AUDIO_DATA_SIZE / 2) * sizeof(uint16_t));
             txaudio_buffer_index = (AUDIO_DATA_SIZE / 2);
           }
         }
       }
     }
-    //
-    // Advance time by 2 msec and wait until this is over
-    //
+    /*
+     * Advance time by 2 msec and wait until this is over
+     */
     ts.tv_nsec += 2000000;
     if (ts.tv_nsec > 1000000000) {
       ts.tv_nsec -= 1000000000;
@@ -506,12 +506,12 @@ static gpointer remote_txaudio_thread(gpointer data) {
   return NULL;
 }
 
-//
-// Not all VFO frequency updates generate a packet to be sent by the client.
-// Instead, frequency updates are "collected" and sent out  (if necessary)
-// every 100 milli seconds.
-// We use this periodic job to send a heart beat every 15 sec.
-//
+/*
+ * Not all VFO frequency updates generate a packet to be sent by the client.
+ * Instead, frequency updates are "collected" and sent out  (if necessary)
+ * every 100 milli seconds.
+ * We use this periodic job to send a heart beat every 15 sec.
+ */
 
 void update_vfo_move(int v, long long hz, int round) {
   g_mutex_lock(&accumulated_mutex);
@@ -539,10 +539,10 @@ static void send_vfo_move(int s, int id, long long hz, int round) {
 static int check_vfo(gpointer arg) {
   static int count = 0;
   if (count++ >= 10) {
-    //
-    // Send PING once per second, since the PONG coming
-    // beack is then used to determine round-trip latency
-    //
+    /*
+     * Send PING once per second, since the PONG coming
+     * beack is then used to determine round-trip latency
+     */
     send_ping(cl_sock_tcp);
     count = 0;
   }
@@ -562,9 +562,9 @@ static int check_vfo(gpointer arg) {
   return TRUE;
 }
 
-//
-// Called from remote_start_radio() when it is done
-//
+/*
+ * Called from remote_start_radio() when it is done
+ */
 void start_vfo_timer(void) {
   g_mutex_init(&accumulated_mutex);
   check_vfo_timer_id = gdk_threads_add_timeout_full(G_PRIORITY_HIGH_IDLE, 100, check_vfo, NULL, NULL);
@@ -596,15 +596,15 @@ static int client_info_display(gpointer ptr) {
     int old = transmitter->out_of_band;
     transmitter->out_of_band = data->tx_oob;
     if (old != transmitter->out_of_band) {
-      //
-      // If oob flag has changed, we must do a VFO update
-      //
+      /*
+       * If oob flag has changed, we must do a VFO update
+       */
       g_idle_add(ext_vfo_update, NULL);
     }
     if (data->txzero && transmitter->drive > 0.4) {
-      //
-      // This happens after an "SWR alarm" event
-      //
+      /*
+       * This happens after an "SWR alarm" event
+       */
       radio_set_drive(0.0);
     }
   }
@@ -616,11 +616,11 @@ static int client_spectrum(gpointer ptr) {
   SPECTRUM_DATA *data = (SPECTRUM_DATA *)ptr;
   int type = from_16(data->header.data_type);
   uint8_t specbuf[SPECTRUM_DATA_SIZE];
-  //
-  // We load the current VFO frequencies on top of the spectrum data packets,
-  // so we can apply this info *before* drawing the spectrum. Normally the
-  // data should not have changed.
-  //
+/*
+   * We load the current VFO frequencies on top of the spectrum data packets,
+   * so we can apply this info *before* drawing the spectrum. Normally the
+   * data should not have changed.
+   */
   long long frequency_a = from_64(data->vfo_a_freq);
   long long frequency_b = from_64(data->vfo_b_freq);
   long long ctun_frequency_a = from_64(data->vfo_a_ctun_freq);
@@ -773,9 +773,9 @@ gpointer client_udp_thread(gpointer arg) {
       int id = rxdata->header.b1;
       RECEIVER *rx = receiver[id];
       int numsamples = from_16(rxdata->header.s1);
-      //
-      // Note CAPTURing is only done on the server side
-      //
+      /*
+       * Note CAPTURing is only done on the server side
+       */
       for (int i = 0; i < numsamples; i++) {
         double left_sample = from_16(rxdata->samples[i]) * 0.00003051;
         double right_sample = left_sample;
@@ -847,9 +847,9 @@ static gpointer client_tcp_thread(gpointer arg) {
   HEADER header;
   char *server = (char *)arg;
   static char title[256];
-  //
-  // Some settings/allocation must be made HERE
-  //
+  /*
+   * Some settings/allocation must be made HERE
+   */
   radio       = g_new(DISCOVERED, 1);
   transmitter = g_new(TRANSMITTER, 1);
   memset(radio,       0, sizeof(DISCOVERED));
@@ -948,13 +948,13 @@ static gpointer client_tcp_thread(gpointer arg) {
       t_print("%s: Re-SYNC was successful!\n", __func__);
     }
     type = from_16(header.data_type);
-    //
-    // In the following switch statement, process selected commands immediately
-    // but delegate others to functions executed in the GTK idle thread
-    //
-    // Note: INFO_DISPLAY, INFO_PS, INFO_RXAUDIO, INFO_RX_SPECTRUM, INFO_TX_SPECTRUM
-    //       are now handled by the UDP receiving thread
-    //
+    /*
+     * In the following switch statement, process selected commands immediately
+     * but delegate others to functions executed in the GTK idle thread
+     *
+     * Note: INFO_DISPLAY, INFO_PS, INFO_RXAUDIO, INFO_RX_SPECTRUM, INFO_TX_SPECTRUM
+     *       are now handled by the UDP receiving thread
+     */
     switch (type) {
     case INFO_MEMORY: {
       // sent by the server upon initialisation, and as a response to a send_store()
@@ -1274,14 +1274,16 @@ static gpointer client_tcp_thread(gpointer arg) {
     g_idle_add(ext_vfo_update, NULL);
     break;
     case INFO_TRANSMITTER: {
-      // sent by the server upon initialisation and as a response to many things (CMD_RCL,
-      // CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_SPLIT, CMD_VFO_A_TO_B,
-      // CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_CTCSS, CMD_AMCARRIER, CMD_TXMENU)
+      /*
+       * sent by the server upon initialisation and as a response to many things (CMD_RCL,
+       * CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_SPLIT, CMD_VFO_A_TO_B,
+       * CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_CTCSS, CMD_AMCARRIER, CMD_TXMENU)
+       */
       TRANSMITTER_DATA data;
       if (recv_tcp(cl_sock_tcp, (char *)&data + sizeof(HEADER), sizeof(TRANSMITTER_DATA) - sizeof(HEADER)) < 0) { goto ReadErr; }
-      //
-      // When transmitter data is fully received, we can start the TX audio thread
-      //
+      /*
+       * When transmitter data is fully received, we can start the TX audio thread
+       */
       transmitter->id                        = data.id;
       transmitter->dac                       = data.dac;
       transmitter->display_detector_mode     = data.display_detector_mode;
@@ -1358,9 +1360,9 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case INFO_VFO: {
-      // sent by the server upon initialisation and as a response to many things (CMD_FREQ, CMD_STEP,
-      // CMD_MOVE, CMD_MOVETO, CMD_RCL, CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_CTUN,
-      // CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
+      /* sent by the server upon initialisation and as a response to many things (CMD_FREQ, CMD_STEP,
+       * CMD_MOVE, CMD_MOVETO, CMD_RCL, CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_CTUN,
+       */ CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
       VFO_DATA vfo_data;
       if (recv_tcp(cl_sock_tcp, (char *)&vfo_data + sizeof(HEADER), sizeof(VFO_DATA) - sizeof(HEADER)) < 0) { goto ReadErr; }
       int v = vfo_data.vfo;
@@ -1384,9 +1386,9 @@ static gpointer client_tcp_thread(gpointer arg) {
       vfo[v].lo = from_64(vfo_data.lo);
       vfo[v].offset = from_64(vfo_data.offset);
       vfo[v].step   = from_64(vfo_data.step);
-      //
-      // If the RX1 and/or TX mode changed, possibly change local audio settings
-      //
+      /*
+       * If the RX1 and/or TX mode changed, possibly change local audio settings
+       */
       if (old_rx1mode != vfo[0].mode) {
         int m = old_rx1mode = vfo[0].mode;
         RECEIVER *rx = receiver[0];
@@ -1411,9 +1413,9 @@ static gpointer client_tcp_thread(gpointer arg) {
         int m = old_txmode = vfo_get_tx_mode();
         if (transmitter->local_audio != RXTXprofile[m].tx.local_audio ||
             strncmp(transmitter->audio_name, RXTXprofile[m].tx.audio_name, sizeof(transmitter->audio_name))) {
-          //
-          // TX local audio settings in RXTXprofile differ from local settings:
-          //
+          /*
+           * TX local audio settings in RXTXprofile differ from local settings:
+           */
           if (transmitter->local_audio) {
             transmitter->local_audio = 0;
             audio_close_input(transmitter);
@@ -1433,21 +1435,21 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_START_RADIO: {
-      //
-      // sent by the server once upon initialisation
-      // so this is ignored if received a second time
-      //
+      /*
+       * sent by the server once upon initialisation
+       * so this is ignored if received a second time
+       */
       if (!remote_started) {
-        //
-        // Init the "old" modes used to detect mode changes
-        //
+        /*
+         * Init the "old" modes used to detect mode changes
+         */
         old_rx1mode = vfo[0].mode;
         old_txmode = vfo_get_tx_mode();
-        //
-        // radio_client_start will eventually start the client threads
-        // related to spectrum display and audio. Spawning off these
-        // threads should be deferred until the radio is up and running.
-        //
+        /*
+         * radio_client_start will eventually start the client threads
+         * related to spectrum display and audio. Spawning off these
+         * threads should be deferred until the radio is up and running.
+         */
         g_idle_add(radio_client_start, (gpointer)server);
       }
     }
@@ -1488,10 +1490,10 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_RX_FILTER_CUT: {
-      //
-      // Sent by the server as a response to CMD_FILTER_VAR, CMD_FILTER_SEL, CMD_DEVIATION
-      // On the client side, only used to set the RX filter edges
-      //
+      /*
+       * Sent by the server as a response to CMD_FILTER_VAR, CMD_FILTER_SEL, CMD_DEVIATION
+       * On the client side, only used to set the RX filter edges
+       */
       int id = header.b1;
       if (id < receivers) {
         receiver[id]->filter_low = from_16(header.s1);
@@ -1501,10 +1503,10 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_TX_FILTER_CUT: {
-      //
-      // Sent by the server as a response to CMD_FILTER_VAR, CMD_FILTER_SEL, CMD_DEVIATION
-      // On the client side, only used to set the TX filter edges
-      //
+      /*
+       * Sent by the server as a response to CMD_FILTER_VAR, CMD_FILTER_SEL, CMD_DEVIATION
+       * On the client side, only used to set the TX filter edges
+       */
       if (transmitter != NULL) {
         transmitter->filter_low = from_16(header.s1);
         transmitter->filter_high = from_16(header.s2);
@@ -1513,21 +1515,21 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_PAN: {
-      //
-      // Sent by the server as a response to CMD_FREQ, CMD_MOVE, CMD_MOVETO, CMD_ZOOM
-      // (since these may change the PAN value)
-      //
+      /*
+       * Sent by the server as a response to CMD_FREQ, CMD_MOVE, CMD_MOVETO, CMD_ZOOM
+       * (since these may change the PAN value)
+       */
       int id = header.b1;
       receiver[id]->pan = header.b2;
       g_idle_add(sliders_pan, GINT_TO_POINTER(100 + id));
     }
     break;
     case CMD_AGC: {
-      //
-      // Server sends this at the end of rx_set_agc(). This way, new "hang" and "thresh" levels
-      // are reported if the client has changed the AGC gain.
-      // When using "AGC automatic gain", this can arrive unsolicited.
-      //
+      /*
+       * Server sends this at the end of rx_set_agc(). This way, new "hang" and "thresh" levels
+       * are reported if the client has changed the AGC gain.
+       * When using "AGC automatic gain", this can arrive unsolicited.
+       */
       AGC_COMMAND agc_cmd;
       if (recv_tcp(cl_sock_tcp, (char *)&agc_cmd + sizeof(HEADER), sizeof(AGC_COMMAND) - sizeof(HEADER)) < 0) { goto ReadErr; }
       int id = agc_cmd.id;
@@ -1545,9 +1547,9 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_DIV_SETTINGS: {
-      //
-      // The radio owns the diversity settings. This arrives on connect *only*.
-      //
+      /*
+       * The radio owns the diversity settings. This arrives on connect *only*.
+       */
       DIV_SETTINGS_COMMAND *command = g_new(DIV_SETTINGS_COMMAND, 1);
       command->header = header;
       if (recv_tcp(cl_sock_tcp, (char *)command + sizeof(HEADER), sizeof(DIV_SETTINGS_COMMAND) - sizeof(HEADER)) > 0) {
@@ -1558,9 +1560,9 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case INFO_DIVERSITY: {
-      //
-      // What the loop is measuring, on the server's periodic timer.
-      //
+      /*
+       * What the loop is measuring, on the server's periodic timer.
+       */
       DIV_STATUS_DATA *info = g_new(DIV_STATUS_DATA, 1);
       info->header = header;
       if (recv_tcp(cl_sock_tcp, (char *)info + sizeof(HEADER), sizeof(DIV_STATUS_DATA) - sizeof(HEADER)) > 0) {
@@ -1571,31 +1573,31 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
     break;
     case CMD_MOX: {
-      //
-      // Sent by the server as a response to a CMD_TOGGLE_MOX, CMD_MOX
-      //
+      /*
+       * Sent by the server as a response to a CMD_TOGGLE_MOX, CMD_MOX
+       */
       g_idle_add(radio_client_set_mox, GINT_TO_POINTER(header.b1));
     }
     break;
     case CMD_TUNE: {
-      //
-      // Sent by the server as a response to a CMD_TOGGLE_TUNE, CMD_TUNE
-      //
+      /*
+       * Sent by the server as a response to a CMD_TOGGLE_TUNE, CMD_TUNE
+       */
       g_idle_add(radio_client_set_tune, GINT_TO_POINTER(header.b1));
     }
     break;
     case CMD_TWOTONE: {
-      //
-      // Sent by the server as a response to a CMD_TWOTONE
-      //
+      /*
+       * Sent by the server as a response to a CMD_TWOTONE
+       */
       g_idle_add(radio_client_set_twotone, GINT_TO_POINTER(header.b1));
       g_idle_add(radio_client_set_mox, GINT_TO_POINTER(header.b1));
     }
     break;
     case CMD_TXNOISE: {
-      //
-      // Sent by the server as a response to a CMD_TXNOISE
-      //
+      /*
+       * Sent by the server as a response to a CMD_TXNOISE
+       */
       g_idle_add(radio_client_set_txnoise, GINT_TO_POINTER(header.b1));
       g_idle_add(radio_client_set_mox, GINT_TO_POINTER(header.b1));
     }
@@ -1618,9 +1620,9 @@ static gpointer client_tcp_thread(gpointer arg) {
     }
   }
 ReadErr:
-  //
-  // If we lost connection and auto-reconnect is enabled, schedule a retry
-  //
+  /*
+   * If we lost connection and auto-reconnect is enabled, schedule a retry
+   */
   if (remote_auto_reconnect && strlen(client_host) > 0 && remote_started) {
     char *av[5];
     char port[10];

@@ -60,35 +60,35 @@ int controller = NO_CONTROLLER;
 #include "toolbar.h"
 #include "vfo.h"
 
-///////////////////////////////////////////////////////////////////////////
-//
-// ATTENTION: this code is intended to work both with the V1 and V2
-// API of the libgpiod library. V1-specific code is encapsulated
-// with "ifdef GPIOV1" and V2-specific code with "ifdef GPIOV2".
-// "ifdef GPIO" is a synonym for "if defined(GPIOV1) || defined(GPIOV2)"
-//
-///////////////////////////////////////////////////////////////////////////
-//
-// for controllers which have spare GPIO lines,
-// these lines can be associated to certain
-// functions, namely
-//
-// CWL:      input:  left paddle for internal (iambic) keyer
-// CWR:      input:  right paddle for internal (iambic) keyer
-// CWKEY:    input:  key-down from external keyer
-// PTTIN:    input:  PTT from external keyer or microphone
-//
-// a value < 0 indicates "do not use". All inputs and outputs are active-low,
-//
-// There are also a number of output lines that we can use, see
-// enum _output_choice.
-//
-// RESERVED GPIO LINES:
-//
-// 2, 3            (I2C interface)
-// 18, 19, 20, 21  (I2S interface, e.q. audio hats)
-//
-///////////////////////////////////////////////////////////////////////////
+/*************************************************************************
+**
+** ATTENTION: this code is intended to work both with the V1 and V2
+** API of the libgpiod library. V1-specific code is encapsulated
+** with "ifdef GPIOV1" and V2-specific code with "ifdef GPIOV2".
+** "ifdef GPIO" is a synonym for "if defined(GPIOV1) || defined(GPIOV2)"
+**
+**************************************************************************
+**
+** for controllers which have spare GPIO lines,
+** these lines can be associated to certain
+** functions, namely
+**
+** CWL:      input:  left paddle for internal (iambic) keyer
+** CWR:      input:  right paddle for internal (iambic) keyer
+** CWKEY:    input:  key-down from external keyer
+** PTTIN:    input:  PTT from external keyer or microphone
+**
+** a value < 0 indicates "do not use". All inputs and outputs are active-low,
+**
+** There are also a number of output lines that we can use, see
+** enum _output_choice.
+**
+** RESERVED GPIO LINES:
+**
+** 2, 3            (I2C interface)
+** 18, 19, 20, 21  (I2S interface, e.q. audio hats)
+**
+**************************************************************************/
 
 //
 // output lines.
@@ -201,9 +201,9 @@ void gpio_set_orion_options() {
 #define R_CCW_FINAL 0x05
 #define R_CCW_NEXT  0x06
 
-//
-// Encoder states for a "half cycle"
-//
+/*
+ * Encoder states for a "half cycle"
+ */
 #define R_START1    0x07
 #define R_START0    0x08
 #define R_CW_BEG1   0x09
@@ -211,33 +211,34 @@ void gpio_set_orion_options() {
 #define R_CCW_BEG1  0x0B
 #define R_CCW_BEG0  0x0C
 
-//
-// Few general remarks on the state machine:
-// - if the levels do not change, the state does not change
-// - if there is bouncing on one input line, the state oscillates
-//   between two "adjacent" states but generates at most one tick
-// - if both input lines change level, move to a suitable new
-//   starting point but do not generate a tick
-// - if one or both of the AB lines are inverted, the same cycles
-//   are passed but with a different starting point. Therefore,
-//   it still works.
-//
+/*
+ * Few general remarks on the state machine:
+ * - if the levels do not change, the state does not change
+ * - if there is bouncing on one input line, the state oscillates
+ *   between two "adjacent" states but generates at most one tick
+ * - if both input lines change level, move to a suitable new
+ *   starting point but do not generate a tick
+ * - if one or both of the AB lines are inverted, the same cycles
+ *   are passed but with a different starting point. Therefore,
+ *   it still works.
+ */
 guchar encoder_state_table[13][4] = {
-  //
-  // A "full cycle" has the following state changes
-  // (first line: line levels AB, 1=pressed, 0=released,
-  //  2nd   line: state names
-  //
-  // clockwise:  11   -->   10   -->    00    -->    01     -->  11
-  //            Start --> CWbeg  -->  CWnext  -->  CWfinal  --> Start
-  //
-  // ccw:        11   -->   01    -->   00     -->   10      -->  11
-  //            Start --> CCWbeg  --> CCWnext  --> CCWfinal  --> Start
-  //
-  // Emit the "tick" when moving from "final" to "start".
-  //
-  //                   00           10           01          11
-  // -----------------------------------------------------------------------------
+  /*
+   * A "full cycle" has the following state changes
+   * (first line: line levels AB, 1=pressed, 0=released,
+   *  2nd   line: state names
+   *
+   * clockwise:  11   -->   10   -->    00    -->    01     -->  11
+   *            Start --> CWbeg  -->  CWnext  -->  CWfinal  --> Start
+   *
+   * ccw:        11   -->   01    -->   00     -->   10      -->  11
+   *            Start --> CCWbeg  --> CCWnext  --> CCWfinal  --> Start
+   *
+   * Emit the "tick" when moving from "final" to "start".
+   *
+   *                   00           10           01          11
+   * -----------------------------------------------------------------------------
+   */
   /* R_START     */ {R_START,    R_CW_BEGIN,  R_CCW_BEGIN, R_START},
   /* R_CW_FINAL  */ {R_CW_NEXT,  R_START,     R_CW_FINAL,  R_START | DIR_CW},
   /* R_CW_BEGIN  */ {R_CW_NEXT,  R_CW_BEGIN,  R_START,     R_START},
@@ -245,28 +246,29 @@ guchar encoder_state_table[13][4] = {
   /* R_CCW_BEGIN */ {R_CCW_NEXT, R_START,     R_CCW_BEGIN, R_START},
   /* R_CCW_FINAL */ {R_CCW_NEXT, R_CCW_FINAL, R_START,     R_START | DIR_CCW},
   /* R_CCW_NEXT  */ {R_CCW_NEXT, R_CCW_FINAL, R_CCW_BEGIN, R_START},
-  //
-  // The same sequence can be interpreted as two "half cycles"
-  //
-  // clockwise1:   11    -->   10   -->   00
-  //             Start1  --> CWbeg1 --> Start0
-  //
-  // clockwise2:   00    -->   01   -->   11
-  //             Start0  --> CWbeg0 --> Start1
-  //
-  // ccw1:         11    -->   01    -->   00
-  //             Start1  --> CCWbeg1 --> Start0
-  //
-  // ccw2:         00    -->   10    -->   11
-  //             Start0  --> CCWbeg0 --> Start1
-  //
-  // If both lines change, this is interpreted as a two-step move
-  // without changing the orientation and without emitting a "tick".
-  //
-  // Emit the "tick" each time when moving from "beg" to "start".
-  //
-  //                   00                    10          01         11
-  // -----------------------------------------------------------------------------
+  /*
+   * The same sequence can be interpreted as two "half cycles"
+   *
+   * clockwise1:   11    -->   10   -->   00
+   *             Start1  --> CWbeg1 --> Start0
+   *
+   * clockwise2:   00    -->   01   -->   11
+   *             Start0  --> CWbeg0 --> Start1
+   *
+   * ccw1:         11    -->   01    -->   00
+   *             Start1  --> CCWbeg1 --> Start0
+   *
+   * ccw2:         00    -->   10    -->   11
+   *             Start0  --> CCWbeg0 --> Start1
+   *
+   * If both lines change, this is interpreted as a two-step move
+   * without changing the orientation and without emitting a "tick".
+   *
+   * Emit the "tick" each time when moving from "beg" to "start".
+   *
+   *                   00                    10          01         11
+   * -----------------------------------------------------------------------------
+   */
   /* R_START1    */ {R_START0,           R_CW_BEG1,  R_CCW_BEG1, R_START1},
   /* R_START0    */ {R_START0,           R_CCW_BEG0, R_CW_BEG0,  R_START1},
   /* R_CW_BEG1   */ {R_START0 | DIR_CW,  R_CW_BEG1,  R_CW_BEG0,  R_START1},
@@ -277,30 +279,30 @@ guchar encoder_state_table[13][4] = {
 
 const char *consumer = "pihpsdr";
 
-//
-// gpio_init() tries several chips, until success.
-// gpio_device is then the path to the first device sucessfully opened.
-//
+/*
+ * gpio_init() tries several chips, until success.
+ * gpio_device is then the path to the first device sucessfully opened.
+ */
 static char *gpio_device = NULL;
 static struct gpiod_chip *chip = NULL;
 
-//
-// The "static const" data is the DEFAULT assignment for encoders,
-// and for Controller2 and G2V1 front panel switches
-// These defaults are read-only and copied to encoders and switches
-// when restoring default values
-//
-// Controller1 has 3 small encoders + VFO, and  8 switches in 6 layers
-// Controller2 has 4 small encoders + VFO, and 16 switches
-// G2 panel    has 4 small encoders + VFO, and 16 switches
-//
-// The controller1 switches are hard-wired to the toolbar buttons
-//
+/*
+ * The "static const" data is the DEFAULT assignment for encoders,
+ * and for Controller2 and G2V1 front panel switches
+ * These defaults are read-only and copied to encoders and switches
+ * when restoring default values
+ *
+ * Controller1 has 3 small encoders + VFO, and  8 switches in 6 layers
+ * Controller2 has 4 small encoders + VFO, and 16 switches
+ * G2 panel    has 4 small encoders + VFO, and 16 switches
+ *
+ * The controller1 switches are hard-wired to the toolbar buttons
+ */
 
-//
-// RPI5: GPIO line 20 not available, replace "20" by "14" at four places in the following lines
-//       and re-wire the controller connection from GPIO20 to GPIO14
-//
+/*
+ * RPI5: GPIO line 20 not available, replace "20" by "14" at four places in the following lines
+ *       and re-wire the controller connection from GPIO20 to GPIO14
+ */
 static const ENCODER encoders_no_controller[MAX_ENCODERS] = {
   {{FALSE, TRUE, 0, 0, 0, 0, 0, 0, R_START}, {FALSE, TRUE, 0, 0, 0, 0, 0, 0, R_START}, {FALSE, TRUE, 0, 0, 0L}},
   {{FALSE, TRUE, 0, 0, 0, 0, 0, 0, R_START}, {FALSE, TRUE, 0, 0, 0, 0, 0, 0, R_START}, {FALSE, TRUE, 0, 0, 0L}},
@@ -360,11 +362,11 @@ static const SWITCH switches_no_controller[MAX_SWITCHES] = {
   {FALSE, FALSE, 0, NO_ACTION, 0L}
 };
 
-//
-// All toolbar-related stuff is now removed from gpio.c:
-// The eight push-buttons of controller1 are
-// hard-wired to the commands TOOLBAR1-7 and FUNCTION
-//
+/*
+ * All toolbar-related stuff is now removed from gpio.c:
+ * The eight push-buttons of controller1 are
+ * hard-wired to the commands TOOLBAR1-7 and FUNCTION
+ */
 static const SWITCH switches_controller1[MAX_SWITCHES] = {
   {TRUE,  TRUE, 27, TOOLBAR1,  0L},
   {TRUE,  TRUE, 13, TOOLBAR2,  0L},
@@ -446,9 +448,9 @@ SWITCH  switches[MAX_SWITCHES];
 
 #define MAX_LINES 32
 
-//
-// List of actions "what to do" when a given line fires
-//
+/*
+ * List of actions "what to do" when a given line fires
+ */
 typedef enum _offset_action {
   OffNoAction = 0,
   OffTopEncA,
@@ -461,9 +463,9 @@ typedef enum _offset_action {
   OffSpecial
 } OFFSET_ACTION;
 
-//
-// Table associating (action, num) with each GPIO line
-//
+/*
+ * Table associating (action, num) with each GPIO line
+ */
 struct _line_list {
   OFFSET_ACTION action;
   int num;               // encoder number or OffSpecial action
@@ -474,9 +476,9 @@ static GThread *monitor_thread_id;
 static GThread *rotary_encoder_thread_id;
 
 #ifdef GPIOV1
-//
-// All the timing is for the "pedestrian way" debouncing with libgpiod V1
-//
+/*
+ * All the timing is for the "pedestrian way" debouncing with libgpiod V1
+ */
 static uint64_t epochMilli;
 
 static void initialiseEpoch() {
@@ -500,29 +502,29 @@ static gpointer rotary_encoder_thread(gpointer data) {
   enum ACTION_MODE mode;
   int val;
   usleep(250000);
-  //
-  // Mechanical encoder will produce less than 10 ticks within 100 msec.
-  // The optical VFO encoder is at about 10 ticks in 100 msec if turned
-  // slow, but this can go up to 400 ticks if turned fast (measured with
-  // a V2.2 controller). This is why the vfo_encoder_divisor is needed
-  // downstream.
-  //
-  // We will modify the ticks reported by the following recipe:
-  // - no modification if there are less than 20 ticks
-  // - faster rotations should be mapped approximately as follows:
-  //
-  //     20 -->   20
-  //     50 -->   75
-  //    100 -->  200
-  //    200 -->  600
-  //    300 --> 1100
-  //    400 --> 1800
-  //
-  // and these data points are fairly well fitted by the following
-  // function:
-  //
-  // y = (x*x + 138*x - 776) / 117
-  //
+  /*
+   * Mechanical encoder will produce less than 10 ticks within 100 msec.
+   * The optical VFO encoder is at about 10 ticks in 100 msec if turned
+   * slow, but this can go up to 400 ticks if turned fast (measured with
+   * a V2.2 controller). This is why the vfo_encoder_divisor is needed
+   * downstream.
+   *
+   * We will modify the ticks reported by the following recipe:
+   * - no modification if there are less than 20 ticks
+   * - faster rotations should be mapped approximately as follows:
+   *
+   *     20 -->   20
+   *     50 -->   75
+   *    100 -->  200
+   *    200 -->  600
+   *    300 --> 1100
+   *    400 --> 1800
+   *
+   * and these data points are fairly well fitted by the following
+   * function:
+   *
+   * y = (x*x + 138*x - 776) / 117
+   */
   while (TRUE) {
     for (i = 0; i < MAX_ENCODERS; i++) {
       if (encoders[i].bottom.enabled && encoders[i].bottom.pos != 0) {
@@ -549,15 +551,15 @@ static gpointer rotary_encoder_thread(gpointer data) {
       }
     }
     if (controller == CONTROLLER2_V1 || controller == CONTROLLER2_V2 || controller == G2V1_PANEL) {
-      //
-      // There are cases in which an I2C interrupt is lost. When using
-      // debouncing on the IRQ line, one even prompts this.
-      // No matter what is the reason, a pending un-served I2C interrupt
-      // (IRQ line is constantly active) will generate no further "edge" events
-      // so the I2C buttons are dead. This is most easily cured by calling
-      // the I2C interrupt service routine every 100 msec.
-      // Since all I2C controllers use encoders we can do this HERE.
-      //
+      /*
+       * There are cases in which an I2C interrupt is lost. When using
+       * debouncing on the IRQ line, one even prompts this.
+       * No matter what is the reason, a pending un-served I2C interrupt
+       * (IRQ line is constantly active) will generate no further "edge" events
+       * so the I2C buttons are dead. This is most easily cured by calling
+       * the I2C interrupt service routine every 100 msec.
+       * Since all I2C controllers use encoders we can do this HERE.
+       */
       i2c_interrupt();
     }
     usleep(100000); // sleep for 100ms
@@ -608,21 +610,21 @@ static void process_encoder_b(SINGLEENCODER *enc, int val) {
 }
 
 static void process_edge(int offset, int value) {
-  //
-  // offset: GPIO number; value: ACTIVE = 1, INACTIVE = 0
-  //
+  /*
+   * offset: GPIO number; value: ACTIVE = 1, INACTIVE = 0
+   */
   int num = LineList[offset].num;
   int action = LineList[offset].action;
 #ifdef GPIOV1
   uint32_t t;  // used for debouncing
 #endif
-  //
-  // The idea of using a nested if (rather than a switch) is to
-  // ensure that encoder events are handled as fast as possible.
-  // The (optical) VFO encoders fire orders of magnitudes faster
-  // than all other encoders and switches. They are bottom encoders
-  // in all cases so bottom encoders will he handled first.
-  //
+  /*
+   * The idea of using a nested if (rather than a switch) is to
+   * ensure that encoder events are handled as fast as possible.
+   * The (optical) VFO encoders fire orders of magnitudes faster
+   * than all other encoders and switches. They are bottom encoders
+   * in all cases so bottom encoders will he handled first.
+   */
   if (action == OffBotEncA) {
     process_encoder_a(&encoders[num].bottom, value);
   } else if (action == OffBotEncB) {
@@ -703,9 +705,9 @@ void gpio_default_encoder_actions(int ctrlr) {
     break;
   }
   if (default_encoders) {
-    //
-    // Copy (only) actions
-    //
+    /*
+     * Copy (only) actions
+     */
     for (int i = 0; i < MAX_ENCODERS; i++) {
       encoders[i].bottom.function = default_encoders[i].bottom.function;
       encoders[i].top.function    = default_encoders[i].top.function;
@@ -734,33 +736,33 @@ void gpio_default_switch_actions(int ctrlr) {
     break;
   }
   if (default_switches) {
-    //
-    // Copy (only) actions
-    //
+    /*
+     * Copy (only) actions
+     */
     for (int i = 0; i < MAX_SWITCHES; i++) {
       switches[i].function = default_switches[i].function;
     }
   }
 }
 
-//
-// If there is non-standard hardware at the GPIO lines
-// the code below in the NO_CONTROLLER section must
-// be adjusted such that "occupied" GPIO lines are not
-// used for CW or PTT.
-// For CONTROLLER1 and CONTROLLER2_V1, GPIO
-// lines 9,10,11,14 are "free" and can be
-// used for CW and PTT.
-//
-//  At this place, copy complete data structures encoders
-//  and witches, including GPIO lines etc.
-//
+/*
+ * If there is non-standard hardware at the GPIO lines
+ * the code below in the NO_CONTROLLER section must
+ * be adjusted such that "occupied" GPIO lines are not
+ * used for CW or PTT.
+ * For CONTROLLER1 and CONTROLLER2_V1, GPIO
+ * lines 9,10,11,14 are "free" and can be
+ * used for CW and PTT.
+ *
+ *  At this place, copy complete data structures encoders
+ *  and witches, including GPIO lines etc.
+ */
 void gpio_set_defaults(int ctrlr) {
   t_print("%s: Controller=%d\n", __func__, ctrlr);
-  //
-  // When changing a controller, mark all "extra" lines
-  // as "do not use"
-  //
+  /*
+   * When changing a controller, mark all "extra" lines
+   * as "do not use"
+   */
   CWL_LINE = -1;
   CWR_LINE = -1;
   CWKEY_LINE = -1;
@@ -768,9 +770,9 @@ void gpio_set_defaults(int ctrlr) {
   for (int i = 0; i < NUM_OUTPUT_LINES; i++) { output_lines[i] = -1; }
   switch (ctrlr) {
   case CONTROLLER1:
-    //
-    // GPIO lines not used by controller: 9, 10, 11, 14, 15
-    //
+    /*
+     * GPIO lines not used by controller: 9, 10, 11, 14, 15
+     */
     CWL_LINE = 9;
     CWR_LINE = 11;
     CWKEY_LINE = 10;
@@ -780,9 +782,9 @@ void gpio_set_defaults(int ctrlr) {
     memcpy(switches, switches_controller1, sizeof(switches));
     break;
   case CONTROLLER2_V1:
-    //
-    // GPIO lines not used by controller: 5, 6, 7, 9, 10, 11, 12, 13, 14
-    //
+    /*
+     * GPIO lines not used by controller: 5, 6, 7, 9, 10, 11, 12, 13, 14
+     */
     CWL_LINE = 9;
     CWR_LINE = 11;
     CWKEY_LINE = 10;
@@ -793,25 +795,25 @@ void gpio_set_defaults(int ctrlr) {
     memcpy(switches, switches_controller2_v1, sizeof(switches));
     break;
   case CONTROLLER2_V2:
-    //
-    // GPIO lines not used by controller: 14. Assigned to PTTIN by default
-    //
+    /*
+     * GPIO lines not used by controller: 14. Assigned to PTTIN by default
+     */
     PTTIN_LINE = 14;
     memcpy(encoders, encoders_controller2_v2, sizeof(encoders));
     memcpy(switches, switches_controller2_v2, sizeof(switches));
     break;
   case G2V1_PANEL:
-    //
-    // Do not use any CPU lines
-    //
+    /*
+     * Do not use any CPU lines
+     */
     memcpy(encoders, encoders_g2v1_panel, sizeof(encoders));
     memcpy(switches, switches_g2v1_panel, sizeof(switches));
     break;
   case CONTROLLER3:
-    //
-    // This uses lots of GPIO lines but no encoders/switches,
-    // which are on an ANDROMEDA-type  panel
-    //
+    /*
+     * This uses lots of GPIO lines but no encoders/switches,
+     * which are on an ANDROMEDA-type  panel
+     */
     CWL_LINE                    = 16;
     CWR_LINE                    = 17;
     CWKEY_LINE                  = 15;
@@ -826,13 +828,13 @@ void gpio_set_defaults(int ctrlr) {
     memcpy(switches, switches_no_controller, sizeof(switches));
     break;
   case NO_CONTROLLER:
-    //
-    // GPIO lines that are not used elsewhere: 5,  6, 12, 16, (17),
-    //                                        22, 23, 24, 25, 27
-    //
-    // GPIO17 is connected to the "button" in the WaveShare audio hat,
-    //        but may be used for an active-low output if you
-    //        do not use the button.
+    /*
+     * GPIO lines that are not used elsewhere: 5,  6, 12, 16, (17),
+     *                                        22, 23, 24, 25, 27
+     *
+     * GPIO17 is connected to the "button" in the WaveShare audio hat,
+     *        but may be used for an active-low output if you
+     */        do not use the button.
     CWL_LINE = 5;
     CWR_LINE = 6;
     CWKEY_LINE = 12;
@@ -852,9 +854,9 @@ void gpio_set_defaults(int ctrlr) {
 }
 
 void gpio_restore_state() {
-  //
-  // This is ONLY called when the discovery screen initializes
-  //
+  /*
+   * This is ONLY called when the discovery screen initializes
+   */
   loadProperties("gpio.props");
   controller = NO_CONTROLLER;
   GetPropI0("controller",                                         controller);
@@ -877,10 +879,10 @@ void gpio_restore_state() {
     GetPropI1("switches[%d].switch_pullup", i,                    switches[i].pullup);
     GetPropI1("switches[%d].switch_address", i,                   switches[i].address);
   }
-  //
-  // These lines can now be altered via gpio.props,
-  // since the code now checks on duplicate GPIO line assignments
-  //
+  /*
+   * These lines can now be altered via gpio.props,
+   * since the code now checks on duplicate GPIO line assignments
+   */
   GetPropI0("cwl_line",                                           CWL_LINE);
   GetPropI0("cwr_line",                                           CWR_LINE);
   GetPropI0("cwkey_line",                                         CWKEY_LINE);
@@ -895,9 +897,9 @@ void gpio_restore_state() {
 }
 
 void gpio_save_state() {
-  //
-  // This called when the controller changed.
-  //
+  /*
+   * This called when the controller changed.
+   */
   clearProperties();
   SetPropI0("controller",                                         controller);
   for (int i = 0; i < MAX_ENCODERS; i++) {
@@ -933,21 +935,21 @@ void gpio_save_state() {
 }
 
 void gpio_restore_actions() {
-  //
-  // This is called when restoring the radio state. It does not *set* controller
-  // but simply checks whether the controller value in the radio props file
-  // matches the current one.
-  //
+  /*
+   * This is called when restoring the radio state. It does not *set* controller
+   * but simply checks whether the controller value in the radio props file
+   * matches the current one.
+   */
   int props_controller = NO_CONTROLLER;
   GetPropI0("controller",                                        props_controller);
-  //
-  // If the props file refers to another controller, skip props data
-  //
+  /*
+   * If the props file refers to another controller, skip props data
+   */
   if (controller != props_controller) { return; }
-  //
-  // Init encoders/switches with default actions, then read modifications
-  // from (radio) props file
-  //
+  /*
+   * Init encoders/switches with default actions, then read modifications
+   * from (radio) props file
+   */
   gpio_default_encoder_actions(controller);
   gpio_default_switch_actions(controller);
   for (int i = 0; i < MAX_ENCODERS; i++) {
@@ -963,17 +965,17 @@ void gpio_restore_actions() {
 }
 
 void gpio_save_actions() {
-  //
-  // This is called when saving the radio state.
-  //
-  // Put the actual controller into the radio props file as well,
-  // so we can check upon restore whether the controller chosen in the
-  // startup screen corresponds to the controller actions saved here
-  //
+  /*
+   * This is called when saving the radio state.
+   *
+   * Put the actual controller into the radio props file as well,
+   * so we can check upon restore whether the controller chosen in the
+   * startup screen corresponds to the controller actions saved here
+   */
   SetPropI0("controller",                                        controller);
-  //
-  // If there is no controller, there is nothing to store
-  //
+  /*
+   * If there is no controller, there is nothing to store
+   */
   if (controller == NO_CONTROLLER) { return; }
   for (int i = 0; i < MAX_ENCODERS; i++) {
     SetPropA1("encoders[%d].bottom_encoder_function", i,         encoders[i].bottom.function);
@@ -1013,10 +1015,10 @@ static gpointer monitor_thread(gpointer arg) {
   }
   for (;;) {
     if (!input_request) { break; }  // could be set to NULL in gpio_close
-    //
-    // This blocks (infinitely) until an event happens.
-    // For clean shutdown, we can use gpiod_line_request_wait_edge_events() before
-    //
+    /*
+     * This blocks (infinitely) until an event happens.
+     * For clean shutdown, we can use gpiod_line_request_wait_edge_events() before
+     */
     ret = gpiod_line_request_read_edge_events(input_request, event_buffer, event_buf_size);
     if (ret < 0) {
       t_print("%s: read edge returned %d\n", __func__, ret);
@@ -1046,11 +1048,11 @@ static gpointer monitor_thread(gpointer arg) {
 }
 
 static void setup_input_lines() {
-  //
-  // Set up all input lines. If a line fails, delete entry
-  // GPIOV1: release lines thereafter, they will be requested again
-  //         in the monitor thread.
-  //
+  /*
+   * Set up all input lines. If a line fails, delete entry
+   * GPIOV1: release lines thereafter, they will be requested again
+   *         in the monitor thread.
+   */
 #ifdef GPIOV1
   struct gpiod_line_request_config config;
   config.consumer = consumer;
@@ -1090,9 +1092,9 @@ static void setup_input_lines() {
       } else {
         gpiod_line_settings_set_bias(settings, GPIOD_LINE_BIAS_DISABLED);
       }
-      //
-      // A debouncing time MUST be set. It may be zero (==> no debouncing)
-      //
+      /*
+       * A debouncing time MUST be set. It may be zero (==> no debouncing)
+       */
       gpiod_line_settings_set_debounce_period_us(settings, input_debounce[i]);  // in usec
       if (gpiod_line_config_add_line_settings(lineconfig, (unsigned int *)&input_lines[i], 1, settings) != 0) {
         input_lines[i] = -1;
@@ -1104,9 +1106,9 @@ static void setup_input_lines() {
   if (lineconfig) { gpiod_line_config_free(lineconfig); }
   if (settings) { gpiod_line_settings_free(settings); }
 #endif
-  //
-  // Remove any failed lines from input_lines[]
-  //
+  /*
+   * Remove any failed lines from input_lines[]
+   */
   for (int i = 0; i < num_input_lines; i++) {
     if (input_lines[i] < 0) {
       num_input_lines--;
@@ -1118,9 +1120,9 @@ static void setup_input_lines() {
 
 #ifdef GPIOV1
 static struct gpiod_line *setup_output_line(unsigned int offset, int initialValue) {
-  //
-  // Setup active-high output lines. libgpiod API V1
-  //
+  /*
+   * Setup active-high output lines. libgpiod API V1
+   */
   struct gpiod_line_request_config config;
   config.consumer = consumer;
   config.request_type = GPIOD_LINE_REQUEST_DIRECTION_OUTPUT;
@@ -1141,9 +1143,9 @@ static struct gpiod_line *setup_output_line(unsigned int offset, int initialValu
 
 #ifdef GPIOV2
 static struct gpiod_line_request *setup_output_line(unsigned int offset, int initialValue) {
-  //
-  // Setup active-high output lines. libgpiod API V2
-  //
+  /*
+   * Setup active-high output lines. libgpiod API V2
+   */
   struct gpiod_line_request *result;
   struct gpiod_line_settings *settings = gpiod_line_settings_new();
   struct gpiod_line_config *lineconfig = gpiod_line_config_new();
@@ -1161,9 +1163,9 @@ static struct gpiod_line_request *setup_output_line(unsigned int offset, int ini
     t_print("%s: Offset=%d failed: %s\n", __func__, offset, g_strerror(errno));
     result = NULL;
   }
-  //
-  // Release everything that has been allocated
-  //
+  /*
+   * Release everything that has been allocated
+   */
   if (reqcfg) { gpiod_request_config_free(reqcfg); }
   if (lineconfig) { gpiod_line_config_free(lineconfig); }
   if (settings) { gpiod_line_settings_free(settings); }
@@ -1171,11 +1173,11 @@ static struct gpiod_line_request *setup_output_line(unsigned int offset, int ini
 }
 #endif
 
-//
-// Utility function to send an error message to the log file
-// if GPIO lines are used for more than one purpose.
-// Return value: 0 if already in use
-//
+/*
+ * Utility function to send an error message to the log file
+ * if GPIO lines are used for more than one purpose.
+ * Return value: 0 if already in use
+ */
 static int check_line(int line, int seq, char *text) {
   if (line < 0) {
     // no error message, indicate "do not use"
@@ -1190,10 +1192,10 @@ static int check_line(int line, int seq, char *text) {
   }
   // check against already requested output lines
   for (int i = 0; i < NUM_OUTPUT_LINES; i++) {
-    //
-    // For output lines seq is the slot number, and we expect to see our GPIO line
-    // in our slot
-    //
+    /*
+     * For output lines seq is the slot number, and we expect to see our GPIO line
+     * in our slot
+     */
     if (output_lines[i] == line && i != seq) {
       t_print("WARNING: GPIO output line %d (%s.%d) already in use\n", line, text, seq);
       return 0;
@@ -1203,17 +1205,17 @@ static int check_line(int line, int seq, char *text) {
 }
 
 void gpio_init() {
-  //
-  // GPIO line restrictions for specific hardware.
-  // We must do this HERE since the have_radioberry/have_saturn
-  // flags are not yet set during discovery
-  // (Thanks Yado-San for nailing this down)
-  //
+  /*
+   * GPIO line restrictions for specific hardware.
+   * We must do this HERE since the have_radioberry/have_saturn
+   * flags are not yet set during discovery
+   * (Thanks Yado-San for nailing this down)
+   */
   if (have_radioberry1 || have_radioberry2 || have_radioberry3) {
-    //
-    // RadioBerry: force "No Controller" and allow for at most
-    // two 'extra' lines (used for CWL/CWR input)
-    //
+    /*
+     * RadioBerry: force "No Controller" and allow for at most
+     * two 'extra' lines (used for CWL/CWR input)
+     */
     controller = NO_CONTROLLER;
     memcpy(encoders, encoders_no_controller, sizeof(encoders));
     memcpy(switches, switches_no_controller, sizeof(switches));
@@ -1239,15 +1241,15 @@ void gpio_init() {
     }
   }
   if (have_g2v2) {
-    //
-    // One G2V2, do not even init the GPIO system
-    //
+    /*
+     * One G2V2, do not even init the GPIO system
+     */
     return;
   }
   if (have_g2v1) {
-    //
-    // No "extra" GPIO lines for G2V1
-    //
+    /*
+     * No "extra" GPIO lines for G2V1
+     */
     CWL_LINE = -1;
     CWR_LINE = -1;
     CWKEY_LINE = -1;
@@ -1259,10 +1261,10 @@ void gpio_init() {
 #endif
   g_mutex_init(&encoder_mutex);
   chip = NULL;
-  //
-  // Open GPIO device. Try several devices, until
-  // there is success.
-  //
+  /*
+   * Open GPIO device. Try several devices, until
+   * there is success.
+   */
   if (chip == NULL) {
     gpio_device = "/dev/gpiochip4";      // works on RPI5
     chip = gpiod_chip_open(gpio_device);
@@ -1271,9 +1273,9 @@ void gpio_init() {
     gpio_device = "/dev/gpiochip0";     // works on RPI4
     chip = gpiod_chip_open(gpio_device);
   }
-  //
-  // If no success so far, give up
-  //
+  /*
+   * If no success so far, give up
+   */
   if (chip == NULL) {
     t_print("%s: open chip failed: %s\n", __func__, g_strerror(errno));
     gpio_device = NULL;
@@ -1287,13 +1289,13 @@ void gpio_init() {
   }
   if (controller == CONTROLLER1 || controller == CONTROLLER2_V1 || controller == CONTROLLER2_V2 ||
       controller == G2V1_PANEL) {
-    //
-    // setup encoders:
-    // For the mechanical encoders, a debouncing time of 2 msec is fine, but
-    // the opto-encoder used for the VFO knob debouncing must be zero.
-    // For the encoder push-buttons, use 25 msec.
-    // NOTE input_debounce is in usec.
-    //
+    /*
+     * setup encoders:
+     * For the mechanical encoders, a debouncing time of 2 msec is fine, but
+     * the opto-encoder used for the VFO knob debouncing must be zero.
+     * For the encoder push-buttons, use 25 msec.
+     * NOTE input_debounce is in usec.
+     */
     for (int i = 0; i < MAX_ENCODERS; i++) {
       if (encoders[i].bottom.enabled) {
         if (check_line(encoders[i].bottom.address_a, i, "EncoderBotA")) {
@@ -1353,9 +1355,9 @@ void gpio_init() {
         }
       }
     }
-    //
-    // setup switches: debouncing time is 25 msec
-    //
+    /*
+     * setup switches: debouncing time is 25 msec
+     */
     for (int i = 0; i < MAX_SWITCHES; i++) {
       if (switches[i].enabled) {
         if (check_line(switches[i].address, i, "Switch")) {
@@ -1369,9 +1371,9 @@ void gpio_init() {
     }
   }
   if (controller == CONTROLLER2_V1 || controller == CONTROLLER2_V2 || controller == G2V1_PANEL) {
-    //
-    // Setup I2C interrupt line: debounce with 1 msec
-    //
+    /*
+     * Setup I2C interrupt line: debounce with 1 msec
+     */
     i2c_init();
     if (check_line(I2C_INTERRUPT, 0, "I2CIRQ")) {
       input_lines[num_input_lines] =  I2C_INTERRUPT;
@@ -1381,10 +1383,10 @@ void gpio_init() {
       LineList[I2C_INTERRUPT].num = 0;
     }
   }
-  //
-  // Setup special input lines (CW, PTT)
-  // Debounce CW lines with 10 msec but use 50 msec for PTT
-  //
+  /*
+   * Setup special input lines (CW, PTT)
+   * Debounce CW lines with 10 msec but use 50 msec for PTT
+   */
   if (CWL_LINE >= 0) {
     if (check_line(CWL_LINE, 0, "CWL")) {
       input_lines[num_input_lines] =  CWL_LINE;
@@ -1421,10 +1423,10 @@ void gpio_init() {
       LineList[PTTIN_LINE].num = CW_KEYER_PTT;
     }
   }
-  //
-  // Configure output lines. All our lines are active-low,
-  // but we use the active-high model, so init with '1'
-  //
+  /*
+   * Configure output lines. All our lines are active-low,
+   * but we use the active-high model, so init with '1'
+   */
   for (int i = 0; i < NUM_OUTPUT_LINES; i++) {
     if (check_line(output_lines[i], i, "OUT")) {
       output_request[i] = setup_output_line(output_lines[i], 1);
@@ -1444,8 +1446,9 @@ void gpio_init() {
     }
   }
 #ifdef GPIOV2
-  //
-  // The chip can now be closed for libgpiod V2.
+  /*
+   * The chip can now be closed for libgpiod V2.
+   */
   gpiod_chip_close(chip);
   chip = NULL;
 #endif

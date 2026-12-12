@@ -105,11 +105,11 @@ static void read_settings(DXC_SETTINGS *s) {
 }
 
 static void on_save_clicked(GtkButton *btn, gpointer data) {
-  //
-  // Instead of connecting a signal to all the elements, we have a single "Apply" button.
-  // This signal then reads all the states of the GUI elements into a DXC_SETTING structure
-  // and applies&save the data. After that, the menu is closed.
-  //
+  /*
+   * Instead of connecting a signal to all the elements, we have a single "Apply" button.
+   * This signal then reads all the states of the GUI elements into a DXC_SETTING structure
+   * and applies&save the data. After that, the menu is closed.
+   */
   DXC_SETTINGS s;
   read_settings(&s);
   dxcluster_apply_settings(&s);

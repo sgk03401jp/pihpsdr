@@ -22,12 +22,12 @@
 // From the main program, this is included with EXTERN="", while
 // other modules include is with "EXTERN=extern".
 //
-///////////////////////////////////////////////////////////////////////////
-//
-// The 800-Hz tone and the "man made noise" are for a sample rate of
-// 1536 kHz, and must be decimated when using smaller sample rates
-//
-///////////////////////////////////////////////////////////////////////////
+/**************************************************************************
+**
+** The 800-Hz tone and the "man made noise" are for a sample rate of
+** 1536 kHz, and must be decimated when using smaller sample rates
+**
+**************************************************************************/
 
 //
 // Unfortunately, the code number of the gear

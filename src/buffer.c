@@ -52,9 +52,9 @@ static unsigned int nummetisbuf;
 static unsigned int metisbufcnt = 7;
 
 metisbuffer *get_metisbuffer(void) {
-  //
-  // Allocate a buffer from the METIS buffer queue
-  //
+  /*
+   * Allocate a buffer from the METIS buffer queue
+   */
   metisbufcnt = (metisbufcnt + 1) & 7;
   metisbuffer *bp = metisbuflist[metisbufcnt];
   while (bp) {
@@ -94,9 +94,9 @@ static unsigned int numozybuf;
 static unsigned int ozybufcnt = 7;
 
 ozybuffer *get_ozybuffer(void) {
-  //
-  // Allocate a buffer from the OZY buffer queue
-  //
+  /*
+   * Allocate a buffer from the OZY buffer queue
+   */
   ozybufcnt = (ozybufcnt + 1) & 7;
   ozybuffer *bp = ozybuflist[ozybufcnt];
   while (bp) {
@@ -137,9 +137,9 @@ static unsigned int p2numbuf;
 static unsigned int p2bufcnt = 7;
 
 p2buffer *get_p2buffer(void) {
-  //
-  // Allocate a buffer from the P2 buffer queue
-  //
+  /*
+   * Allocate a buffer from the P2 buffer queue
+   */
   p2bufcnt = (p2bufcnt + 1) & 7;
   p2buffer *bp = p2buflist[p2bufcnt];
   while (bp) {
@@ -150,10 +150,10 @@ p2buffer *get_p2buffer(void) {
     }
     bp = bp->next;
   }
-  //
-  // no free buffer found, allocate a bunch of new ones
-  // and add to the head of the list
-  //
+  /*
+   * no free buffer found, allocate a bunch of new ones
+   * and add to the head of the list
+   */
   for (unsigned int i = 0; i < 64; i++) {
     bp = g_new(p2buffer, 1);
     if (!bp) {
@@ -173,11 +173,11 @@ p2buffer *get_p2buffer(void) {
 }
 
 void prealloc_p2buffers(void) {
-  //
-  // Take care buffers are allocated in all buffer lists
-  // To this end, allocate 8 buffers (they then come from
-  // all buffer lists), then mark them free.
-  //
+  /*
+   * Take care buffers are allocated in all buffer lists
+   * To this end, allocate 8 buffers (they then come from
+   * all buffer lists), then mark them free.
+   */
   p2buffer *bp[8];
   for (unsigned int i = 0; i < 8; i++) {
     bp[i] = get_p2buffer();
@@ -188,10 +188,10 @@ void prealloc_p2buffers(void) {
 }
 
 void mark_p2buffers_free(void) {
-  //
-  // This must only be called if the thread calling get_p2buffer()
-  // is not running
-  //
+ /*
+  * This must only be called if the thread calling get_p2buffer()
+  * is not running
+  */
   for (unsigned int i = 0; i < 8; i++) {
     p2buffer *bp = p2buflist[i];
     while (bp) {
@@ -229,9 +229,9 @@ static unsigned int sathpbufcnt = 7;
 static unsigned int satmicbufcnt = 7;
 
 p2buffer *get_satrxbuffer() {
-  //
-  // Allocate a buffer from the RX buffer queue
-  //
+ /*
+  * Allocate a buffer from the RX buffer queue
+  */
   satrxbufcnt = (satrxbufcnt + 1) & 7;
   p2buffer *bp = satrxbuflist[satrxbufcnt];
   while (bp) {
@@ -242,10 +242,10 @@ p2buffer *get_satrxbuffer() {
     }
     bp = bp->next;
   }
-  //
-  // no free buffer found, allocate a bunch of new ones
-  // and add to the head of the list
-  //
+ /*
+  * no free buffer found, allocate a bunch of new ones
+  * and add to the head of the list
+  */
   for (int i = 0; i < 64; i++) {
     bp = g_new(p2buffer, 1);
     if (!bp) {
@@ -265,9 +265,9 @@ p2buffer *get_satrxbuffer() {
 }
 
 p2buffer *get_sathpbuffer() {
-  //
-  // Allocate a buffer from the HP buffer queue
-  //
+ /*
+  * Allocate a buffer from the HP buffer queue
+  */
   sathpbufcnt = (sathpbufcnt + 1) & 7;
   p2buffer *bp = sathpbuflist[sathpbufcnt];
   while (bp) {
@@ -278,10 +278,10 @@ p2buffer *get_sathpbuffer() {
     }
     bp = bp->next;
   }
-  //
-  // no free buffer found, allocate a bunch of new ones
-  // and add to the head of the list
-  //
+ /*
+  * no free buffer found, allocate a bunch of new ones
+  * and add to the head of the list
+  */
   for (int i = 0; i < 16; i++) {
     bp = g_new(p2buffer, 1);
     if (!bp) {
@@ -301,9 +301,9 @@ p2buffer *get_sathpbuffer() {
 }
 
 p2buffer *get_satmicbuffer() {
-  //
-  // Allocate a buffer from the MIC buffer queue
-  //
+ /*
+  * Allocate a buffer from the MIC buffer queue
+  */
   satmicbufcnt = (satmicbufcnt + 1) & 7;
   p2buffer *bp = satmicbuflist[satmicbufcnt];
   while (bp) {
@@ -314,10 +314,10 @@ p2buffer *get_satmicbuffer() {
     }
     bp = bp->next;
   }
-  //
-  // no free buffer found, allocate a bunch of new ones
-  // and add to the head of the list
-  //
+ /*
+  * no free buffer found, allocate a bunch of new ones
+  * and add to the head of the list
+  */
   for (int i = 0; i < 16; i++) {
     bp = g_new(p2buffer, 1);
     if (!bp) {
@@ -337,12 +337,12 @@ p2buffer *get_satmicbuffer() {
 }
 
 void prealloc_satbuffers(void) {
-  //
-  // Take care buffers are allocated in all buffer lists
-  // To this end, allocate 8 buffers (they then come from
-  // all buffer lists) then then mark them free.
-  // This function does the job for all three buffer queues (RX, HP, MIC)
-  //
+ /*
+  * Take care buffers are allocated in all buffer lists
+  * To this end, allocate 8 buffers (they then come from
+  * all buffer lists) then then mark them free.
+  * This function does the job for all three buffer queues (RX, HP, MIC)
+  */
   p2buffer *rxbuf[8], *hpbuf[8], *micbuf[8];
   for (unsigned int i = 0; i < 8; i++) {
     rxbuf[i] = get_satrxbuffer();
@@ -357,11 +357,11 @@ void prealloc_satbuffers(void) {
 }
 
 void mark_satbuffers_free(void) {
-  //
-  // This must only be called if the threads allocating the buffers
-  // are not running.
-  // This function does the job for all three buffer queues (RX, HP, MIC)
-  //
+ /*
+  * This must only be called if the threads allocating the buffers
+  * are not running.
+  * This function does the job for all three buffer queues (RX, HP, MIC)
+  */
   p2buffer *bp;
   for (unsigned int i = 0; i < 8; i++) {
     bp = satrxbuflist[i];

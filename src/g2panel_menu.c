@@ -84,9 +84,9 @@ static gboolean restore_cb(GtkWidget *widget, gpointer data) {
     for (int i = 0; i <= 49; i++) { last_encodervec[i] = vec[i]; }
     g_free(vec);
   }
-  //
-  // Update command button to reflect the new setting
-  //
+  /*
+   * Update command button to reflect the new setting
+   */
   if (last_type == AT_BTN) {
     gtk_button_set_label(GTK_BUTTON(newAction), ActionTable[last_buttonvec[last_pos]].str);
   } else {
