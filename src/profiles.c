@@ -34,6 +34,11 @@
 
 struct _rxtxprofile RXTXprofile[MODES + NUMPROFILES];
 
+/**
+ * @brief Save mode and user RX/TX profile settings.
+ * @details Persist local audio settings for client and server, and radio-side
+ *          receiver/transmitter settings when running locally.
+ */
 void profiles_save_state(void) {
   for (int i = 0; i < MODES; i++) {
     //
@@ -136,6 +141,11 @@ void profiles_save_state(void) {
   }
 }
 
+/**
+ * @brief Restore mode and user RX/TX profile settings.
+ * @details Load persisted local audio settings for client and server, and
+ *          radio-side receiver/transmitter settings when running locally.
+ */
 void profiles_restore_state(void) {
   for (int i = 0; i < MODES + NUMPROFILES; i++) {
     //
@@ -436,6 +446,10 @@ void profiles_restore_state(void) {
   }
 }
 
+/**
+ * @brief Copy RX/TX profile settings for a mode.
+ * @param mode Operating mode index.
+ */
 void profiles_copy_rxtxprofile(int mode) {
   //
   // The client may call this, if local audio settings have been changed
@@ -466,6 +480,11 @@ void profiles_copy_rxtxprofile(int mode) {
   }
 }
 
+/**
+ * @brief Load an RX profile into a receiver.
+ * @param rx Receiver to update.
+ * @param m Profile or mode index.
+ */
 void profiles_load_rx_profile(RECEIVER *rx, int m) {
   int id = rx->id;
   if (radio_is_remote) {
@@ -563,6 +582,11 @@ void profiles_load_rx_profile(RECEIVER *rx, int m) {
   }
 }
 
+/**
+ * @brief Load a TX profile into a transmitter.
+ * @param tx Transmitter to update.
+ * @param m Profile or mode index.
+ */
 void profiles_load_tx_profile(TRANSMITTER *tx, int m) {
   if (transmitter == NULL) { return; }
   if (radio_is_remote) {
@@ -633,6 +657,10 @@ void profiles_load_tx_profile(TRANSMITTER *tx, int m) {
   suppress_popup_sliders--;
 }
 
+/**
+ * @brief Load RX/TX profiles selected for the active receiver mode.
+ * @param rx Receiver used to determine the active mode.
+ */
 void profiles_load_rxtx_profile(RECEIVER *rx) {
   ASSERT_SERVER();
   int id, m;
@@ -644,6 +672,11 @@ void profiles_load_rxtx_profile(RECEIVER *rx) {
   }
 }
 
+/**
+ * @brief Save receiver settings into an RX profile.
+ * @param rx Receiver whose settings are saved.
+ * @param m Profile or mode index.
+ */
 void profiles_save_rx_profile(RECEIVER *rx, int m) {
   /*
    * Save actual settings of the receiver into slot
@@ -713,6 +746,11 @@ void profiles_save_rx_profile(RECEIVER *rx, int m) {
   snprintf(RXTXprofile[m].rx.audio_name, sizeof(RXTXprofile[m].rx.audio_name), "%s", rx->audio_name);
 }
 
+/**
+ * @brief Save transmitter settings into a TX profile.
+ * @param tx Transmitter whose settings are saved.
+ * @param m Profile or mode index.
+ */
 void profiles_save_tx_profile(TRANSMITTER *tx, int m) {
   //
   // Save actual settings of the transmitter into slot

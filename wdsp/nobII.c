@@ -24,6 +24,13 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file nobII.c
+ * @brief Advanced noise-blanker implementation for WDSP.
+ * @details Implements impulse-noise detection and blanking in internal and
+ *          external multi-channel noise blanker interfaces.
+ */
+
 #include "comm.h"
 
 #define MAX_ADV_SLEW_TIME			(0.002)
@@ -665,6 +672,19 @@ void pSetRCVRNOBThreshold (NOB a, double thresh)
 #define MAX_EXT_NOBS	(32)						// maximum number of NOBs called from outside wdsp
 __declspec (align (16)) NOB pnob[MAX_EXT_NOBS];		// array of pointers for NOBs used EXTERNAL to wdsp
 
+/**
+ * @brief Create an externally accessible noise blanker instance.
+ * @param id Instance ID.
+ * @param run Initial run state.
+ * @param mode Noise-blanker mode.
+ * @param buffsize Processing buffer size.
+ * @param samplerate Sample rate.
+ * @param slewtime Slew time.
+ * @param hangtime Impulse hang time.
+ * @param advtime Impulse advance time.
+ * @param backtau Background averaging time constant.
+ * @param threshold Impulse detection threshold.
+ */
 PORT
 void create_nobEXT	(
 	int id,
@@ -703,10 +723,10 @@ void flush_nobEXT (int id)
 	flush_nob (pnob[id]);
 }
 
-/** @brief Process input signal for the noise blanker instance for external use.
+/** @brief Process float I/Q input for an externally accessible noise blanker.
  * @param id Instance ID.
- * @param in Pointer to input buffer.
- * @param out Pointer to output buffer.
+ * @param I Pointer to float I-channel input.
+ * @param Q Pointer to float Q-channel input.
  */
 PORT
 void xnobEXT (int id, double* in, double* out)

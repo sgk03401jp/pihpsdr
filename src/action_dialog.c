@@ -38,17 +38,31 @@ static gulong previous_signal_id;
 static enum ACTION new_action;   /* action currently chosen */
 static enum ACTION ret_action;   /* action to be returned */
 
+/**
+ * @brief Destroy the action-selection dialog.
+ * @details Destroy the dialog only when it is currently allocated.
+ */
 static void destroy(void) {
   if (dialog) {
     gtk_widget_destroy(dialog);
   }
 }
 
+/**
+ * @brief Cancel the action-selection dialog.
+ * @details Destroy the dialog without changing the action to be returned.
+ * @return Always returns TRUE.
+ */
 static gboolean cancel_cb(void) {
   destroy();
   return TRUE;
 }
 
+/**
+ * @brief Confirm the selected action.
+ * @details Store the currently selected action and destroy the dialog.
+ * @return Always returns TRUE.
+ */
 static gboolean choose_cb(void) { 
   /*
    * Here we set ret_action
@@ -58,6 +72,13 @@ static gboolean choose_cb(void) {
   return TRUE;
 }
 
+/**
+ * @brief Handle selection of an action button.
+ * @details Update the toggle-button state and record the action represented by
+ *          the selected choice.
+ * @param widget GTK toggle button that emitted the signal.
+ * @param data Pointer to the CHOICE structure associated with the button.
+ */
 static void action_select_cb(GtkWidget *widget, gpointer data) {
   const CHOICE *choice = (CHOICE *)data;
   g_signal_handler_block(G_OBJECT(previous_button), previous_signal_id);
@@ -68,6 +89,15 @@ static void action_select_cb(GtkWidget *widget, gpointer data) {
   new_action = choice->action;
 }
 
+/**
+ * @brief Display a dialog for choosing a radio action.
+ * @details Build a scrollable grid of actions matching the requested filter,
+ *          allow the user to choose or cancel, and return the selected action.
+ * @param parent Parent GTK widget for the dialog.
+ * @param filter Bit mask used to filter the entries in ActionTable.
+ * @param currentAction Action initially selected and returned if unchanged.
+ * @return The selected action, or currentAction when the dialog is cancelled.
+ */
 int action_dialog(GtkWidget *parent, int filter, enum ACTION currentAction) {
   GtkRequisition min;
   GtkRequisition nat;

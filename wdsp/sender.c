@@ -24,18 +24,40 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file sender.c
+ * @brief Spectrum sender implementation for WDSP.
+ * @details Copies complex input samples to a single-precision display buffer
+ *          and forwards them to the spectrum interface.
+ */
+
 #include "comm.h"
 
+/** @brief Allocate sender output storage. */
 void calc_sender (SENDER a)
 {
 	a->out = (double *) malloc0 (a->size * sizeof (complex));
 }
 
+/** @brief Free sender output storage. */
 void decalc_sender (SENDER a)
 {
 	_aligned_free (a->out);
 }
 
+/**
+ * @brief Create a spectrum sender instance.
+ * @param run Initial run state.
+ * @param flag Spectrum-send enable flag.
+ * @param mode Sender mode.
+ * @param size Block size.
+ * @param in Input complex-sample buffer.
+ * @param arg0 Spectrum display argument.
+ * @param arg1 Spectrum segment argument.
+ * @param arg2 Spectrum offset argument.
+ * @param arg3 Reserved sender argument.
+ * @return Pointer to the allocated sender.
+ */
 SENDER create_sender (int run, int flag, int mode, int size, double* in, int arg0, int arg1, int arg2, int arg3)
 {
 	SENDER a = (SENDER) malloc0 (sizeof (sender));
@@ -52,17 +74,20 @@ SENDER create_sender (int run, int flag, int mode, int size, double* in, int arg
 	return a;
 }
 
+/** @brief Destroy a spectrum sender instance. */
 void destroy_sender (SENDER a)
 {
 	decalc_sender (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush the spectrum sender output buffer. */
 void flush_sender (SENDER a)
 {
 	memset (a->out, 0, a->size * sizeof (complex));
 }
 
+/** @brief Process and send one spectrum block. */
 void xsender (SENDER a)
 {
 	if (a->run && a->flag)
@@ -85,16 +110,19 @@ void xsender (SENDER a)
 	}
 }
 
+/** @brief Replace the spectrum sender input buffer. */
 void setBuffers_sender (SENDER a, double* in)
 {
 	a->in = in;
 }
 
+/** @brief Handle a sender sample-rate update. */
 void setSamplerate_sender (SENDER a, int rate)
 {
 	flush_sender (a);
 }
 
+/** @brief Change the spectrum sender block size. */
 void setSize_sender (SENDER a, int size)
 {
 	decalc_sender (a);
@@ -108,6 +136,14 @@ void setSize_sender (SENDER a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Configure RX spectrum-sender parameters.
+ * @param channel RX channel index.
+ * @param flag Spectrum-send enable flag.
+ * @param disp Display identifier.
+ * @param ss Spectrum segment size.
+ * @param LO Spectrum offset.
+ */
 PORT
 void SetRXASpectrum (int channel, int flag, int disp, int ss, int LO)
 {

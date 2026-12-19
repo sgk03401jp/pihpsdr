@@ -50,11 +50,11 @@ static int discovery_socket;
 static GThread *discover_thread_id;
 static gpointer p1_discover_receive_thread(gpointer data);
 
-//
-// discflag = 1:   discover by sending UDP broadcast packet
-// discflag = 2:   discover by sending UDP backet to Radio IP address
-// discflag = 3:   discover by connecting via TCP
-//
+/**
+ * discflag = 1:   discover by sending UDP broadcast packet
+ * discflag = 2:   discover by sending UDP backet to Radio IP address
+ * discflag = 3:   discover by connecting via TCP
+ */
 static void p1_discover(struct ifaddrs* iface, int discflag) {
   int rc;
   struct sockaddr_in to_addr = {0};

@@ -116,6 +116,13 @@ static int listen_socket = -1;
 
 static int server_command(gpointer data);
 
+/**
+ * @brief Send periodic status and diversity data to a remote client.
+ * @details Publish PS, display, ADC, transmitter, capture, and diversity status
+ *          over UDP or TCP while the remote client is active.
+ * @param arg Unused GTK timeout callback argument.
+ * @return TRUE to keep the timeout active.
+ */
 static int send_periodic_data(gpointer arg) {
   /*
    * Use this periodic function to update PS and display info
@@ -191,6 +198,10 @@ static int send_periodic_data(gpointer arg) {
  * Note that this is now only called when
  * - display mutex is locked
  * - displaying is set and a pixel_samples contain valid data
+ */
+/**
+ * @brief Send receiver spectrum data to a remote client.
+ * @param id Receiver index.
  */
 void send_rxspectrum(int id) {
   const float *samples;
@@ -272,6 +283,9 @@ void send_rxspectrum(int id) {
   }
 }
 
+/**
+ * @brief Send transmitter spectrum data to a remote client.
+ */
 void send_txspectrum(void) {
   const float *samples;
   SPECTRUM_DATA spectrum_data;
@@ -351,6 +365,13 @@ void send_txspectrum(void) {
   }
 }
 
+/**
+ * @brief Send a receiver audio sample block to a remote client.
+ * @details Buffer PCM or Opus audio according to the negotiated compression
+ *          mode and flush complete packets over UDP.
+ * @param rx Receiver that produced the sample.
+ * @param sample Audio sample value.
+ */
 void remote_rxaudio(const RECEIVER *rx, double sample) {
   int id = rx->id;
   if (!remoteclient.running) {
@@ -394,6 +415,11 @@ void remote_rxaudio(const RECEIVER *rx, double sample) {
   }
 }
 
+/**
+ * @brief Retrieve the next microphone sample for remote transmission.
+ * @details Decode received Opus or PCM data and return a mono microphone sample.
+ * @return Microphone sample in the normal audio range.
+ */
 double remote_get_mic_sample(void) {
   /*
    * return one sample from the audio input ring buffer
@@ -407,6 +433,12 @@ double remote_get_mic_sample(void) {
   if (is_empty && numsamples < MIC_RING_LOW) {
     return 0.0;
   }
+
+  /**
+   * @brief Receive and process remote TCP client commands.
+   * @details Validate protocol headers, dispatch commands, and send initial or
+   *          updated radio state back to the remote client.
+   */
   is_empty = 0;
   int newpt = (mic_ring_outpt + 1) & MIC_RING_BUFFER_MASK;
   sample = mic_ring_buffer[mic_ring_outpt];
@@ -865,6 +897,14 @@ static gpointer udp_thread(gpointer arg) {
   return NULL;
 }
 
+/**
+ * @brief Listen for and authenticate remote piHPSDR clients.
+ * @details Accept TCP connections, verify protocol version and password, set up
+ *          audio compression, and start per-client server threads.
+ * @param arg Unused thread argument.
+ * @return NULL when the listener thread terminates.
+ */
+
 /*
  * listen_thread runs on the server side, waits for connections,
  * and starts the server loop
@@ -1196,12 +1236,30 @@ static gpointer listen_thread(gpointer arg) {
   return NULL;
 }
 
+/**
+ * @brief Start the piHPSDR remote server.
+ * @details Initialize TCP listening and UDP receive threads for remote clients.
+ * @return 0 on success or -1 on failure.
+ */
 int create_hpsdr_server(void) {
   server_running = TRUE;
   listen_thread_id = g_thread_new( "HPSDR_listen", listen_thread, NULL);
   return 0;
 }
 
+/**
+ * @brief Execute a command queued from the remote server input loop.
+ * @details Apply the command in the GTK/main-thread context and free the
+ *          allocated command packet.
+ * @param data Pointer to the command packet.
+ * @return G_SOURCE_REMOVE after processing.
+ */
+
+/**
+ * @brief Stop the piHPSDR remote server.
+ * @details Close listening sockets and terminate the remote server threads.
+ * @return 0 on success.
+ */
 int destroy_hpsdr_server(void) {
   server_running = FALSE;
   remoteclient.running = FALSE;
@@ -2329,3 +2387,11 @@ static int server_command(gpointer data) {
   g_free(data);
   return G_SOURCE_REMOVE;
 }
+
+/**
+ * @brief Receive remote UDP control and audio packets.
+ * @details Associate the UDP socket with the connected client, decode microphone
+ *          audio, and update remote transmit state.
+ * @param arg Unused thread argument.
+ * @return NULL when the UDP thread terminates.
+ */

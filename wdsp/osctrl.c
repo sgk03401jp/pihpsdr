@@ -24,12 +24,20 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file osctrl.c
+ * @brief Controlled-envelope SSB overshoot controller for WDSP.
+ * @details Implements delay-line envelope peak limiting and TX overshoot-control
+ *          configuration.
+ */
+
 // This file is part of the implementation of the Overshoot Controller from
 // "Controlled Envelope Single Sideband" by David L. Hershberger, W9GR, in
 // the November/December 2014 issue of QEX.
 
 #include "comm.h"
 
+/** @brief Calculate overshoot-controller delay-line parameters. */
 void calc_osctrl (OSCTRL a)
 {
 	a->pn = (int)((0.3 / a->bw) * a->rate + 0.5);
@@ -43,12 +51,23 @@ void calc_osctrl (OSCTRL a)
 	a->max_env = 0.0;
 }
 
+/** @brief Free overshoot-controller delay-line allocations. */
 void decalc_osctrl (OSCTRL a)
 {
 	_aligned_free (a->dlenv);
 	_aligned_free (a->dl);
 }
 
+/**
+ * @brief Create an overshoot-controller instance.
+ * @param run Initial run state.
+ * @param size Block size.
+ * @param inbuff Input complex-sample buffer.
+ * @param outbuff Output complex-sample buffer.
+ * @param rate Sample rate.
+ * @param osgain Overshoot gain control.
+ * @return Pointer to the allocated overshoot-controller.
+ */
 OSCTRL create_osctrl (
 				int run,
 				int size,
@@ -69,18 +88,21 @@ OSCTRL create_osctrl (
 	return a;
 }
 
+/** @brief Destroy an overshoot-controller instance. */
 void destroy_osctrl (OSCTRL a)
 {
 	decalc_osctrl (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush an overshoot-controller delay line and envelope. */
 void flush_osctrl (OSCTRL a)
 {
 	memset (a->dl,    0, a->dl_len * sizeof (complex));
 	memset (a->dlenv, 0, a->pn     * sizeof (double));
 }
 
+/** @brief Process one block through the overshoot controller. */
 void xosctrl (OSCTRL a)
 {
 	if (a->run)
@@ -113,12 +135,14 @@ void xosctrl (OSCTRL a)
 		memcpy (a->outbuff, a->inbuff, a->size * sizeof (complex));
 }
 
+/** @brief Replace overshoot-controller input and output buffers. */
 void setBuffers_osctrl (OSCTRL a, double* in, double* out)
 {
 	a->inbuff = in;
 	a->outbuff = out;
 }
 
+/** @brief Change overshoot-controller sample rate. */
 void setSamplerate_osctrl (OSCTRL a, int rate)
 {
 	decalc_osctrl (a);
@@ -126,6 +150,7 @@ void setSamplerate_osctrl (OSCTRL a, int rate)
 	calc_osctrl (a);
 }
 
+/** @brief Change overshoot-controller block size. */
 void setSize_osctrl (OSCTRL a, int size)
 {
 	a->size = size;
@@ -138,6 +163,7 @@ void setSize_osctrl (OSCTRL a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Enable or disable the TX overshoot controller. */
 PORT
 void SetTXAosctrlRun (int channel, int run)
 {

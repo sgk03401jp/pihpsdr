@@ -44,6 +44,13 @@
 // Starting an app on the Alpine Linux version of RedPitaya simply works
 // by accessing the corresponding directory. There seems to be no stop command.
 //
+/**
+ * @brief Start an SDR application on Alpine-based RedPitaya firmware.
+ * @details Send an HTTP request to the application's start URL and select the
+ *          original HPSDR protocol.
+ * @param app_id SDR application identifier.
+ * @return 0 on success.
+ */
 int alpine_start_app(const char * const app_id) {
   char app_start_url[256];
   char result[256];
@@ -58,6 +65,13 @@ int alpine_start_app(const char * const app_id) {
 //
 // Starting the app on the STEMlab web server goes via the "bazaar"
 //
+/**
+ * @brief Start an SDR application on STEMlab/HamLab firmware.
+ * @details Stop the existing SDR application, start the requested application,
+ *          and select the original HPSDR protocol.
+ * @param app_id SDR application identifier.
+ * @return 0 on success.
+ */
 int stemlab_start_app(const char * const app_id) {
   // Dummy string, using the longest possible app id
   char app_start_url[256];
@@ -103,6 +117,11 @@ int stemlab_start_app(const char * const app_id) {
 // have to re-discover to get full info and start the radio.
 //
 
+/**
+ * @brief Discover SDR applications on a configured STEMlab or RedPitaya.
+ * @details Query the web server for available HPSDR applications and add a
+ *          discovered device using the configured radio IP address.
+ */
 void stemlab_discovery(void) {
   char txt[256];
   char result[2048];

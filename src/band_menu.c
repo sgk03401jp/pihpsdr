@@ -44,6 +44,11 @@ static struct _CHOICE *current = NULL;
 
 static int myvfo;
 
+/**
+ * @brief Clean up the band-selection menu.
+ * @details Destroy the dialog, release all band choice structures, clear the
+ *          active sub-menu state, and save the current radio state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -61,11 +66,24 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the band-selection menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Handle selection of a band button.
+ * @details Select the requested band for the active VFO, update the band-stack
+ *          state, and synchronize the toggle-button selection.
+ * @param widget GTK toggle button that emitted the signal.
+ * @param data Pointer to the CHOICE structure associated with the button.
+ * @return Always returns FALSE.
+ */
 static gboolean band_select_cb (GtkWidget *widget, gpointer data) {
   CHOICE *choice = (CHOICE *) data;
   int newband;
@@ -113,6 +131,13 @@ static gboolean band_select_cb (GtkWidget *widget, gpointer data) {
   return FALSE;
 }
 
+/**
+ * @brief Display the band-selection menu.
+ * @details Create a dialog containing the bands and transverters supported by
+ *          the radio, and bind each entry to the selected VFO.
+ * @param parent Parent GTK widget for the dialog.
+ * @param id Index of the VFO for which a band will be selected.
+ */
 void band_menu(GtkWidget *parent, int id) {
   int i, j;
   dialog = gtk_dialog_new();

@@ -588,6 +588,12 @@ const THEME themes[] = {
 
 const int num_themes = (int)(sizeof(themes) / sizeof(themes[0]));
 
+/**
+ * @brief Get the active display theme.
+ * @details Validate active_theme_index and fall back to the first theme when
+ *          the stored index is out of range.
+ * @return Pointer to the active THEME structure.
+ */
 const THEME *theme_get_active(void) {
   if (active_theme_index < 0 || active_theme_index >= num_themes) {
     active_theme_index = 0;
@@ -595,6 +601,11 @@ const THEME *theme_get_active(void) {
   return &themes[active_theme_index];
 }
 
+/**
+ * @brief Apply the active GTK theme settings.
+ * @details Normalize the active theme index, update GTK's dark-theme preference,
+ *          and schedule a VFO display refresh.
+ */
 void theme_set() {
   if (active_theme_index < 0 || active_theme_index >= num_themes) { active_theme_index = 0; }
   GtkSettings *settings = gtk_settings_get_default();

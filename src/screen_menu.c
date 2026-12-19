@@ -50,6 +50,11 @@ static int my_rx_stack_horizontal;
  * Therefore, we delegate the GTK screen change operations to
  * a timeout handler that is at most called every 500 msec
  */
+/**
+ * @brief Apply pending screen-layout settings.
+ * @param data Unused timeout callback data.
+ * @return G_SOURCE_REMOVE after applying the settings.
+ */
 static int apply(gpointer data) {
   apply_timeout = 0;
   //
@@ -65,6 +70,11 @@ static int apply(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Schedule application of screen-layout settings.
+ * @details Replace a pending timeout so GTK changes are applied at most once
+ *          every 500 milliseconds.
+ */
 static void schedule_apply(void) {
   if (apply_timeout > 0) {
     g_source_remove(apply_timeout);
@@ -72,6 +82,11 @@ static void schedule_apply(void) {
   apply_timeout = g_timeout_add(500, apply, NULL);
 }
 
+/**
+ * @brief Clean up the screen-layout menu.
+ * @details Destroy the dialog, clear active sub-menu state, and save radio
+ *          state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -83,11 +98,21 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the screen-layout menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Handle changes to the application font.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void font_cb(GtkWidget *widget, gpointer data) {
   int choice = gtk_combo_box_get_active (GTK_COMBO_BOX(widget));
   load_font(choice);
@@ -97,6 +122,11 @@ static void font_cb(GtkWidget *widget, gpointer data) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/**
+ * @brief Handle changes to the window-size preset.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void size_cb(GtkWidget *widget, gpointer data) {
   my_display_size = gtk_combo_box_get_active (GTK_COMBO_BOX(widget));
   gtk_widget_set_sensitive(wide_b, my_display_size == 1);
@@ -104,36 +134,72 @@ static void size_cb(GtkWidget *widget, gpointer data) {
   schedule_apply();
 }
 
+/**
+ * @brief Handle changes to custom window width.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void width_cb(GtkWidget *widget, gpointer data) {
   my_display_width = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   schedule_apply();
 }
 
+/**
+ * @brief Handle changes to custom window height.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void height_cb(GtkWidget *widget, gpointer data) {
   my_display_height = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   schedule_apply();
 }
 
+/**
+ * @brief Enable or disable horizontal receiver stacking.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void horizontal_cb(GtkWidget *widget, gpointer data) {
   my_rx_stack_horizontal = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   schedule_apply();
 }
 
+/**
+ * @brief Handle changes to the slider-row count.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void slider_rows_cb(GtkWidget *widget, gpointer data) {
   slider_rows = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   schedule_apply();
 }
 
+/**
+ * @brief Handle changes to the toolbar-row count.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void toolbar_rows_cb(GtkWidget *widget, gpointer data) {
   toolbar_rows = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   schedule_apply();
 }
 
+/**
+ * @brief Enable or disable the large MOX button.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void moxbutton_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   mox_button(val);
 }
 
+/**
+ * @brief Display the screen-layout settings menu.
+ * @details Create controls for font, window size, custom dimensions, toolbar
+ *          and slider rows, receiver stacking, and the large MOX button.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void screen_menu(GtkWidget *parent) {
   GtkWidget *label;
   GtkWidget *button;

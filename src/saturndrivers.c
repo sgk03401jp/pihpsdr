@@ -69,6 +69,12 @@ uint32_t Saturn_PCB_Version;
 ********************************************************************************/
 static int register_fd = -1;                     // device identifier, -1 means "not open"
 
+/**
+ * @brief Open the Saturn XDMA device driver.
+ * @details Close any existing descriptor and open /dev/xdma0_user for register
+ *          and DMA access.
+ * @return 1 on success, otherwise 0.
+ */
 int OpenXDMADriver(void) {
   int Result = 0;
   //
@@ -91,6 +97,9 @@ int OpenXDMADriver(void) {
 //
 // close connection to the XDMA device driver for register and DMA access
 //
+/**
+ * @brief Close the Saturn XDMA device driver.
+ */
 void CloseXDMADriver(void) {
   if (register_fd >= 0) {
     close(register_fd);
@@ -106,6 +115,14 @@ void CloseXDMADriver(void) {
 // Length: number of bytes to copy
 // AXIAddr: offset address in the FPGA window
 //
+/**
+ * @brief Write data to a Saturn FPGA AXI address by DMA.
+ * @param fd XDMA data descriptor.
+ * @param SrcData Source data buffer.
+ * @param Length Number of bytes to write.
+ * @param AXIAddr FPGA AXI address.
+ * @return 0 on success or -EIO on failure.
+ */
 int DMAWriteToFPGA(int fd, unsigned char*SrcData, uint32_t Length, uint32_t AXIAddr) {
   ssize_t rc;                 // response code
   // write data to FPGA from memory buffer
@@ -126,6 +143,14 @@ int DMAWriteToFPGA(int fd, unsigned char*SrcData, uint32_t Length, uint32_t AXIA
 // Length: number of bytes to copy
 // AXIAddr: offset address in the FPGA window
 //
+/**
+ * @brief Read data from a Saturn FPGA AXI address by DMA.
+ * @param fd XDMA data descriptor.
+ * @param DestData Destination data buffer.
+ * @param Length Number of bytes to read.
+ * @param AXIAddr FPGA AXI address.
+ * @return 0 on success or -EIO on failure.
+ */
 int DMAReadFromFPGA(int fd, unsigned char*DestData, uint32_t Length, uint32_t AXIAddr) {
   ssize_t rc;                 // response code
   // read data from FPGA to memory buffer
@@ -141,6 +166,11 @@ int DMAReadFromFPGA(int fd, unsigned char*DestData, uint32_t Length, uint32_t AX
 //
 // 32 bit register read over the AXILite bus
 //
+/**
+ * @brief Read a 32-bit value from a Saturn FPGA register.
+ * @param Address Register address.
+ * @return Register value, or zero if XDMA is unavailable or read fails.
+ */
 uint32_t RegisterRead(uint32_t Address) {
   uint32_t result = 0;
   if (register_fd < 0) {
@@ -155,6 +185,11 @@ uint32_t RegisterRead(uint32_t Address) {
 //
 // 32 bit register write over the AXILite bus
 //
+/**
+ * @brief Write a 32-bit value to a Saturn FPGA register.
+ * @param Address Register address.
+ * @param Data Value to write.
+ */
 void RegisterWrite(uint32_t Address, uint32_t Data) {
   if (register_fd < 0) {
     return;
@@ -196,6 +231,11 @@ static uint32_t DMAFIFODepths[VNUMDMAFIFO] = {
 //   EnableInterrupt: true if interrupt generation enabled for overflows
 // modified 28/9/2023 to remove "write FIFO": FPGA now detects overflow AND underflow
 //
+/**
+ * @brief Configure monitoring of a Saturn DDC FIFO stream.
+ * @param Channel DMA stream selector.
+ * @param EnableInterrupt TRUE to enable overflow/underflow interrupts.
+ */
 void SetupFIFOMonitorChannel(EDMAStreamSelect Channel, bool EnableInterrupt) {
   uint32_t Address;             // register address
   uint32_t Data;                // register content
@@ -278,6 +318,10 @@ uint32_t ReadFIFOMonitorChannel(EDMAStreamSelect Channel, bool* Overflowed, bool
 //
 // reset a stream FIFO
 //
+/**
+ * @brief Reset a selected Saturn DMA stream FIFO.
+ * @param DDCNum DDC or DMA stream selector.
+ */
 void ResetDMAStreamFIFO(EDMAStreamSelect DDCNum) {
   uint32_t Data;                    // DDC register content
   uint32_t DataBit = 0;
@@ -332,6 +376,12 @@ static const uint32_t DDCSampleCounts[] = {
 // This limits the total number of DDCs to 10, since each DDC is described
 // by 3 bits in the Header word.
 //
+/**
+ * @brief Analyze a Saturn DDC frame header.
+ * @param Header DDC header word read from the stream.
+ * @param DDCCounts Array populated with sample counts for each DDC.
+ * @return Number of words in the DDC frame.
+ */
 uint32_t AnalyseDDCHeader(uint32_t Header, uint32_t* DDCCounts) {
   uint32_t DDC;               // DDC counter
   uint32_t Count;

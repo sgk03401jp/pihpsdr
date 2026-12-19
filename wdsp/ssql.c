@@ -24,6 +24,13 @@ warren@pratt.one
 
 */
 
+/**
+ * @file ssql.c
+ * @brief Square-signal squelch implementation for WDSP.
+ * @details Combines zero-crossing frequency detection, window triggering,
+ *          and muted/unmuted slew control.
+ */
+
 #include "comm.h"
 
 /********************************************************************************************************
@@ -32,6 +39,17 @@ warren@pratt.one
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Create a frequency-to-voltage converter.
+ * @param run Initial run state.
+ * @param size Block size.
+ * @param rate Sample rate.
+ * @param rsize Zero-crossing ring size.
+ * @param fmax Maximum frequency.
+ * @param in Input signal buffer.
+ * @param out Output voltage buffer.
+ * @return Pointer to the allocated converter.
+ */
 FTOV create_ftov (int run, int size, int rate, int rsize, double fmax, double* in, double* out)
 {
 	FTOV a = (FTOV) malloc0 (sizeof (ftov));
@@ -54,12 +72,14 @@ FTOV create_ftov (int run, int size, int rate, int rsize, double fmax, double* i
 	return a;
 }
 
+/** @brief Destroy a frequency-to-voltage converter. */
 void destroy_ftov (FTOV a)
 {
 	_aligned_free (a->ring);
 	_aligned_free (a);
 }
 
+/** @brief Flush a frequency-to-voltage converter. */
 void flush_ftov (FTOV a)
 {
 	memset (a->ring, 0, a->rsize * sizeof (int));
@@ -68,6 +88,7 @@ void flush_ftov (FTOV a)
 	a->inlast = 0.0;
 }
 
+/** @brief Convert a block of input samples to frequency voltages. */
 void xftov (FTOV a)
 {
 	/* 'ftov' does frequency to voltage conversion looking only at zero crossings of an
@@ -112,6 +133,7 @@ void xftov (FTOV a)
 
 
 
+/** @brief Calculate squared-signal-squelch up/down slew curves. */
 void compute_ssql_slews(SSQL a)
 {
 	int i;
@@ -132,6 +154,7 @@ void compute_ssql_slews(SSQL a)
 	}
 }
 
+/** @brief Allocate and configure squared-signal-squelch processing buffers. */
 void calc_ssql (SSQL a)
 {
 	a->b1 = (double*) malloc0 (a->size * sizeof (complex));
@@ -161,6 +184,7 @@ void calc_ssql (SSQL a)
 	a->count = 0;
 }
 
+/** @brief Free squared-signal-squelch processing allocations. */
 void decalc_ssql (SSQL a)
 {
 	_aligned_free (a->tr_signal);
@@ -176,6 +200,24 @@ void decalc_ssql (SSQL a)
 	_aligned_free (a->cup);
 }
 
+/**
+ * @brief Create a squared-signal-squelch instance.
+ * @param run Initial run state.
+ * @param size Block size.
+ * @param in Input complex-sample buffer.
+ * @param out Output complex-sample buffer.
+ * @param rate Sample rate.
+ * @param tup Unmute slew time.
+ * @param tdown Mute slew time.
+ * @param muted_gain Gain while muted.
+ * @param tau_mute Trigger mute time constant.
+ * @param tau_unmute Trigger unmute time constant.
+ * @param wthresh Window-detection threshold.
+ * @param tr_thresh Trigger threshold.
+ * @param rsize Frequency ring size.
+ * @param fmax Maximum frequency.
+ * @return Pointer to the allocated squelch instance.
+ */
 SSQL create_ssql (int run, int size, double* in, double* out, int rate, double tup, double tdown,
 	double muted_gain, double tau_mute, double tau_unmute, double wthresh, double tr_thresh, int rsize, double fmax)
 {
@@ -201,12 +243,14 @@ SSQL create_ssql (int run, int size, double* in, double* out, int rate, double t
 	return a;
 }
 
+/** @brief Destroy a squared-signal-squelch instance. */
 void destroy_ssql (SSQL a)
 {
 	decalc_ssql (a);
 	_aligned_free (a);
 }
 
+/** @brief Flush squared-signal-squelch processing state. */
 void flush_ssql (SSQL a)
 {
 	
@@ -229,6 +273,7 @@ enum _ssqlstate
 	DECREASE
 };
 
+/** @brief Process one block through squared-signal squelch. */
 void xssql (SSQL a)
 {
 	if (a->run)
@@ -301,6 +346,7 @@ void xssql (SSQL a)
 		memcpy (a->out, a->in, a->size * sizeof(complex));
 }
 
+/** @brief Replace squared-signal-squelch input and output buffers. */
 void setBuffers_ssql (SSQL a, double* in, double* out)
 {
 	decalc_ssql (a);
@@ -309,6 +355,7 @@ void setBuffers_ssql (SSQL a, double* in, double* out)
 	calc_ssql (a);
 }
 
+/** @brief Change squared-signal-squelch sample rate. */
 void setSamplerate_ssql (SSQL a, int rate)
 {
 	decalc_ssql (a);
@@ -316,6 +363,7 @@ void setSamplerate_ssql (SSQL a, int rate)
 	calc_ssql (a);
 }
 
+/** @brief Change squared-signal-squelch block size. */
 void setSize_ssql (SSQL a, int size)
 {
 	decalc_ssql (a);
@@ -329,6 +377,7 @@ void setSize_ssql (SSQL a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Enable or disable RX squared-signal squelch. */
 PORT
 void SetRXASSQLRun (int channel, int run)
 {
@@ -337,6 +386,7 @@ void SetRXASSQLRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set RX squared-signal-squelch threshold. */
 PORT
 void SetRXASSQLThreshold (int channel, double threshold)
 {
@@ -348,6 +398,7 @@ void SetRXASSQLThreshold (int channel, double threshold)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set RX squared-signal-squelch mute time constant. */
 PORT
 void SetRXASSQLTauMute (int channel, double tau_mute)
 {
@@ -361,6 +412,7 @@ void SetRXASSQLTauMute (int channel, double tau_mute)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set RX squared-signal-squelch unmute time constant. */
 PORT
 void SetRXASSQLTauUnMute (int channel, double tau_unmute)
 {

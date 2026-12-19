@@ -312,6 +312,11 @@ const int var_default_high[MODES] = {
   DRM_VAR_DEFAULT_HIGH
 };
 
+/**
+ * @brief Save all mode-specific filter-edge settings.
+ * @details Store lower and upper filter edges in properties using lowercase
+ *          mode and filter names for backward compatibility.
+ */
 void filter_save_state(void) {
   /*
    * Modes and filter names are converted to lower case
@@ -331,6 +336,11 @@ void filter_save_state(void) {
   }
 }
 
+/**
+ * @brief Restore all mode-specific filter-edge settings.
+ * @details Load lower and upper filter edges from properties using lowercase
+ *          mode and filter names.
+ */
 void filter_restore_state(void) {
   /*
    * Modes and filter names are converted to lower case
@@ -363,6 +373,14 @@ void filter_restore_state(void) {
  *
  */
 
+/**
+ * @brief Apply temporary filter edges to a receiver.
+ * @details Adjust CW sidetone offsets and update the local or remote receiver
+ *          filter configuration.
+ * @param id Receiver index.
+ * @param low Lower filter edge.
+ * @param high Upper filter edge.
+ */
 void filter_edges_changed(int id, int low, int high) {
   int mode = vfo[id].mode;
   // Assertions
@@ -394,6 +412,10 @@ void filter_edges_changed(int id, int low, int high) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/**
+ * @brief Restore the nominal edges of a receiver's selected filter.
+ * @param id Receiver index.
+ */
 void filter_cut_default(int id) {
   /*
    * This will restore the nominal filter edges of the filter being used
@@ -414,6 +436,11 @@ void filter_cut_default(int id) {
  *
  * Note that sliders_filter_* *only* puts a scale on the screen
  * but does not do anything.
+ */
+/**
+ * @brief Adjust the high edge of a receiver's filter.
+ * @param id Receiver index.
+ * @param increment Relative adjustment increment.
  */
 void filter_high_changed(int id, int increment) {
   int mode = vfo[id].mode;
@@ -464,6 +491,11 @@ void filter_high_changed(int id, int increment) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/**
+ * @brief Adjust the low edge of a receiver's filter.
+ * @param id Receiver index.
+ * @param increment Relative adjustment increment.
+ */
 void filter_low_changed(int id, int increment) {
   int mode = vfo[id].mode;
   // Assertions
@@ -514,6 +546,11 @@ void filter_low_changed(int id, int increment) {
 
 /*
  * This function changes the width but keeps the mid-point unchanged
+ */
+/**
+ * @brief Change the width of a receiver's filter while retaining its midpoint.
+ * @param id Receiver index.
+ * @param increment Relative adjustment increment.
  */
 void filter_width_changed(int id, int increment) {
   int mode = vfo[id].mode;
@@ -580,6 +617,11 @@ void filter_width_changed(int id, int increment) {
 /*
  * This function changes the shift but leaves the width unchanged
  */
+/**
+ * @brief Shift a receiver's filter while retaining its width.
+ * @param id Receiver index.
+ * @param increment Relative adjustment increment.
+ */
 void filter_shift_changed(int id, int increment) {
   int mode = vfo[id].mode;
   // Assertions
@@ -636,6 +678,12 @@ void filter_shift_changed(int id, int increment) {
   }
 }
 
+/**
+ * @brief Change the center frequency of a receiver notch.
+ * @param id Receiver index.
+ * @param pos Multi-notch index.
+ * @param val Center-frequency adjustment.
+ */
 void notch_center_changed(int id, int pos, int val) {
   if (id >= 0 && id < receivers) {
     RECEIVER *rx = receiver[id];
@@ -644,6 +692,12 @@ void notch_center_changed(int id, int pos, int val) {
   }
 }
 
+/**
+ * @brief Change the width of a receiver notch.
+ * @param id Receiver index.
+ * @param pos Multi-notch index.
+ * @param val Width adjustment.
+ */
 void notch_width_changed(int id, int pos, int val) {
   if (id >= 0 && id < receivers) {
     RECEIVER *rx = receiver[id];
@@ -657,6 +711,11 @@ void notch_width_changed(int id, int pos, int val) {
   }
 }
 
+/**
+ * @brief Toggle a receiver multi-notch on or off.
+ * @param id Receiver index.
+ * @param pos Multi-notch index.
+ */
 void notch_enable_toggled(int id, int pos) {
   if (id >= 0 && id < receivers) {
     RECEIVER *rx = receiver[id];

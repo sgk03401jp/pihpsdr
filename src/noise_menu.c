@@ -267,9 +267,9 @@ void noise_menu(GtkWidget *parent) {
   gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(parent));
   GtkWidget *btn, *lbl;
   char title[64];
-  //
-  // This guards against changing the active receiver while the menu is open
-  //
+  /**
+   * This guards against changing the active receiver while the menu is open
+   */
   myrx = active_receiver;
   snprintf(title, sizeof(title), "piHPSDR - Noise (RX%d VFO-%s)", myrx->id + 1, myrx->id == 0 ? "A" : "B");
   GtkWidget *headerbar = gtk_header_bar_new();
@@ -280,12 +280,12 @@ void noise_menu(GtkWidget *parent) {
   g_signal_connect (dialog, "destroy", G_CALLBACK (close_cb), NULL);
   GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
   GtkWidget *grid = gtk_grid_new();
-  //
-  // Use a grid with 20 columns, and assign for the upper elements
-  // 5 columns to an element, and below the separator 4 to each
-  // elements. Thus we can draw 5 radio buttons on the space of 4
-  // elements.
-  //
+  /**
+   * Use a grid with 20 columns, and assign for the upper elements
+   * 5 columns to an element, and below the separator 4 to each
+   * elements. Thus we can draw 5 radio buttons on the space of 4
+   * elements.
+   */
   gtk_grid_set_column_homogeneous(GTK_GRID(grid), TRUE);
   gtk_grid_set_row_homogeneous(GTK_GRID(grid), FALSE);
   gtk_grid_set_column_spacing (GTK_GRID(grid), 5);
@@ -294,9 +294,9 @@ void noise_menu(GtkWidget *parent) {
   gtk_widget_set_name(close_b, "close_button");
   g_signal_connect (close_b, "button-press-event", G_CALLBACK(close_cb), NULL);
   gtk_grid_attach(GTK_GRID(grid), close_b, 0, 0, 5, 1);
-  //
-  // First row: SNB/ANF/NR method
-  //
+  /**
+   * First row: SNB/ANF/NR method
+   */
   btn = gtk_check_button_new_with_label("SNB");
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (btn), myrx->snb);
   gtk_grid_attach(GTK_GRID(grid), btn, 0, 1, 5, 1);
@@ -320,9 +320,9 @@ void noise_menu(GtkWidget *parent) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(btn), myrx->nr);
   my_combo_attach(GTK_GRID(grid), btn, 15, 1, 5, 1);
   g_signal_connect(btn, "changed", G_CALLBACK(nr_cb), NULL);
-  //
-  // Second row: Position and NB selection
-  //
+  /**
+   * Second row: Position and NB selection
+   */
   lbl = gtk_label_new("NR Position");
   gtk_widget_set_name(lbl, "boldlabel");
   gtk_widget_set_halign(lbl, GTK_ALIGN_END);
@@ -348,9 +348,9 @@ void noise_menu(GtkWidget *parent) {
   GtkWidget *line = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
   gtk_widget_set_size_request(line, -1, 3);
   gtk_grid_attach(GTK_GRID(grid), line, 0, 3, 20, 1);
-  //
-  // Third row: select settings: NB, NR2, NNR, NR4, ANF settings
-  //
+  /**
+   * Third row: select settings: NB, NR2, NNR, NR4, ANF settings
+   */
   GtkWidget *nb_sel = gtk_radio_button_new_with_label_from_widget(NULL, "NB Settings");
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(nb_sel), 1);
   gtk_grid_attach(GTK_GRID(grid), nb_sel, 0, 4, 4, 1);
@@ -375,13 +375,13 @@ void noise_menu(GtkWidget *parent) {
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(btn), 0);
   gtk_grid_attach(GTK_GRID(grid), btn, 16, 4, 4, 1);
   g_signal_connect(btn, "toggled", G_CALLBACK(anf_sel_changed), NULL);
-  //
-  // Hiding/Showing ComboBoxes optimized for Touch-Screens does not
-  // work. Therefore, we have to group the NR, NB, and NR4 controls
-  // in a container, which then can be shown/hidden
-  //
-  // NB container at columns 0:4 and rows 5:7
-  //
+  /**
+   * Hiding/Showing ComboBoxes optimized for Touch-Screens does not
+   * work. Therefore, we have to group the NR, NB, and NR4 controls
+   * in a container, which then can be shown/hidden
+   *
+   * NB container at columns 0:4 and rows 5:7
+   */
   nb_container = gtk_fixed_new();
   gtk_grid_attach(GTK_GRID(grid), nb_container, 0, 5, 20, 3);
   GtkWidget *nb_grid = gtk_grid_new();
@@ -565,9 +565,9 @@ void noise_menu(GtkWidget *parent) {
   g_signal_connect(G_OBJECT(btn), "changed", G_CALLBACK(nnr_floor_cb), NULL);
   //
   gtk_container_add(GTK_CONTAINER(nnr_container), nnr_grid);
-  //
-  // NR4 container at columns 0:4 and rows 5:7
-  //
+  /**
+   * NR4 container at columns 0:4 and rows 5:7
+   */
   nr4_container = gtk_fixed_new();
   gtk_grid_attach(GTK_GRID(grid), nr4_container, 0, 5, 20, 3);
   GtkWidget *nr4_grid = gtk_grid_new();
@@ -632,9 +632,9 @@ void noise_menu(GtkWidget *parent) {
   gtk_grid_attach(GTK_GRID(nr4_grid), btn, 3, 2, 1, 1);
   g_signal_connect(G_OBJECT(btn), "changed", G_CALLBACK(nr4_threshold_cb), NULL);
   gtk_container_add(GTK_CONTAINER(nr4_container), nr4_grid);
-  //
-  // ANF container at columns 0:4 and rows 5:7
-  //
+  /**
+   * ANF container at columns 0:4 and rows 5:7
+   */
   anf_container = gtk_fixed_new();
   gtk_grid_attach(GTK_GRID(grid), anf_container, 0, 5, 20, 3);
   GtkWidget *anf_grid = gtk_grid_new();
@@ -675,18 +675,18 @@ void noise_menu(GtkWidget *parent) {
   gtk_grid_attach(GTK_GRID(anf_grid), btn, 3, 1, 1, 1);
   g_signal_connect(btn, "value-changed", G_CALLBACK(anf_leakage_cb), NULL);
   gtk_container_add(GTK_CONTAINER(anf_container), anf_grid);
-  //
-  // All containers done
-  //
+  /**
+   * All containers done
+   */
   gtk_container_add(GTK_CONTAINER(content), grid);
   sub_menu = dialog;
   gtk_widget_show_all(dialog);
-  //
-  // The width of the main grid is the largest, since it contains all containers.
-  // Determine this width and set the width of all containers to that value.
-  // This ensures that the column widths of he main grid and the containers
-  // line up so the whole menu looks well aligned.
-  //
+  /**
+   * The width of the main grid is the largest, since it contains all containers.
+   * Determine this width and set the width of all containers to that value.
+   * This ensures that the column widths of he main grid and the containers
+   * line up so the whole menu looks well aligned.
+   */
   int width = gtk_widget_get_allocated_width(grid);
   gtk_widget_set_size_request(nb_grid, width, -1);
   gtk_widget_set_size_request(nr2_grid, width, -1);

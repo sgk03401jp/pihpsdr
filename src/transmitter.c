@@ -104,11 +104,20 @@ double vox_max1 = 0;          // Max amplitude in current bucket
 double vox_max2 = 0;          // Max amplidude in previous bucket
 double vox_delay = 0.075;     // Length of VOX delay (seconds)
 
+/**
+ * @brief Handle closing the transmitter dialog.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   // there is nothing to clean up
   return TRUE;
 }
 
+/**
+ * @brief Clear the transmitter out-of-band warning.
+ * @param data Unused GTK idle callback argument.
+ * @return G_SOURCE_REMOVE after clearing the warning.
+ */
 static int clear_out_of_band_warning(gpointer data) {
   //
   // One-shot timer for clearing the "Out of band" message
@@ -119,6 +128,14 @@ static int clear_out_of_band_warning(gpointer data) {
   g_idle_add(ext_vfo_update, NULL);
   return G_SOURCE_REMOVE;
 }
+
+/**
+ * @brief Generate an interpolated sine sample.
+ * @param phase1 Pointer to the first phase accumulator.
+ * @param phase2 Pointer to the second phase accumulator.
+ * @param freq Tone frequency.
+ * @return Generated sine-sample value.
+ */
 
 ///////////////////////////////////////////////////////////////////////////
 // Sine tone generator based on phase words that are
@@ -170,6 +187,10 @@ static double sine_generator(int *phase1, int *phase2, int freq) {
   return val;
 }
 
+/**
+ * @brief Update out-of-band status for a transmitter.
+ * @param tx Transmitter structure.
+ */
 void tx_set_out_of_band(TRANSMITTER *tx) {
   //
   // Print "Out of band" warning message in the VFO bar
@@ -181,6 +202,7 @@ void tx_set_out_of_band(TRANSMITTER *tx) {
     clear_out_of_band_warning, tx, NULL);
 }
 
+/** @brief Initialize a transmitter audio edge ramp. */
 static void init_audio_ramp(double *ramp, int width) {
   //
   // This is for the sidetone, we use a raised cosine ramp
@@ -191,6 +213,9 @@ static void init_audio_ramp(double *ramp, int width) {
   }
 }
 
+/** @brief Initialize the VE3NEA transmitter ramp shape. */
+
+/** @brief Initialize the DL1YCF transmitter ramp shape. */
 static void init_dl1ycf_ramp(double *ramp, int width) {
   ASSERT_SERVER();
   //
@@ -263,6 +288,7 @@ static void init_ve3nea_ramp(double *ramp, int width) {
 
 #endif
 
+/** @brief Select and install the configured transmitter ramp shapes. */
 void tx_set_ramps(TRANSMITTER *tx) {
   //
   // Calculate a new CW ramp. This may be called from the CW menu
@@ -292,6 +318,7 @@ void tx_set_ramps(TRANSMITTER *tx) {
   g_mutex_unlock(&tx->cw_ramp_mutex);
 }
 
+/** @brief Reconfigure transmitter spectrum display dimensions. */
 void tx_reconfigure(TRANSMITTER *tx, int pixels, int width, int height) {
   if (width != tx->width || height != tx->height) {
     g_mutex_lock(&tx->display_mutex);
@@ -322,6 +349,7 @@ void tx_reconfigure(TRANSMITTER *tx, int pixels, int width, int height) {
   gtk_widget_set_size_request(tx->panadapter, width, height);
 }
 
+/** @brief Save transmitter settings as persistent properties. */
 void tx_save_state(const TRANSMITTER *tx) {
   //
   // Start with "local" data
@@ -412,6 +440,7 @@ void tx_save_state(const TRANSMITTER *tx) {
   }
 }
 
+/** @brief Restore transmitter settings from persistent properties. */
 void tx_restore_state(TRANSMITTER *tx) {
   //
   // Start with "local" data
@@ -505,6 +534,7 @@ void tx_restore_state(TRANSMITTER *tx) {
   }
 }
 
+/** @brief Convert a transmitter power value for display. */
 static double compute_power(double p) {
   ASSERT_SERVER(0.0);
   double interval = 0.1 * pa_power_list[pa_power];
@@ -523,6 +553,7 @@ static double compute_power(double p) {
   return interval * ((1.0 - frac) * (double)i + frac * (double)(i + 1));
 }
 
+/** @brief Periodically update transmitter meter and spectrum display data. */
 static gboolean tx_update_display(gpointer data) {
   ASSERT_SERVER(FALSE);
   TRANSMITTER *tx = (TRANSMITTER *)data;
@@ -815,6 +846,7 @@ static gboolean tx_update_display(gpointer data) {
   return FALSE; // no more timer events
 }
 
+/** @brief Apply current VOX settings to the transmitter. */
 void tx_set_vox(const TRANSMITTER *tx) {
   //
   // If VOX is enabled, enable the look-ahead buffer
@@ -845,6 +877,7 @@ void tx_set_vox(const TRANSMITTER *tx) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/** @brief Create the transmitter control dialog. */
 void tx_create_dialog(TRANSMITTER *tx) {
   //
   // This creates a small separate window to hold a "small"
@@ -873,6 +906,7 @@ void tx_create_dialog(TRANSMITTER *tx) {
   g_signal_connect(tx->dialog, "key_press_event", G_CALLBACK(radio_keypress_cb), NULL);
 }
 
+/** @brief Create the transmitter panadapter and waterfall visuals. */
 static void tx_create_visual(TRANSMITTER *tx) {
   //
   // This creates a panadapter within the main window
@@ -1307,6 +1341,7 @@ TRANSMITTER *tx_create_transmitter(int id, int pixels, int width, int height) {
   return tx;
 }
 
+/** @brief Cancel the active VOX trigger. */
 void vox_cancel() {
   //
   // Cancel any hanging timeout
@@ -1315,6 +1350,7 @@ void vox_cancel() {
   vox_triggered = 0;
 }
 
+/** @brief Get the latest VOX peak amplitude. */
 double vox_get_peak(void) {
   //
   // Return max amplitude of last complete buffer
@@ -1331,6 +1367,7 @@ double vox_get_peak(void) {
 //
 //////////////////////////////////////////////////////////////////////////
 
+/** @brief Generate the next CW sidetone sample. */
 static double next_cw_sidetone_sample(TRANSMITTER *tx, int rfpos) {
   double sample = 0.0;
   //
@@ -1446,6 +1483,7 @@ static double next_cw_sidetone_sample(TRANSMITTER *tx, int rfpos) {
 
 #define NSEC_PER_SEC 1000000000L
 
+/** @brief Run the remote-client CW sidetone thread. */
 gpointer client_sidetone_thread(gpointer arg) {
   TRANSMITTER *tx = (TRANSMITTER *) arg;
   struct timespec ts;
@@ -1497,6 +1535,7 @@ gpointer client_sidetone_thread(gpointer arg) {
 //
 //////////////////////////////////////////////////////////////////////////
 
+/** @brief Process a complete transmitter audio I/Q buffer. */
 static void tx_full_buffer(TRANSMITTER *tx) {
   ASSERT_SERVER();
   double *dp;
@@ -1717,6 +1756,7 @@ static void tx_full_buffer(TRANSMITTER *tx) {
   }
 }
 
+/** @brief Queue a CW key-down or key-up event. */
 void tx_queue_cw_event(int down, int wait) {
   if (radio_is_remote) {
     send_cw(cl_sock_tcp, down, wait);
@@ -1743,6 +1783,7 @@ void tx_queue_cw_event(int down, int wait) {
   }
 }
 
+/** @brief Add a microphone sample to the transmitter pipeline. */
 void tx_add_mic_sample(TRANSMITTER *tx, double mic_sample) {
   ASSERT_SERVER();
   //
@@ -2023,6 +2064,7 @@ void tx_add_ps_iq_samples(const TRANSMITTER *tx, double i_sample_tx, double q_sa
   }
 }
 
+/** @brief Initialize transmitter resources for remote operation. */
 void tx_create_remote(TRANSMITTER *tx) {
   //
   // transmitter structure already setup via INFO_TRANSMITTER packet.
@@ -2032,6 +2074,7 @@ void tx_create_remote(TRANSMITTER *tx) {
   tx_create_visual(tx);
 }
 
+/** @brief Update transmitter panadapter and waterfall display state. */
 void tx_set_displaying(TRANSMITTER *tx) {
   ASSERT_SERVER();
   if (tx->displaying) {
@@ -2048,6 +2091,7 @@ void tx_set_displaying(TRANSMITTER *tx) {
   }
 }
 
+/** @brief Configure the transmitter filter state. */
 void tx_set_filter(TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_txfilter(cl_sock_tcp);
@@ -2141,6 +2185,7 @@ void tx_set_filter(TRANSMITTER *tx) {
   tx_set_deviation(tx);
 }
 
+/** @brief Configure transmitter display frame rate. */
 void tx_set_framerate(TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2162,11 +2207,13 @@ void tx_set_framerate(TRANSMITTER *tx) {
 //
 ////////////////////////////////////////////////////////
 
+/** @brief Close transmitter audio and display resources. */
 void tx_close(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   CloseChannel(tx->id);
 }
 
+/** @brief Create the transmitter analyzer display. */
 void tx_create_analyzer(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   int rc;
@@ -2178,6 +2225,7 @@ void tx_create_analyzer(const TRANSMITTER *tx) {
   }
 }
 
+/** @brief Update transmitter meter readings. */
 void tx_get_meter(TRANSMITTER *tx) {
   ASSERT_SERVER();
   double alc, gain;
@@ -2201,6 +2249,7 @@ void tx_get_meter(TRANSMITTER *tx) {
   tx->outavg  = GetTXAMeter(tx->id, TXA_OUT_AV);
 }
 
+/** @brief Get the transmitter spectrum pixel width. */
 int tx_get_pixels(TRANSMITTER *tx) {
   ASSERT_SERVER(0);
   int rc;
@@ -2208,6 +2257,7 @@ int tx_get_pixels(TRANSMITTER *tx) {
   return rc;
 }
 
+/** @brief Configure transmitter analyzer parameters. */
 void tx_set_analyzer(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   int flp[] = {0};
@@ -2281,34 +2331,40 @@ void tx_set_analyzer(const TRANSMITTER *tx) {
              );
 }
 
+/** @brief Turn the transmitter off. */
 void tx_off(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   // switch TX OFF, wait until slew-down completed
   SetChannelState(tx->id, 0, 1);
 }
 
+/** @brief Turn the transmitter on. */
 void tx_on(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   // switch TX ON
   SetChannelState(tx->id, 1, 0);
 }
 
+/** @brief Retrieve PureSignal measurement information. */
 void tx_ps_getinfo(TRANSMITTER *tx) {
   ASSERT_SERVER();
   GetPSInfo(tx->id, tx->psinfo);
 }
 
 // cppcheck-suppress constParameterPointer
+/** @brief Retrieve the PureSignal maximum measurement. */
 void tx_ps_getmx(TRANSMITTER *tx) {
   ASSERT_SERVER();
   GetPSMaxTX(tx->id, &tx->ps_getmx);
 }
 
+/** @brief Apply MOX state to PureSignal processing. */
 void tx_ps_mox(const TRANSMITTER *tx, int state) {
   ASSERT_SERVER();
   SetPSMox(tx->id, state);
 }
 
+/** @brief Enable or disable PureSignal processing. */
 void tx_ps_onoff(TRANSMITTER *tx, int state) {
   //
   // Switch PureSignal on (state !=0) or off (state==0)
@@ -2391,6 +2447,7 @@ void tx_ps_onoff(TRANSMITTER *tx, int state) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/** @brief Reset PureSignal processing state. */
 void tx_ps_reset(const TRANSMITTER *tx) {
   if (tx->puresignal) {
     if (radio_is_remote) {
@@ -2401,6 +2458,7 @@ void tx_ps_reset(const TRANSMITTER *tx) {
   }
 }
 
+/** @brief Resume PureSignal processing. */
 void tx_ps_resume(const TRANSMITTER *tx) {
   if (tx->puresignal) {
     if (radio_is_remote) {
@@ -2415,11 +2473,13 @@ void tx_ps_resume(const TRANSMITTER *tx) {
   }
 }
 
+/** @brief Set the PureSignal sample rate. */
 void tx_ps_set_sample_rate(const TRANSMITTER *tx, int rate) {
   ASSERT_SERVER();
   SetPSFeedbackRate (tx->id, rate);
 }
 
+/** @brief Apply PureSignal parameters. */
 void tx_ps_setparams(const TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_psparams(cl_sock_tcp, tx);
@@ -2432,11 +2492,13 @@ void tx_ps_setparams(const TRANSMITTER *tx) {
   SetPSLoopDelay(tx->id, tx->ps_loopdelay);
 }
 
+/** @brief Set the AM carrier level. */
 void tx_set_am_carrier_level(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   SetTXAAMCarrierLevel(tx->id, tx->am_carrier_level);
 }
 
+/** @brief Configure transmitter averaging parameters. */
 void tx_set_average(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2474,11 +2536,13 @@ void tx_set_average(const TRANSMITTER *tx) {
   SetDisplayAverageMode(tx->id, 0, wdspmode);
 }
 
+/** @brief Configure the transmitter bandpass filter. */
 void tx_set_bandpass(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   SetTXABandpassFreqs(tx->id, (double) tx->filter_low, (double) tx->filter_high);
 }
 
+/** @brief Configure transmitter speech compression. */
 void tx_set_compressor(TRANSMITTER *tx) {
   g_idle_add(sliders_cmpr, GINT_TO_POINTER(100 * suppress_popup_sliders));
   //
@@ -2527,6 +2591,7 @@ void tx_set_compressor(TRANSMITTER *tx) {
   SetTXACompressorRun(tx->id, tx->compressor);
 }
 
+/** @brief Configure transmitter CTCSS tone processing. */
 void tx_set_ctcss(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2536,6 +2601,7 @@ void tx_set_ctcss(const TRANSMITTER *tx) {
   SetTXACTCSSRun(tx->id, tx->ctcss_enabled);
 }
 
+/** @brief Configure the transmitter detector. */
 void tx_set_detector(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2560,6 +2626,7 @@ void tx_set_detector(const TRANSMITTER *tx) {
   SetDisplayDetectorMode(tx->id, 0, wdspmode);
 }
 
+/** @brief Configure transmitter phase rotation. */
 void tx_set_phrot(const TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_phrot(cl_sock_tcp);
@@ -2577,11 +2644,13 @@ void tx_set_phrot(const TRANSMITTER *tx) {
   SetTXAPHROTRun(tx->id, tx->phrot_enable);
 }
 
+/** @brief Configure transmitter frequency deviation. */
 void tx_set_deviation(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   SetTXAFMDeviation(tx->id, (double)tx->deviation);
 }
 
+/** @brief Configure transmitter downward-expander processing. */
 void tx_set_dexp(const TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_dexp(cl_sock_tcp);
@@ -2619,6 +2688,7 @@ void tx_set_dexp(const TRANSMITTER *tx) {
   SetDEXPRun(0, tx->dexp);
 }
 
+/** @brief Start transmitting captured sample data. */
 void tx_xmit_captured_data_start(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2635,6 +2705,7 @@ void tx_xmit_captured_data_start(const TRANSMITTER *tx) {
   SetDEXPRun(0, 0);
 }
 
+/** @brief End transmission of captured sample data. */
 void tx_xmit_captured_data_end(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   //
@@ -2650,6 +2721,7 @@ void tx_xmit_captured_data_end(const TRANSMITTER *tx) {
   SetTXACompressorRun(tx->id, tx->compressor);
 }
 
+/** @brief Configure the transmitter equalizer. */
 void tx_set_equalizer(TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_eq(cl_sock_tcp, tx->id);
@@ -2667,6 +2739,7 @@ void tx_set_equalizer(TRANSMITTER *tx) {
   SetTXAEQRun(tx->id, tx->eq_enable);
 }
 
+/** @brief Configure transmitter FFT parameters. */
 void tx_set_fft_params(const TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_tx_fft(cl_sock_tcp, tx);
@@ -2680,6 +2753,7 @@ void tx_set_fft_params(const TRANSMITTER *tx) {
   TXASetNC(tx->id, tx->fft_size);
 }
 
+/** @brief Configure transmitter microphone gain. */
 void tx_set_mic_gain(const TRANSMITTER *tx) {
   if (radio_is_remote) {
     send_micgain(cl_sock_tcp, tx->mic_gain);
@@ -2691,6 +2765,7 @@ void tx_set_mic_gain(const TRANSMITTER *tx) {
   SetTXAPanelGain1(tx->id, pow(10.0, tx->mic_gain * 0.05));
 }
 
+/** @brief Configure the transmitter for an operating mode. */
 void tx_set_mode(TRANSMITTER* tx, int mode) {
   ASSERT_SERVER();
   if (tx != NULL) {
@@ -2704,11 +2779,13 @@ void tx_set_mode(TRANSMITTER* tx, int mode) {
   }
 }
 
+/** @brief Configure transmitter pre-emphasis. */
 void tx_set_pre_emphasize(const TRANSMITTER *tx) {
   ASSERT_SERVER();
   SetTXAFMEmphPosition(tx->id, tx->pre_emphasize);
 }
 
+/** @brief Configure test-signal and tune modes for the transmitter. */
 void tx_set_signal(TRANSMITTER *tx, int tune, int txnoise, int twotone) {
   ASSERT_SERVER();
   //

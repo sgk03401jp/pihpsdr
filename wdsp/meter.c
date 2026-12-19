@@ -24,6 +24,13 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file meter.c
+ * @brief WDSP signal meter implementation.
+ * @details Calculates average and peak meter values and provides RX/TX meter
+ *          accessors and configuration functions.
+ */
+
 #include "comm.h"
 
 /** @brief Calculate the meter parameters.

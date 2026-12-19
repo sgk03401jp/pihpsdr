@@ -1,3 +1,7 @@
+/**
+ * @brief 
+ * @file fmmod.c
+ */
 /*  fmmod.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -26,6 +30,10 @@ warren@wpratt.com
 
 #include "comm.h"
 
+/**
+ * @brief Calculate FM modulator derived parameters.
+ * @param a FM modulator instance.
+ */
 void calc_fmmod (FMMOD a)
 {
 	// ctcss gen
@@ -39,6 +47,24 @@ void calc_fmmod (FMMOD a)
 	a->bp_fc = a->deviation + a->f_high;
 }
 
+/**
+ * @brief Create an FM modulator instance.
+ * @param run Initial run state.
+ * @param size Block size.
+ * @param in Input complex-sample buffer.
+ * @param out Output complex-sample buffer.
+ * @param rate Sample rate in Hz.
+ * @param dev Peak frequency deviation.
+ * @param f_low Lower audio frequency.
+ * @param f_high Upper audio frequency.
+ * @param ctcss_run CTCSS enable state.
+ * @param ctcss_level CTCSS tone level.
+ * @param ctcss_freq CTCSS frequency.
+ * @param bp_run Bandpass enable state.
+ * @param nc FIR coefficient count.
+ * @param mp FIR multiphase count.
+ * @return Pointer to the allocated FM modulator.
+ */
 FMMOD create_fmmod (int run, int size, double* in, double* out, int rate, double dev, double f_low, double f_high,
 	int ctcss_run, double ctcss_level, double ctcss_freq, int bp_run, int nc, int mp)
 {
@@ -65,18 +91,21 @@ FMMOD create_fmmod (int run, int size, double* in, double* out, int rate, double
 	return a;
 }
 
+/** @brief Destroy an FM modulator instance. */
 void destroy_fmmod (FMMOD a)
 {
 	destroy_fircore (a->p);
 	_aligned_free (a);
 }
 
+/** @brief Reset FM modulator phase accumulators. */
 void flush_fmmod (FMMOD a)
 {
 	a->tphase = 0.0;
 	a->sphase = 0.0;
 }
 
+/** @brief Process one block of audio through the FM modulator. */
 void xfmmod (FMMOD a)
 {
 	int i;
@@ -109,6 +138,7 @@ void xfmmod (FMMOD a)
 		memcpy (a->out, a->in, a->size * sizeof (complex));
 }
 
+/** @brief Replace the input and output buffers of an FM modulator. */
 void setBuffers_fmmod (FMMOD a, double* in, double* out)
 {
 	a->in = in;
@@ -117,6 +147,7 @@ void setBuffers_fmmod (FMMOD a, double* in, double* out)
 	setBuffers_fircore (a->p, a->out, a->out);
 }
 
+/** @brief Change the sample rate of an FM modulator. */
 void setSamplerate_fmmod (FMMOD a, int rate)
 {
 	double* impulse;
@@ -127,6 +158,7 @@ void setSamplerate_fmmod (FMMOD a, int rate)
 	_aligned_free (impulse);
 }
 
+/** @brief Change the block size of an FM modulator. */
 void setSize_fmmod (FMMOD a, int size)
 {
 	double* impulse;
@@ -144,6 +176,11 @@ void setSize_fmmod (FMMOD a, int size)
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Set FM deviation for a TX channel.
+ * @param channel TX channel index.
+ * @param deviation Peak frequency deviation.
+ */
 PORT
 void SetTXAFMDeviation (int channel, double deviation)
 {
@@ -163,6 +200,7 @@ void SetTXAFMDeviation (int channel, double deviation)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set CTCSS frequency for a TX channel. */
 PORT
 void SetTXACTCSSFreq (int channel, double freq)
 {
@@ -175,6 +213,7 @@ void SetTXACTCSSFreq (int channel, double freq)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Enable or disable CTCSS modulation for a TX channel. */
 PORT
 void SetTXACTCSSRun (int channel, int run)
 {
@@ -183,6 +222,7 @@ void SetTXACTCSSRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the FM modulator FIR coefficient count. */
 PORT
 void SetTXAFMNC (int channel, int nc)
 {
@@ -200,6 +240,7 @@ void SetTXAFMNC (int channel, int nc)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the FM modulator FIR multiphase count. */
 PORT
 void SetTXAFMMP (int channel, int mp)
 {
@@ -212,6 +253,12 @@ void SetTXAFMMP (int channel, int mp)
 	}
 }
 
+/**
+ * @brief Set the FM audio bandpass frequency limits.
+ * @param channel TX channel index.
+ * @param low Lower audio frequency.
+ * @param high Upper audio frequency.
+ */
 PORT
 void SetTXAFMAFFreqs (int channel, double low, double high)
 {

@@ -16,10 +16,10 @@
 *
 */
 
-//
-// A menu only for debugging purposes. Once opened it is kept  open.
-// Any piHPSDR push-button or encoder command can be triggered.
-//
+/**
+ * A menu only for debugging purposes. Once opened it is kept  open.
+ * Any piHPSDR push-button or encoder command can be triggered.
+ */
 
 #include <gtk/gtk.h>
 #include <gdk/gdk.h>
@@ -32,17 +32,17 @@
 
 int open_mox_button = 0;
 
-//
-// Test menu to give all sorts of commands
-//
+/**
+ * Test menu to give all sorts of commands
+ */
 static GtkWidget *dialog = NULL;
 
 static gboolean delete_cb(void) {
-  //
-  // The test menu can be destroyd by standard GTK methods
-  // (e.g. closing the menu window).
-  // It can never be re-opened.
-  //
+  /**
+   * The test menu can be destroyd by standard GTK methods
+   * (e.g. closing the menu window).
+   * It can never be re-opened.
+   */
   if (dialog != NULL) {
     gtk_widget_destroy(dialog);
     dialog = NULL;

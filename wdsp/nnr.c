@@ -24,6 +24,13 @@ warren@pratt.one
 
 */
 
+/**
+ * @file nnr.c
+ * @brief Neural-network noise-reduction implementation for WDSP.
+ * @details Provides STFT processing, decimation/interpolation, model-slot
+ *          selection, state management, and RX neural-noise-reduction properties.
+ */
+
 #include "comm.h"
 #include "nnet.h"
 
@@ -734,6 +741,11 @@ void setSize_nnr (NNR a, int size)
 			if ((a)->nets[_k]) { NNET n = (a)->nets[_k]; call; }           \
 	} while (0)
 
+/** @brief Select a loaded neural-network model slot.
+ * @param a Pointer to the neural-network instance.
+ * @param slot Model slot index.
+ * @return Active model slot index.
+ */
 int setModel_nnr (NNR a, int slot)
 {
 	if (slot < 0 || slot >= NNET_NSLOTS || a->nets[slot] == 0

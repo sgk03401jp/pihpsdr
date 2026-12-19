@@ -24,6 +24,12 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file meterlog10.c
+ * @brief Fast base-10 logarithm lookup table and implementation for WDSP meters.
+ * @details Uses a 2048-entry mantissa table to approximate log10 for meter values.
+ */
+
 #include "comm.h"
 
 __declspec (align (16)) static const int mbits	= 11;
@@ -544,6 +550,11 @@ __declspec (align (16)) static const double mtable[2048] = {
 9.9859042974532852e-001,  9.9894295144308476e-001,  9.9929538702341059e-001,  9.9964773652837102e-001};
 
 
+/**
+ * @brief Calculate a fast base-10 logarithm.
+ * @param val Value to convert.
+ * @return Base-10 logarithm of val.
+ */
 inline double mlog10 (double val)
 {
 	uint64_t* pin = (uint64_t*)(&val);

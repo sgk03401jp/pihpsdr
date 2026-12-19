@@ -24,10 +24,18 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file snb.c
+ * @brief Spectral noise blanker implementation for WDSP.
+ * @details Uses overlap-add FFT processing to detect and suppress transient
+ *          spectral noise components.
+ */
+
 #include "comm.h"
 
 #define MAXIMP			256
 
+/** @brief Calculate spectral-noise-blanker resampling and overlap buffers. */
 void calc_snba (SNBA d)
 {
 	if (d->inrate >= d->internalrate)
@@ -65,6 +73,28 @@ void calc_snba (SNBA d)
 	d->outaccum = (double *) malloc0 (d->oasize * sizeof (double));
 }
 
+/**
+ * @brief Create a spectral noise blanker.
+ * @param run Initial run state.
+ * @param in Input complex-sample buffer.
+ * @param out Output complex-sample buffer.
+ * @param inrate Input sample rate.
+ * @param internalrate Internal processing sample rate.
+ * @param bsize Block size.
+ * @param ovrlp Overlap factor.
+ * @param xsize Transform size.
+ * @param asize Autocorrelation size.
+ * @param npasses Spectral pass count.
+ * @param k1 First spectral threshold factor.
+ * @param k2 Second spectral threshold factor.
+ * @param b Backward-sample parameter.
+ * @param pre Pre-impulse sample count.
+ * @param post Post-impulse sample count.
+ * @param pmultmin Minimum pulse multiplier.
+ * @param out_low_cut Output low cutoff.
+ * @param out_high_cut Output high cutoff.
+ * @return Pointer to the allocated spectral noise blanker.
+ */
 SNBA create_snba (int run, double* in, double* out, int inrate, int internalrate, int bsize, int ovrlp, int xsize,
 	int asize, int npasses, double k1, double k2, int b, int pre, int post, double pmultmin, double out_low_cut, double out_high_cut)
 {
@@ -118,6 +148,7 @@ SNBA create_snba (int run, double* in, double* out, int inrate, int internalrate
 	return d;
 }
 
+/** @brief Free spectral-noise-blanker resampling allocations. */
 void decalc_snba (SNBA d)
 {
 	destroy_resample (d->outresamp);
@@ -128,6 +159,7 @@ void decalc_snba (SNBA d)
 	_aligned_free (d->inaccum);
 }
 
+/** @brief Destroy a spectral noise blanker. */
 void destroy_snba (SNBA d)
 {
 	_aligned_free (d->wrk.xHat_r);
@@ -158,6 +190,7 @@ void destroy_snba (SNBA d)
 	_aligned_free (d);
 }
 
+/** @brief Flush a spectral noise blanker state. */
 void flush_snba (SNBA d)
 {
 	d->iainidx = 0;
@@ -184,6 +217,7 @@ void flush_snba (SNBA d)
 	flush_resample (d->outresamp);
 }
 
+/** @brief Replace spectral-noise-blanker input and output buffers. */
 void setBuffers_snba (SNBA a, double* in, double* out)
 {
 	decalc_snba (a);
@@ -192,6 +226,7 @@ void setBuffers_snba (SNBA a, double* in, double* out)
 	calc_snba (a);
 }
 
+/** @brief Change spectral-noise-blanker input sample rate. */
 void setSamplerate_snba (SNBA a, int rate)
 {
 	decalc_snba (a);
@@ -199,6 +234,7 @@ void setSamplerate_snba (SNBA a, int rate)
 	calc_snba (a);
 }
 
+/** @brief Change spectral-noise-blanker block size. */
 void setSize_snba (SNBA a, int size)
 {
 	decalc_snba (a);
@@ -536,6 +572,7 @@ void execFrame(SNBA d, double* x)
     }
 }
 
+/** @brief Process one block through the spectral noise blanker. */
 void xsnba (SNBA d)
 {
 	if (d->run)
@@ -576,6 +613,7 @@ void xsnba (SNBA d)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Enable or disable the RX spectral noise blanker. */
 PORT void SetRXASNBARun (int channel, int run)
 {
 	SNBA a = rxa[channel].snba.p;

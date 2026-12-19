@@ -82,7 +82,8 @@ GIT_COMMIT := $(shell git log --pretty=format:"%h"  -1)
 # release) and against unused parameters (those regularly occur in GTK callbacks).
 #
 #CFLAGS?= -O3 -Wall -Wextra -Wimplicit-fallthrough -Wno-unused-parameter -Wno-deprecated-declarations -Wcast-align
-CFLAGS?= -g -Wall -Wextra -Wimplicit-fallthrough -Wno-unused-parameter -Wno-deprecated-declarations -Wcast-align
+CFLAGS?= -g --coverage -O0 -Wall -Wextra -Wimplicit-fallthrough -Wno-unused-parameter -Wno-deprecated-declarations -Wcast-align
+LDFLAGS = --coverage
 LINK?=   $(CC)
 
 #
@@ -766,6 +767,10 @@ bootloader:	src/bootloader.c
 # source code files.
 #
 #############################################################################
+
+report:
+	gcov $(SOURCES) 
+	lcov --capture --directory . --output-file coverage.info genhtml coverage.info --output-directory out
 
 #############################################################################
 #

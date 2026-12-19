@@ -30,18 +30,18 @@ warren@wpratt.com
 typedef struct _nob
 {
 	int run;
-	int buffsize;					// size of input/output buffer
-	double* in;						// input buffer
-	double* out;					// output buffer
+	int buffsize;					/* size of input/output buffer */
+	double* in;						/* input buffer */
+	double* out;					/* output buffer */
 	int mode;
-	int dline_size;					// length of delay line which is 'double dline[length][2]'
-	double *dline;					// pointer to delay line
+	int dline_size;					/* length of delay line which is 'double dline[length][2]' */
+	double *dline;					/* pointer to delay line */
 	int *imp;
-	double samplerate;				// samplerate, used to convert times into sample counts
-	double advslewtime;						// transition time, signal<->zero
-	double advtime;					// deadtime (zero output) in advance of detected noise
+	double samplerate;				/* samplerate, used to convert times into sample counts */
+	double advslewtime;				/* transition time, signal<->zero */
+	double advtime;					/* deadtime (zero output) in advance of detected noise */
 	double hangslewtime;
-	double hangtime;				// time to stay at zero after noise is no longer detected
+	double hangtime;				/* time to stay at zero after noise is no longer detected */
 	double max_imp_seq_time;
 	int filterlen;
 	double *fcoefs;
@@ -49,9 +49,9 @@ typedef struct _nob
 	int bfb_in_idx;
 	double *ffbuff;
 	int ffb_in_idx;
-	double backtau;					// time constant used in averaging the magnitude of the input signal
-	double threshold;				// triggers if (noise > threshold * average_signal_magnitude)
-    double *awave;                   // pointer to array holding transition waveform
+	double backtau;					/* time constant used in averaging the magnitude of the input signal */
+	double threshold;				/* triggers if (noise > threshold * average_signal_magnitude) */
+    double *awave;                  // pointer to array holding transition waveform
 	double *hwave;
     int state;                      // state of the state machine
     double avg;                     // average value of the signal magnitude

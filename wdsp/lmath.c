@@ -24,6 +24,14 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file lmath.c
+ * @brief Linear algebra and spline-building mathematical utilities for WDSP.
+ * @details Implements Durbin recursion, triangular inversion, Toeplitz solving,
+ *          median calculation, LU decomposition, linear-system solving, data
+ *          culling, and spline coefficient construction.
+ */
+
 #include "comm.h"
 
 /** @brief Perform the Durbin recursion

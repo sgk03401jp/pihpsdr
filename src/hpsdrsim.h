@@ -16,12 +16,12 @@
 *
 */
 
-//
-// hpsdrsim.h, define global data
-//
-// From the main program, this is included with EXTERN="", while
-// other modules include is with "EXTERN=extern".
-//
+/*
+ * hpsdrsim.h, define global data
+ *
+ * From the main program, this is included with EXTERN="", while
+ * other modules include is with "EXTERN=extern".
+ */
 /**************************************************************************
 **
 ** The 800-Hz tone and the "man made noise" are for a sample rate of
@@ -29,10 +29,10 @@
 **
 **************************************************************************/
 
-//
-// Unfortunately, the code number of the gear
-// differes in old and new protocol
-//
+/*
+ * Unfortunately, the code number of the gear
+ * differes in old and new protocol
+ */
 
 #define DEV_NONE          999
 #define DEV_ATLAS           0
@@ -54,11 +54,11 @@
 EXTERN int ODEVICE;
 EXTERN int NDEVICE;
 
-//
-// A table of (random) noise the whole spectrum
-// This is a very long table such that there is no audible "beating"
-// pattern even at very high sample rates.
-//
+/*
+ * A table of (random) noise the whole spectrum
+ * This is a very long table such that there is no audible "beating"
+ * pattern even at very high sample rates.
+ */
 #define LENNOISE 1536000
 #define NOISEDIV (RAND_MAX / 768000)
 
@@ -66,11 +66,11 @@ EXTERN double noiseItab[LENNOISE];
 EXTERN double noiseQtab[LENNOISE];
 EXTERN double sine_generator(int *p1, int *p2, int freq);
 
-//
-// A table of (man made) noise fed to the I samples of ADC0
-// and to the Q samples of ADC1, such that it can be eliminated
-// using DIVERSITY
-//
+/*
+ * A table of (man made) noise fed to the I samples of ADC0
+ * and to the Q samples of ADC1, such that it can be eliminated
+ * using DIVERSITY
+ */
 EXTERN int diversity;
 EXTERN int noiseblank;
 EXTERN int nb_pulse, nb_width;
@@ -78,47 +78,48 @@ EXTERN int nb_pulse, nb_width;
 #define LENDIV 48000
 EXTERN double divtab[LENDIV];
 
-//
-// A table of RX IQ data (60 seconds 48k sample rate)
-// with speech.
-//
+/**
+ * A table of RX IQ data (60 seconds 48k sample rate)
+ * with speech.
+ */
 #define NUMDUMP 60*48000
 EXTERN int have_rxiq;
 EXTERN unsigned char *rxiqdump;
-//
-// TX fifo (needed for PureSignal)
-//
+/** 
+ * TX fifo (needed for PureSignal)
+ */
 
-// RTXLEN must be an sixteen-fold multiple of 63
-// because we have 63 samples per 512-byte METIS packet,
-// and two METIS packets per TCP/UDP packet,
-// and two/four/eight-fold up-sampling if the TX sample
-// rate is 96000/192000/384000
-//
-// In the new protocol, TX samples come in bunches of
-// 240 samples. So NEWRTXLEN is defined as a multiple of
-// 240 not exceeding RTXLEN
-//
+ /** 
+ * RTXLEN must be an sixteen-fold multiple of 63
+ * because we have 63 samples per 512-byte METIS packet,
+ * and two METIS packets per TCP/UDP packet,
+ * and two/four/eight-fold up-sampling if the TX sample
+ * rate is 96000/192000/384000
+ *
+ * In the new protocol, TX samples come in bunches of
+ * 240 samples. So NEWRTXLEN is defined as a multiple of
+ * 240 not exceeding RTXLEN
+ */
 #define OLDRTXLEN 64512 // must be larger than NEWRTXLEN
 #define NEWRTXLEN 64320
 EXTERN double  isample[OLDRTXLEN];
 EXTERN double  qsample[OLDRTXLEN];
 
-//
-// Address where to send packets from the old and new protocol
-// to the PC
-//
+/**
+ * Address where to send packets from the old and new protocol
+ * to the PC
+ */
 EXTERN struct sockaddr_in addr_new;
 EXTERN struct sockaddr_in addr_old;
 
-//
-// Constants for conversion of TX power
-//
+/**
+ * Constants for conversion of TX power
+ */
 EXTERN double c1, c2, maxpwr;
 
-//
-// Forward declarations for new protocol stuff
-//
+/**
+ * Forward declarations for new protocol stuff
+ */
 void   new_protocol_general_packet(unsigned char *buffer);
 int    new_protocol_running(void);
 
@@ -129,35 +130,35 @@ extern int clock_nanosleep(clockid_t __clock_id, int __flags,
                            struct timespec *__rem);
 #endif
 
-//
-// Constants defining the distortion of the TX signal
-// These give about -24 dBc at full drive, that is
-// about the value a reasonable amp gives.
-//
+/**
+ * Constants defining the distortion of the TX signal
+ * These give about -24 dBc at full drive, that is
+ * about the value a reasonable amp gives.
+ */
 #define IM0  0.75
 #define IM1  0.20
 #define IM2  0.05
 
-//
-// Digital Inputs, reported to the SDR program
-//
+/**
+ * Digital Inputs, reported to the SDR program
+ */
 EXTERN uint8_t radio_digi_changed;
 EXTERN uint8_t radio_ptt, radio_dash, radio_dot;
 EXTERN uint8_t radio_io1, radio_io2, radio_io3, radio_io4;
 EXTERN uint8_t radio_io5, radio_io6, radio_io8;
 
-//
-// Flag for modifying the clock speed of the radio
-//
+/**
+ * Flag for modifying the clock speed of the radio
+ */
 EXTERN int speed;
-//
-// message printing
-//
+/**
+ * message printing
+ */
 #include <stdarg.h>
 EXTERN void t_print(const char *format, ...);
 EXTERN void t_perror(const char *string);
 
-//
-// define PACKETLIST to get info about every packet received
-//
+/**
+ * define PACKETLIST to get info about every packet received
+ */
 //#define PACKETLIST

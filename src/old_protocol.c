@@ -110,6 +110,11 @@ enum {
   MIC_SAMPLE_LOW,
   SKIP
 };
+
+/**
+ * @brief Initialize the old radio protocol.
+ * @param rate Microphone sample rate in Hz.
+ */;
 static int state = SYNC_0;
 
 static int data_socket = -1;
@@ -253,6 +258,11 @@ static volatile int metis_skip_count = 0;          // an overflow recovery point
   static volatile int ozy_skip_count = 0;           // an overflow recovery pointer
 #endif
 
+/**
+ * @brief Send transmitter I/Q samples over the old protocol.
+ * @param data Unused thread argument.
+ * @return NULL when the transmitter I/Q thread terminates.
+ */
 static gpointer old_protocol_txiq_thread(gpointer data) {
   ASSERT_SERVER(NULL);
   unsigned char ozy_buf1[P1_BUFSIZE];
@@ -326,6 +336,11 @@ static gpointer old_protocol_txiq_thread(gpointer data) {
   return NULL;
 }
 
+/**
+ * @brief Stop the old radio protocol.
+ * @details Terminate protocol threads and close the associated network and USB
+ *          connections.
+ */
 void old_protocol_stop(void) {
   ASSERT_SERVER();
   t_print("%s\n", __func__);
@@ -337,6 +352,10 @@ void old_protocol_stop(void) {
   }
 }
 
+/**
+ * @brief Set the microphone sample rate for the old protocol.
+ * @param rate Microphone sample rate in Hz.
+ */
 void old_protocol_set_mic_sample_rate(int rate) {
   mic_sample_divisor = rate / 48000;
 }
@@ -430,6 +449,11 @@ static void start_usb_receive_threads(void) {
 // d) re-program the Penelope TVL320 if the choice for
 //    the microphone (LineIn, MicIn, MicIn+Bias) changes.
 //
+/**
+ * @brief Poll Ozy I2C status and configure Penelope microphone settings.
+ * @param arg Unused thread argument.
+ * @return NULL when the I2C thread terminates.
+ */
 static gpointer ozy_i2c_thread(gpointer arg) {
   ASSERT_SERVER(NULL);
   int cycle;
@@ -488,6 +512,7 @@ static gpointer ozy_i2c_thread(gpointer arg) {
   return NULL;  /* NOTREACHED */
 }
 
+/** @brief Queue an Ozy receive buffer for processing. */
 static void queue_ozy_buffer(ozybuffer *ob) {
   ASSERT_SERVER();
   if (ozy_skip_count < 0) {
@@ -498,6 +523,10 @@ static void queue_ozy_buffer(ozybuffer *ob) {
     ozy_skip_count++;
     return;
   }
+
+  /**
+   * @brief Start the USB receive threads for an Ozy/Metis device.
+   */
   int nptr = (ozy_ring_inptr + 1) & OZYRINGBUFMASK;
   if (nptr != ozy_ring_outptr) {
     ozy_ringbuf[ozy_ring_inptr] = ob;
@@ -521,6 +550,11 @@ static void queue_ozy_buffer(ozybuffer *ob) {
 // this function loops reading 4 frames at a time through USB
 // then processes them one at a time.
 //
+/**
+ * @brief Receive Ozy EP6 USB frames.
+ * @param arg Unused thread argument.
+ * @return NULL when the receive thread terminates.
+ */
 static gpointer ozy_ep6_rx_thread(gpointer arg) {
   ASSERT_SERVER(NULL);
   t_print( "old_protocol: %s\n", __func__);
@@ -552,6 +586,7 @@ static gpointer ozy_ep6_rx_thread(gpointer arg) {
 
 #endif
 
+/** @brief Open and configure the old-protocol UDP socket. */
 static void open_udp_socket(void) {
   ASSERT_SERVER();
   int tmp;
@@ -655,6 +690,7 @@ static void open_udp_socket(void) {
           ntohs(data_addr.sin_port));
 }
 
+/** @brief Open and configure the old-protocol TCP socket. */
 static void open_tcp_socket(void) {
   ASSERT_SERVER();
   int tmp;
@@ -743,6 +779,12 @@ static void open_tcp_socket(void) {
   t_print("TCP socket established: %d\n", tcp_socket);
 }
 
+/**
+ * @brief Read bytes from a Metis UDP socket.
+ * @param buffer Destination receive buffer.
+ * @param len Maximum number of bytes to read.
+ * @return Number of bytes read, or -1 on error.
+ */
 static int metis_read(unsigned char *buffer, int len) {
   //
   // Read one packet. In the TCP case, read exactly len bytes.
@@ -799,6 +841,7 @@ static int metis_read(unsigned char *buffer, int len) {
   return ret;
 }
 
+/** @brief Queue a Metis receive buffer for processing. */
 static void queue_metis_buffer(metisbuffer *mb) {
   ASSERT_SERVER();
   //
@@ -832,6 +875,11 @@ static void queue_metis_buffer(metisbuffer *mb) {
   }
 }
 
+/**
+ * @brief Receive packets from the Metis UDP socket.
+ * @param arg Unused thread argument.
+ * @return NULL when the receive thread terminates.
+ */
 static gpointer metis_receive_thread(gpointer arg) {
   ASSERT_SERVER(NULL);
   int ret;
@@ -873,6 +921,7 @@ static gpointer metis_receive_thread(gpointer arg) {
 //
 //
 
+/** @brief Select the receiver feedback channel. */
 static int rx_feedback_channel(void) {
   ASSERT_SERVER(0);
   //
@@ -909,6 +958,7 @@ static int rx_feedback_channel(void) {
   return ret;
 }
 
+/** @brief Select the transmitter feedback channel. */
 static int tx_feedback_channel(void) {
   ASSERT_SERVER(0);
   //
@@ -948,6 +998,11 @@ static int tx_feedback_channel(void) {
   return ret;
 }
 
+/**
+ * @brief Get the frequency associated with a protocol channel.
+ * @param chan Channel index.
+ * @return Frequency in Hz.
+ */
 static long long channel_freq(int chan) {
   ASSERT_SERVER(0);
   //
@@ -1000,6 +1055,7 @@ static long long channel_freq(int chan) {
   return calibrated_frequency(freq);
 }
 
+/** @brief Determine the number of receivers supported by the active radio. */
 static int how_many_receivers(void) {
   ASSERT_SERVER(0);
   //
@@ -1072,6 +1128,7 @@ double right_sample_double_aux;
 static int nsamples;
 static int iq_samples;
 
+/** @brief Process received control bytes and update radio state. */
 static void process_control_bytes(void) {
   ASSERT_SERVER();
   int previous_ptt;
@@ -1274,6 +1331,10 @@ static int st_num_hpsdr_receivers;
 static int st_rxfdbk;
 static int st_txfdbk;
 
+/**
+ * @brief Process one received Ozy protocol byte.
+ * @param b Byte value.
+ */
 static void process_ozy_byte(int b) {
   ASSERT_SERVER();
   switch (state) {
@@ -1422,6 +1483,11 @@ static void process_ozy_byte(int b) {
   }
 }
 
+/**
+ * @brief Process received Ozy protocol buffers.
+ * @param arg Unused thread argument.
+ * @return NULL when the processing thread terminates.
+ */
 static gpointer process_ozy_input_buffer_thread(gpointer arg) {
   ASSERT_SERVER(NULL);
   //
@@ -1474,6 +1540,11 @@ static gpointer process_ozy_input_buffer_thread(gpointer arg) {
   return NULL;
 }
 
+/**
+ * @brief Supply audio samples to the old protocol transmitter.
+ * @param left Left-channel audio sample.
+ * @param right Right-channel audio sample.
+ */
 void old_protocol_audio_samples(double left, double right) {
   ASSERT_SERVER();
   if (!radio_is_transmitting()) {
@@ -1538,6 +1609,12 @@ void old_protocol_audio_samples(double left, double right) {
   }
 }
 
+/**
+ * @brief Supply I/Q samples to the old protocol transmitter.
+ * @param isample In-phase sample.
+ * @param qsample Quadrature sample.
+ * @param side Sideband or transmit selector.
+ */
 void old_protocol_iq_samples(double isample, double qsample, double side) {
   ASSERT_SERVER();
   if (radio_is_transmitting()) {
@@ -1627,6 +1704,7 @@ void old_protocol_iq_samples(double isample, double qsample, double side) {
   }
 }
 
+/** @brief Send a protocol buffer through Ozy transport. */
 static void ozy_send_buffer(unsigned char *buffer) {
   ASSERT_SERVER();
   int txmode = vfo_get_tx_mode();
@@ -2509,6 +2587,7 @@ static void ozy_send_buffer(unsigned char *buffer) {
 }
 
 #ifdef USBOZY
+/** @brief Write a protocol buffer to Ozy over USB. */
 static void ozyusb_write(unsigned char* buffer) {
   ASSERT_SERVER();
   int i;
@@ -2535,6 +2614,7 @@ static void ozyusb_write(unsigned char* buffer) {
 
 #endif
 
+/** @brief Write a protocol buffer to Metis over UDP. */
 static void metis_write(unsigned const char* buffer) {
   ASSERT_SERVER();
   int i;
@@ -2564,6 +2644,7 @@ static void metis_write(unsigned const char* buffer) {
   }
 }
 
+/** @brief Start running the old radio protocol. */
 void old_protocol_run(void) {
   ASSERT_SERVER();
   unsigned char buffer[METIS_BUFFER_SIZE];
@@ -2616,6 +2697,10 @@ void old_protocol_run(void) {
   P1running = 1;
 }
 
+/**
+ * @brief Send a Metis start or stop command.
+ * @param cmd Protocol start/stop command.
+ */
 static void metis_start_stop(int cmd) {
   ASSERT_SERVER();
   int i;
@@ -2666,6 +2751,11 @@ static void metis_start_stop(int cmd) {
   }
 }
 
+/**
+ * @brief Send a raw Metis protocol buffer.
+ * @param buffer Buffer to send.
+ * @param length Buffer length in bytes.
+ */
 static void metis_send_buffer(const unsigned char* buffer, int length) {
   ASSERT_SERVER();
   //

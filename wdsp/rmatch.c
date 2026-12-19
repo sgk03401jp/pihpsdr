@@ -24,8 +24,16 @@ warren@wpratt.com
 
 */
 
+/**
+ * @file rmatch.c
+ * @brief Receiver matching and automatic-attenuation helper implementation.
+ * @details Implements moving-average helpers and RMATCH control for receiver
+ *          gain, deviation, and stiffness-related processing.
+ */
+
 #include "comm.h"
 
+/** @brief Create a moving-average ring. */
 MAV create_mav (int ringmin, int ringmax, double nom_value)
 {
 	MAV a = (MAV) malloc0 (sizeof (mav));
@@ -40,12 +48,14 @@ MAV create_mav (int ringmin, int ringmax, double nom_value)
 	return a;
 }
 
+/** @brief Destroy a moving-average ring. */
 void destroy_mav (MAV a)
 {
 	_aligned_free (a->ring);
 	_aligned_free (a);
 }
 
+/** @brief Flush a moving-average ring. */
 void flush_mav (MAV a)
 {
 	memset (a->ring, 0, a->ringmax * sizeof (int));
@@ -53,6 +63,7 @@ void flush_mav (MAV a)
 	a->load = 0;
 	a->sum = 0;
 }
+/** @brief Add a value to a moving-average ring and return its average. */
 void xmav (MAV a, int input, double* output)
 {
 	if (a->load >= a->ringmax)
@@ -68,6 +79,7 @@ void xmav (MAV a, int input, double* output)
     a->i = (a->i + 1) & a->mask;
 }
 
+/** @brief Create an amplitude-adjusted moving-average ring. */
 AAMAV create_aamav (int ringmin, int ringmax, double nom_ratio)
 {
 	AAMAV a = (AAMAV) malloc0 (sizeof (aamav));
@@ -83,12 +95,14 @@ AAMAV create_aamav (int ringmin, int ringmax, double nom_ratio)
 	return a;
 }
 
+/** @brief Destroy an amplitude-adjusted moving-average ring. */
 void destroy_aamav (AAMAV a)
 {
 	_aligned_free (a->ring);
 	_aligned_free (a);
 }
 
+/** @brief Flush an amplitude-adjusted moving-average ring. */
 void flush_aamav (AAMAV a)
 {
 	memset (a->ring, 0, a->ringmax * sizeof (int));
@@ -98,6 +112,7 @@ void flush_aamav (AAMAV a)
 	a->neg = 0;
 }
 
+/** @brief Add a value to an amplitude-adjusted average. */
 void xaamav (AAMAV a, int input, double* output)
 {
 	if (a->load >= a->ringmax)
@@ -125,6 +140,7 @@ void xaamav (AAMAV a, int input, double* output)
     a->i = (a->i + 1) & a->mask;
 }
 
+/** @brief Calculate RMATCH resampler parameters and allocate working buffers. */
 void calc_rmatch (RMATCH a)
 {
 	int m;
@@ -171,6 +187,7 @@ void calc_rmatch (RMATCH a)
 	a->overflows = 0;
 }
 
+/** @brief Free RMATCH resampler working buffers. */
 void decalc_rmatch (RMATCH a)
 {
 	_aligned_free (a->baux);
@@ -184,6 +201,31 @@ void decalc_rmatch (RMATCH a)
 	_aligned_free (a->ring);
 }
 
+/**
+ * @brief Create an RMATCH resampler instance.
+ * @param run Initial run state.
+ * @param insize Input block size.
+ * @param outsize Output block size.
+ * @param nom_inrate Nominal input sample rate.
+ * @param nom_outrate Nominal output sample rate.
+ * @param fc_high High cutoff frequency.
+ * @param fc_low Low cutoff frequency.
+ * @param gain Processing gain.
+ * @param startup_delay Initial measurement delay.
+ * @param auto_ringsize Whether ring size is optimized automatically.
+ * @param ringsize Ring buffer size.
+ * @param R Coefficient density factor.
+ * @param var Initial resampler ratio.
+ * @param ffmav_min Feed-forward minimum average size.
+ * @param ffmav_max Feed-forward maximum average size.
+ * @param ff_alpha Feed-forward exponential multiplier.
+ * @param prop_ringmin Proportional minimum ring size.
+ * @param prop_ringmax Proportional maximum ring size.
+ * @param prop_gain Proportional feedback gain.
+ * @param varmode Ratio interpolation mode.
+ * @param tslew Slew/blend time.
+ * @return Pointer to the allocated RMATCH instance.
+ */
 RMATCH create_rmatch (
 	int run,				/* 0 - input and output calls do nothing; 1 - operates normally */
 	double* in,				/* pointer to input buffer */
@@ -238,12 +280,14 @@ RMATCH create_rmatch (
 	return a;
 }
 
+/** @brief Destroy an RMATCH resampler instance. */
 void destroy_rmatch (RMATCH a)
 {
 	decalc_rmatch (a);
 	_aligned_free (a);
 }
 
+/** @brief Reset RMATCH state and moving averages. */
 void reset_rmatch (RMATCH a)
 {
 	InterlockedBitTestAndReset (&a->run, 0);
@@ -253,6 +297,7 @@ void reset_rmatch (RMATCH a)
 	InterlockedBitTestAndSet (&a->run, 0);
 }
 
+/** @brief Apply RMATCH feedback control for a ring-size change. */
 void control (RMATCH a, int change)
 {
 	{
@@ -272,6 +317,7 @@ void control (RMATCH a, int change)
 	LeaveCriticalSection (&a->cs_var);
 }
 
+/** @brief Blend RMATCH rate settings across a slew interval. */
 void blend (RMATCH a)
 {
 	int i, j;
@@ -282,6 +328,7 @@ void blend (RMATCH a)
 	}
 }
 
+/** @brief Update RMATCH state during an upward slew. */
 void upslew (RMATCH a, int newsamps)
 {
 	int i, j;
@@ -298,6 +345,7 @@ void upslew (RMATCH a, int newsamps)
 }
 
 PORT
+/** @brief Supply an input block to RMATCH and produce resampled input samples. */
 void xrmatchIN (void* b, double* in)
 {
 	RMATCH a = (RMATCH)b;
@@ -361,6 +409,7 @@ void xrmatchIN (void* b, double* in)
 	}
 }
 
+/** @brief Update RMATCH state during a downward slew. */
 void dslew (RMATCH a)
 {
 	int i, j, k, n;
@@ -425,6 +474,7 @@ void dslew (RMATCH a)
 }
 
 PORT
+/** @brief Retrieve a resampled output block from RMATCH. */
 void xrmatchOUT (void* b, double* out)
 {
 	RMATCH a = (RMATCH)b;
@@ -467,6 +517,7 @@ void xrmatchOUT (void* b, double* out)
 }
 
 PORT
+/** @brief Retrieve RMATCH underflow, overflow, ratio, and ring diagnostics. */
 void getRMatchDiags (void* b, int* underflows, int* overflows, double* var, int* ringsize, int* nring)
 {
 	RMATCH a = (RMATCH)b;
@@ -480,6 +531,7 @@ void getRMatchDiags (void* b, int* underflows, int* overflows, double* var, int*
 }
 
 PORT
+/** @brief Reset RMATCH diagnostic counters. */
 void resetRMatchDiags (void* b)
 {
 	RMATCH a = (RMATCH)b;
@@ -488,6 +540,7 @@ void resetRMatchDiags (void* b)
 }
 
 PORT
+/** @brief Force or release an RMATCH resampling ratio. */
 void forceRMatchVar (void* b, int force, double fvar)
 {
 	RMATCH a = (RMATCH)b;
@@ -498,6 +551,7 @@ void forceRMatchVar (void* b, int force, double fvar)
 }
 
 PORT
+/** @brief Create a simplified RMATCH resampler instance. */
 void* create_rmatchV(int in_size, int out_size, int nom_inrate, int nom_outrate, int ringsize, double var)
 {
 	return (void*)create_rmatch (
@@ -527,6 +581,7 @@ void* create_rmatchV(int in_size, int out_size, int nom_inrate, int nom_outrate,
 }
 
 PORT
+/** @brief Destroy a simplified RMATCH resampler instance. */
 void destroy_rmatchV (void* ptr)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -534,6 +589,7 @@ void destroy_rmatchV (void* ptr)
 }
 
 PORT
+/** @brief Set RMATCH input block size. */
 void setRMatchInsize (void* ptr, int insize)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -546,6 +602,7 @@ void setRMatchInsize (void* ptr, int insize)
 }
 
 PORT
+/** @brief Set RMATCH output block size. */
 void setRMatchOutsize (void* ptr, int outsize)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -558,6 +615,7 @@ void setRMatchOutsize (void* ptr, int outsize)
 }
 
 PORT
+/** @brief Set RMATCH nominal input sample rate. */
 void setRMatchNomInrate (void* ptr, int nom_inrate)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -570,6 +628,7 @@ void setRMatchNomInrate (void* ptr, int nom_inrate)
 }
 
 PORT
+/** @brief Set RMATCH nominal output sample rate. */
 void setRMatchNomOutrate (void* ptr, int nom_outrate)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -582,6 +641,7 @@ void setRMatchNomOutrate (void* ptr, int nom_outrate)
 }
 
 PORT
+/** @brief Set RMATCH ring size. */
 void setRMatchRingsize (void* ptr, int ringsize)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -594,6 +654,7 @@ void setRMatchRingsize (void* ptr, int ringsize)
 }
 
 PORT
+/** @brief Set RMATCH proportional feedback gain. */
 void setRMatchFeedbackGain (void* b, double feedback_gain)
 {
 	RMATCH a = (RMATCH)b;
@@ -604,6 +665,7 @@ void setRMatchFeedbackGain (void* b, double feedback_gain)
 }
 
 PORT
+/** @brief Set RMATCH slew and blend time. */
 void setRMatchSlewTime (void* b, double slew_time)
 {
 	RMATCH a = (RMATCH)b;
@@ -616,6 +678,7 @@ void setRMatchSlewTime (void* b, double slew_time)
 }
 
 PORT
+/** @brief Set a simplified RMATCH slew interval. */
 void setRMatchSlewTime1(void* b, double slew_time)
 {
 	RMATCH a = (RMATCH)b;
@@ -639,6 +702,7 @@ void setRMatchSlewTime1(void* b, double slew_time)
 }
 
 PORT
+/** @brief Set proportional-feedback minimum ring size. */
 void setRMatchPropRingMin(void* ptr, int prop_min)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -651,6 +715,7 @@ void setRMatchPropRingMin(void* ptr, int prop_min)
 }
 
 PORT
+/** @brief Set proportional-feedback maximum ring size. */
 void setRMatchPropRingMax(void* ptr, int prop_max)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -663,6 +728,7 @@ void setRMatchPropRingMax(void* ptr, int prop_max)
 }
 
 PORT
+/** @brief Set feed-forward minimum ring size. */
 void setRMatchFFRingMin(void* ptr, int ff_ringmin)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -675,6 +741,7 @@ void setRMatchFFRingMin(void* ptr, int ff_ringmin)
 }
 
 PORT
+/** @brief Set feed-forward maximum ring size. */
 void setRMatchFFRingMax(void* ptr, int ff_ringmax)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -687,6 +754,7 @@ void setRMatchFFRingMax(void* ptr, int ff_ringmax)
 }
 
 PORT
+/** @brief Set feed-forward exponential averaging alpha. */
 void setRMatchFFAlpha(void* ptr, double ff_alpha)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -697,6 +765,7 @@ void setRMatchFFAlpha(void* ptr, double ff_alpha)
 }
 
 PORT
+/** @brief Get RMATCH automatic-control flag state. */
 void getControlFlag(void* ptr, int* control_flag)
 {
 	RMATCH a = (RMATCH)ptr;
@@ -709,6 +778,7 @@ void getControlFlag(void* ptr, int* control_flag)
  * it is intended for Legacy PowerSDR use only
  */
 PORT
+/** @brief Create a legacy RMATCH resampler instance. */
 void* create_rmatchLegacyV(int in_size, int out_size, int nom_inrate, int nom_outrate, int ringsize)
 {
 	return (void*)create_rmatch(

@@ -1,3 +1,7 @@
+/**
+ * @brief 
+ * @file doublepole.c
+ */
 /*  doublepole.c
 
 This file is part of a program that implements a Software-Defined Radio.

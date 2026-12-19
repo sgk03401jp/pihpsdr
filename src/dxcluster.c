@@ -57,16 +57,35 @@ static pthread_mutex_t wake_lock      = PTHREAD_MUTEX_INITIALIZER;
 
 /* Helpers */
 
+/**
+ * @brief Set the DX cluster state while holding the state mutex.
+ * @param s New DX cluster state.
+ */
 static void set_state_locked(DXC_STATE s) {
   state = s;
 }
 
+/**
+ * @brief Read available bytes from a DX cluster socket.
+ * @param fd Socket descriptor.
+ * @param buf Destination read buffer.
+ * @param max_len Maximum number of bytes to read.
+ * @return Number of bytes read, 0 when closed, or -1 on error.
+ */
+
+/**
+ * @brief Set the DX cluster state.
+ * @param s New DX cluster state.
+ */
 static void set_state(DXC_STATE s) {
   pthread_mutex_lock(&state_lock);
   set_state_locked(s);
   pthread_mutex_unlock(&state_lock);
 }
 
+/**
+ * @brief Close the active cluster socket while holding the state mutex.
+ */
 static void close_socket_locked(void) {
   if (sock_fd >= 0) {
     shutdown(sock_fd, SHUT_RDWR);
@@ -75,7 +94,17 @@ static void close_socket_locked(void) {
   }
 }
 
+/**
+ * @brief Sleep in short interruptible intervals.
+ * @param seconds Requested sleep duration.
+ */
+
 /* Add a spot to the ring buffer. Caller must hold state_lock. */
+/**
+ * @brief Add a DX spot to the ring buffer.
+ * @details Keep the ring bounded to DXC_MAX_SPOTS.
+ * @param s Spot to store.
+ */
 static void ring_push_locked(const DX_SPOT *s) {
   ring[ring_head] = *s;
   ring_head = (ring_head + 1) % DXC_MAX_SPOTS;
@@ -95,6 +124,13 @@ static void ring_push_locked(const DX_SPOT *s) {
  *
  * Returns 1 if a spot was parsed successfully, 0 otherwise.
  */
+/**
+ * @brief Parse a DX cluster spot line.
+ * @details Extract spotter, DX call, frequency, mode, comment, and timestamp.
+ * @param line Cluster protocol line.
+ * @param out Destination DX spot structure.
+ * @return 1 if a valid spot was parsed, otherwise 0.
+ */
 static int parse_spot_line(const char *line, DX_SPOT *out) {
   if (!line || !out) { return 0; }
   /* Skip non-spot lines */
@@ -102,6 +138,15 @@ static int parse_spot_line(const char *line, DX_SPOT *out) {
       strncmp(line, "DX DE ", 6) != 0) {
     return 0;
   }
+
+  /**
+   * @brief Establish a TCP connection to a DX cluster host.
+   * @param host Host name or IP address.
+   * @param port TCP port.
+   * @param err_buf Destination buffer for an error message.
+   * @param err_buf_len Size of err_buf.
+   * @return Connected socket descriptor, or -1 on failure.
+   */
   const char *p = line + 6;
   /* Spotter callsign - up to ':' */
   const char *colon = strchr(p, ':');
@@ -194,6 +239,12 @@ static int parse_spot_line(const char *line, DX_SPOT *out) {
  * Region from callsign prefix. Coarse mapping - good enough for the filter.
  * Reference: ITU prefix list and amateur band conventions.
  */
+/**
+ * @brief Determine whether a spotter call is allowed by the region filter.
+ * @param call Spotter callsign.
+ * @param s DX cluster settings.
+ * @return 1 if the region passes, otherwise 0.
+ */
 static int spotter_in_region(const char *call, const DXC_SETTINGS *s) {
   if (!call || !call[0]) { return 1; }   /* no filtering possible */
   char c0 = call[0];
@@ -234,6 +285,12 @@ static int spotter_in_region(const char *call, const DXC_SETTINGS *s) {
   return s->region_eu;
 }
 
+/**
+ * @brief Determine whether a mode passes the configured mode filter.
+ * @param mode Spot mode.
+ * @param s DX cluster settings.
+ * @return 1 if the mode passes, otherwise 0.
+ */
 static int mode_passes_filter(const char *mode, const DXC_SETTINGS *s) {
   if (!mode || !mode[0]) {
     /*
@@ -253,6 +310,12 @@ static int mode_passes_filter(const char *mode, const DXC_SETTINGS *s) {
   return s->mode_other;
 }
 
+/**
+ * @brief Determine whether a call matches a comma-separated prefix list.
+ * @param call DX call or spotter call.
+ * @param list Comma-separated call prefix list.
+ * @return 1 if a prefix matches, otherwise 0.
+ */
 static int call_in_prefix_list(const char *call, const char *list) {
   if (!list || !list[0]) { return 0; }
   char buf[128];
@@ -265,6 +328,13 @@ static int call_in_prefix_list(const char *call, const char *list) {
 }
 
 /* Returns 1 if spot should be visible under current settings (snapshot). */
+/**
+ * @brief Determine whether a DX spot passes the active filters.
+ * @param spot Spot to evaluate.
+ * @param s DX cluster settings snapshot.
+ * @param now Current time.
+ * @return 1 if visible, otherwise 0.
+ */
 static int spot_passes_filters(const DX_SPOT *spot, const DXC_SETTINGS *s,
                                time_t now) {
   /* Age */
@@ -402,6 +472,11 @@ static int sock_read(int fd, char *buf, int max_len) {
   return (int)n;
 }
 
+/**
+ * @brief Send a line to a DX cluster socket.
+ * @param fd Socket descriptor.
+ * @param s NUL-terminated line to send.
+ */
 static void sock_writeln(int fd, const char *s) {
   if (fd < 0) { return; }
   send(fd, s, strlen(s), MSG_NOSIGNAL);
@@ -409,6 +484,11 @@ static void sock_writeln(int fd, const char *s) {
 }
 
 /* Process one full line received from the cluster. */
+/**
+ * @brief Process one line received from the DX cluster.
+ * @details Parse and filter the spot, update the ring buffer, and persist it.
+ * @param line Received cluster line.
+ */
 static void handle_line(const char *line) {
   DX_SPOT spot = {0};
   if (parse_spot_line(line, &spot)) {
@@ -423,6 +503,10 @@ static void handle_line(const char *line) {
 }
 
 /* Sleep up to `seconds`, interruptible by worker_stop or settings change. */
+/**
+ * @brief Sleep while allowing the DX worker to be interrupted.
+ * @param seconds Maximum sleep duration.
+ */
 static void interruptible_sleep(int seconds) {
   struct timespec ts;
   clock_gettime(CLOCK_REALTIME, &ts);
@@ -435,6 +519,13 @@ static void interruptible_sleep(int seconds) {
   pthread_mutex_unlock(&wake_lock);
 }
 
+/**
+ * @brief Run the DX cluster network worker thread.
+ * @details Connect to the cluster, authenticate, read protocol lines, and
+ *          reconnect according to the configured retry policy.
+ * @param arg Unused thread argument.
+ * @return NULL when the worker thread terminates.
+ */
 static void *worker_main(void *arg) {
   int backoff = 5;
   char line_buf[1024];
@@ -538,6 +629,9 @@ static void *worker_main(void *arg) {
   return NULL;
 }
 
+/**
+ * @brief Wake the DX cluster worker thread.
+ */
 static void wake_worker(void) {
   pthread_mutex_lock(&wake_lock);
   pthread_cond_signal(&wake_cv);
@@ -546,6 +640,10 @@ static void wake_worker(void) {
 
 /* Public API */
 
+/**
+ * @brief Initialize DX cluster settings to default values.
+ * @param s Destination settings structure.
+ */
 static void set_default_settings(DXC_SETTINGS *s) {
   memset(s, 0, sizeof(*s));
   s->enabled            = 0;
@@ -565,6 +663,11 @@ static void set_default_settings(DXC_SETTINGS *s) {
 
 /*
  * Note this is called after dxcluster_restore_state
+ */
+/**
+ * @brief Initialize the DX cluster subsystem.
+ * @details Apply default settings if needed, initialize the database, load
+ *          persisted spots, and start the worker thread.
  */
 void dxcluster_init(void) {
   /*
@@ -605,6 +708,11 @@ void dxcluster_init(void) {
   pthread_create(&worker_tid, NULL, worker_main, NULL);
 }
 
+/**
+ * @brief Shut down the DX cluster subsystem.
+ * @details Stop the worker, close the socket, persist the spot ring, and
+ *          shut down the DX cluster database.
+ */
 void dxcluster_shutdown(void) {
   /*
    * This is called when the program terminates.
@@ -646,6 +754,11 @@ void dxcluster_shutdown(void) {
   dxcluster_db_shutdown();
 }
 
+/**
+ * @brief Apply new DX cluster settings.
+ * @details Reconnect automatically if connection-related settings changed.
+ * @param s Settings structure to apply.
+ */
 void dxcluster_apply_settings(const DXC_SETTINGS *s) {
   if (!s) { return; }
   pthread_mutex_lock(&state_lock);
@@ -662,6 +775,10 @@ void dxcluster_apply_settings(const DXC_SETTINGS *s) {
   wake_worker();
 }
 
+/**
+ * @brief Retrieve the current DX cluster settings.
+ * @param out Destination settings structure.
+ */
 void dxcluster_get_settings(DXC_SETTINGS *out) {
   pthread_mutex_lock(&state_lock);
   if (!settings_initialised) {
@@ -672,6 +789,10 @@ void dxcluster_get_settings(DXC_SETTINGS *out) {
   pthread_mutex_unlock(&state_lock);
 }
 
+/**
+ * @brief Get the current DX cluster connection state.
+ * @return Current DXC_STATE value.
+ */
 DXC_STATE dxcluster_get_state(void) {
   DXC_STATE s;
   pthread_mutex_lock(&state_lock);
@@ -680,6 +801,10 @@ DXC_STATE dxcluster_get_state(void) {
   return s;
 }
 
+/**
+ * @brief Get the number of spots received during this session.
+ * @return Session spot count.
+ */
 int dxcluster_spots_received_this_session(void) {
   int n;
   pthread_mutex_lock(&state_lock);
@@ -688,6 +813,14 @@ int dxcluster_spots_received_this_session(void) {
   return n;
 }
 
+/**
+ * @brief Query current DX spots in a frequency range.
+ * @param out Destination spot array.
+ * @param max_out Maximum number of spots to return.
+ * @param lo_hz Lower frequency in Hz.
+ * @param hi_hz Upper frequency in Hz.
+ * @return Number of spots returned.
+ */
 static int dxcluster_query_spots(DX_SPOT *out, int max_out,
                                  long long lo_hz, long long hi_hz) {
   if (!out || max_out <= 0) { return 0; }
@@ -713,6 +846,9 @@ static int dxcluster_query_spots(DX_SPOT *out, int max_out,
   return count;
 }
 
+/**
+ * @brief Save DX cluster settings as persistent properties.
+ */
 void dxcluster_save_state(void) {
   DXC_SETTINGS s;
   pthread_mutex_lock(&state_lock);
@@ -741,6 +877,9 @@ void dxcluster_save_state(void) {
   SetPropS0("dxcluster.blacklist",          s.blacklist);
 }
 
+/**
+ * @brief Restore DX cluster settings from persistent properties.
+ */
 void dxcluster_restore_state(void) {
   DXC_SETTINGS s;
   set_default_settings(&s);
@@ -800,6 +939,16 @@ static DRAW_ENTRY draw_cache[DXC_DRAW_CACHE_MAX];
 static int        draw_cache_n[2] = {0, 0};   /* one per RX */
 static pthread_mutex_t draw_lock = PTHREAD_MUTEX_INITIALIZER;
 
+/**
+ * @brief Draw DX cluster spots on a panadapter.
+ * @param cr Cairo drawing context.
+ * @param rx_id Receiver index.
+ * @param frequency Panadapter center frequency in Hz.
+ * @param cAp Panadapter frequency-scale coefficient.
+ * @param cBp Panadapter pixel-offset coefficient.
+ * @param width Panadapter width in pixels.
+ * @param height Panadapter height in pixels.
+ */
 void dxcluster_draw_spots(cairo_t *cr, int rx_id,
                           long long frequency,
                           double cAp, double cBp,
@@ -941,6 +1090,15 @@ void dxcluster_draw_spots(cairo_t *cr, int rx_id,
   g_free(lay);
 }
 
+/**
+ * @brief Test whether a panadapter click selected a DX spot.
+ * @param rx_id Receiver index.
+ * @param click_x Click X coordinate.
+ * @param click_y Click Y coordinate.
+ * @param out_spots Destination spot array.
+ * @param out_n_spots Destination for the number of returned spots.
+ * @return 1 if a spot was hit, otherwise 0.
+ */
 int dxcluster_hit_test(int rx_id, int click_x, int click_y,
                        DX_SPOT *out_spots, int *out_n_spots) {
   if (!out_spots || !out_n_spots) { return 0; }

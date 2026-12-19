@@ -66,9 +66,9 @@ extern int n_midi_devices;
 
 extern void get_midi_devices(void);
 
-//
-// Types for a state machine that parses incominig MIDI bytes
-//
+/**
+ * Types for a state machine that parses incominig MIDI bytes
+ */
 
 typedef  enum {
   STATE_SKIP,             // skip bytes until command bit is set
@@ -83,9 +83,9 @@ typedef enum {
   CMD_PITCH,
 } MIDI_PARSE_COMMAND;
 
-//
-// MIDI_PARSER is the state of the parser
-//
+/**
+ * MIDI_PARSER is the state of the parser
+ */
 typedef struct {
   MIDI_PARSE_STATE state;
   MIDI_PARSE_COMMAND command;
@@ -94,13 +94,13 @@ typedef struct {
   int arg2;
 } MIDI_PARSER;
 
-//
-// MIDIevent encodes the actual MIDI event "seen" in Layer-1 and
-// passed to Layer-2.
-// MIDI_NOTE  events always end up as AT_BTN
-// MIDI_PITCH events became AT_KNB
-// MIDI_CTRL can end up both as AT_KNB or AT_ENC, depending on the device description.
-//
+/**
+ * MIDIevent encodes the actual MIDI event "seen" in Layer-1 and
+ * passed to Layer-2.
+ * MIDI_NOTE  events always end up as AT_BTN
+ * MIDI_PITCH events became AT_KNB
+ * MIDI_CTRL can end up both as AT_KNB or AT_ENC, depending on the device description.
+ */
 enum MIDIevent {
   EVENT_NONE = 0,
   MIDI_NOTE,
@@ -108,20 +108,20 @@ enum MIDIevent {
   MIDI_PITCH
 };
 
-//
-// Data structure for Layer-2
-//
+/**
+ * Data structure for Layer-2
+ */
 
-//
-// There is linked list of all specified MIDI events for a given "Note" value,
-// which contains the defined actions for all MIDI_NOTE and MIDI_CTRL events
-// with that given note and for all channels
-//
-// Note that with a MIDI KEY, normally only "Note on" messages
-// are processed, except for the actions
-// CW_KEYER, CW_LEFT, CW_RIGHT, PTT_KEYER which generate actions
-// also for Note-Off.
-//
+/**
+ *  There is linked list of all specified MIDI events for a given "Note" value,
+ * which contains the defined actions for all MIDI_NOTE and MIDI_CTRL events
+ * with that given note and for all channels
+ *
+ * Note that with a MIDI KEY, normally only "Note on" messages
+ * are processed, except for the actions
+ * CW_KEYER, CW_LEFT, CW_RIGHT, PTT_KEYER which generate actions
+ * also for Note-Off.
+ */
 
 struct desc {
   int               channel;     // -1 for ANY channel
@@ -141,37 +141,37 @@ extern struct desc *MidiCommandsTable[129];  // slot #128 is for the pitch-bend
 
 extern int midiIgnoreCtrlPairs;
 
-//
-// Layer-1 entry point, called once for all the MIDI devices
-// that have been defined.
-//
+/**
+ * Layer-1 entry point, called once for all the MIDI devices
+ * that have been defined.
+ */
 void register_midi_device(int index);
 void close_midi_device(int index);
 void configure_midi_device(gboolean state);
 
-//
-// Layer-2 entry point (called by Layer1)
-//
-// When Layer-1 has received a MIDI byte, it calls
-// parse_midi_byte.
-//
+/**
+ * Layer-2 entry point (called by Layer1)
+ *
+ * When Layer-1 has received a MIDI byte, it calls
+ * parse_midi_byte.
+ */
 
 void parse_midi_byte(int byte, MIDI_PARSER *parser);
 void MidiAddCommand(int note, struct desc *desc);
 void MidiReleaseCommands(void);
 
-//
-// Layer-3 entry point (called by Layer2). In Layer-3, all the pihpsdr
-// actions (such as changing the VFO frequency) are performed.
-// The implementation of DoTheMIDI is tightly bound to pihpsr and contains
-// tons of invocations of g_idle_add with routines from ext.c
-//
+/**
+ * Layer-3 entry point (called by Layer2). In Layer-3, all the pihpsdr
+ * actions (such as changing the VFO frequency) are performed.
+ * The implementation of DoTheMIDI is tightly bound to pihpsr and contains
+ * tons of invocations of g_idle_add with routines from ext.c
+ */
 
 void DoTheMidi(int code, enum ACTIONtype type, int val);
 
-//
-// props file gymnastics
-//
+/**
+ * props file gymnastics
+ */
 
 extern char *MidiEvent2String(enum MIDIevent event);
 extern enum MIDIevent String2MidiEvent(const char *s);

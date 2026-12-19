@@ -29,6 +29,11 @@
 
 static GtkWidget *dialog = NULL;
 
+/**
+ * @brief Clean up the About dialog.
+ * @details Destroy the dialog, clear the active sub-menu state, and save the
+ *          current radio state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -40,11 +45,22 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the About dialog.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Display the About dialog.
+ * @details Show program, contributor, build, WDSP, and radio device information
+ *          in a GTK dialog.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void about_menu(GtkWidget *parent) {
   char text[1024];
   GtkWidget *label;

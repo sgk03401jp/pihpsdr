@@ -1,3 +1,9 @@
+/**
+ * @file syncbuffs.c
+ * @brief Synchronization buffers and dummy-filter utilities for WDSP.
+ * @details Provides ring-buffered synchronized DSP streams and a delay-only
+ *          dummy filter used for timing synchronization.
+ */
 /*  syncbuffs.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -24,14 +30,28 @@ warren@pratt.one
 
 */
 
+
+
 #include "comm.h"
 
+/** @brief Start the synchronization-buffer worker thread. */
 void start_syncbthread (SYNCB a)
 {
 	HANDLE handle = (HANDLE) _beginthread(syncb_main, 0, (void *)a);
 	SetThreadPriority (handle, THREAD_PRIORITY_HIGHEST);
 }
 
+/**
+ * @brief Create synchronized DSP stream buffers.
+ * @param accept Initial inbound acceptance state.
+ * @param nstreams Number of synchronized sample streams.
+ * @param max_insize Maximum input block size.
+ * @param max_outsize Maximum output block size.
+ * @param outsize Output block size.
+ * @param out Array of output buffers.
+ * @param exf Callback invoked after processing a ready block.
+ * @return Pointer to the allocated synchronization-buffer structure.
+ */
 SYNCB create_syncbuffs (int accept, int nstreams, int max_insize, int max_outsize, int outsize, double** out, void (*exf)(void))
 {
 	SYNCB a = (SYNCB) malloc0 (sizeof(syncb));
@@ -62,6 +82,7 @@ SYNCB create_syncbuffs (int accept, int nstreams, int max_insize, int max_outsiz
 	return a;
 }
 
+/** @brief Destroy synchronized DSP stream buffers. */
 void destroy_syncbuffs (SYNCB a)
 {
 	int i;
@@ -83,6 +104,7 @@ void destroy_syncbuffs (SYNCB a)
 	_aligned_free (a);
 }
 
+/** @brief Flush synchronized stream ring buffers. */
 void flush_syncbuffs (SYNCB a)
 {
 	int i;
@@ -94,6 +116,12 @@ void flush_syncbuffs (SYNCB a)
 	while (!WaitForSingleObject (a->Sem_BuffReady, 1)) ;
 }
 
+/**
+ * @brief Add synchronized input samples to all streams.
+ * @param a Synchronization-buffer structure.
+ * @param nsamples Number of complex samples.
+ * @param in Array of input stream buffers.
+ */
 void Syncbound (SYNCB a, int nsamples, double** in)	
 {
 	int i, n;
@@ -129,6 +157,7 @@ void Syncbound (SYNCB a, int nsamples, double** in)
 	}
 }
 
+/** @brief Copy one ready synchronized output block to all streams. */
 void syncbdata (SYNCB a)
 {
 	int i;
@@ -159,6 +188,7 @@ void syncbdata (SYNCB a)
 	LeaveCriticalSection (&a->csOUT);
 }
 
+/** @brief Run the synchronization-buffer worker loop. */
 void syncb_main (void *p)
 {
 	SYNCB a = (SYNCB)p;
@@ -172,6 +202,7 @@ void syncb_main (void *p)
 	_endthread();
 }
 
+/** @brief Change synchronized output block size and restart the worker. */
 void SetSYNCBRingOutsize (SYNCB a, int size)
 {
 	InterlockedBitTestAndReset(&a->accept, 0);		/* shut the Syncbound() gate to prevent new infusions */
@@ -196,6 +227,7 @@ void SetSYNCBRingOutsize (SYNCB a, int size)
 *																										*
 ********************************************************************************************************/
 
+/** @brief Create a delay-only dummy filter. */
 DUMFILT create_dumfilt (int run, int delay, int opsize, double* in, double* out)
 {
 	DUMFILT a = (DUMFILT) malloc0 (sizeof (dumfilt));
@@ -211,12 +243,14 @@ DUMFILT create_dumfilt (int run, int delay, int opsize, double* in, double* out)
 	return a;
 }
 
+/** @brief Destroy a dummy filter. */
 void destroy_dumfilt (DUMFILT a)
 {
 	_aligned_free (a->ring);
 	_aligned_free (a);
 }
 
+/** @brief Flush a dummy filter ring. */
 void flush_dumfilt (DUMFILT a)
 {
 	memset (a->ring, 0, a->rsize * sizeof (complex));
@@ -224,6 +258,7 @@ void flush_dumfilt (DUMFILT a)
 	a->inidx = a->delay;
 }
 
+/** @brief Process one block through a dummy delay filter. */
 void xdumfilt (DUMFILT a)
 {
 	int first, second;

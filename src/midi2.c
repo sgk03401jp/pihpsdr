@@ -174,10 +174,12 @@ void parse_midi_byte(int byte, MIDI_PARSER *parser) {
     // We have a command!
     switch (parser->command) {
     case CMD_NOTEON:
-      // Some controllers generate NoteOn
-      // messages with velocity == 0 when releasing
-      // a push-button. This must be interpreted as
-      // a note-off event
+    /**
+      * Some controllers generate NoteOn
+      * messages with velocity == 0 when releasing
+      * a push-button. This must be interpreted as
+      * a note-off event
+      */
       if (parser->arg2 == 0) {
         if (configure) {
           NewMidiConfigureEvent(MIDI_NOTE, parser->chan, parser->arg1, 0);
@@ -200,12 +202,12 @@ void parse_midi_byte(int byte, MIDI_PARSER *parser) {
       }
       break;
     case CMD_CTRL:
-      //
-      // When ignoring "controller pairs", all ControllerChange events
-      // for controllers 32...63 are ignored, since they provide
-      // the least significant bits of a 14-bit argument.
-      // Here we only use the most signifcant 7 bits.
-      //
+      /**
+       * When ignoring "controller pairs", all ControllerChange events
+       * for controllers 32...63 are ignored, since they provide
+       * the least significant bits of a 14-bit argument.
+       * Here we only use the most signifcant 7 bits.
+       */
       if (!midiIgnoreCtrlPairs || parser->arg1 < 32 || parser->arg1 >= 64) {
         if (configure) {
           NewMidiConfigureEvent(MIDI_CTRL, parser->chan, parser->arg1, parser->arg2);
@@ -253,9 +255,9 @@ void MidiAddCommand(int note, struct desc *desc) {
   struct desc *loop;
   if (note < 0 || note > 128 || desc == NULL) { return; }
   desc->next = NULL;
-  //
-  // Actions with channel == -1 (ANY) must go to the end of the list
-  //
+  /**
+   * Actions with channel == -1 (ANY) must go to the end of the list
+   */
   if (MidiCommandsTable[note] == NULL) {
     // initialise linked list
     MidiCommandsTable[note] = desc;
@@ -273,9 +275,9 @@ void MidiAddCommand(int note, struct desc *desc) {
   }
 }
 
-//
-// Utility functions to convert between enums and human-readable strings
-//
+/**
+ * Utility functions to convert between enums and human-readable strings
+ */
 char *MidiEvent2String(enum MIDIevent event) {
   switch (event) {
   case EVENT_NONE:
@@ -327,9 +329,9 @@ void midi_save_state(void) {
       SetPropS3("midi[%d].entry[%d].channel[%d].event", i, entry, channel,   MidiEvent2String(cmd->event));
       SetPropS3("midi[%d].entry[%d].channel[%d].type", i, entry, channel,    ActionType2String(cmd->type));
       SetPropA3("midi[%d].entry[%d].channel[%d].action", i, entry, channel,  cmd->action);
-      //
-      // For encoders, also store the additional parameters,
-      //
+      /**
+       * For encoders, also store the additional parameters,
+       */
       if (cmd->type == AT_ENC) {
         SetPropI3("midi[%d].entry[%d].channel[%d].vfl1", i, entry, channel,       cmd->vfl1);
         SetPropI3("midi[%d].entry[%d].channel[%d].vfl2", i, entry, channel,       cmd->vfl2);
@@ -366,12 +368,12 @@ void midi_restore_state(void) {
   MidiReleaseCommands();
   //t_print("%s\n",__func__);
   GetPropI0("midiIgnoreCtrlPairs", midiIgnoreCtrlPairs);
-  //
-  // Note this is too early to open the MIDI devices, since the
-  // radio has not yet fully been configured. Therefore, only
-  // set the "active" flag, and the devices will be opened in
-  // radio.c when it is appropriate
-  //
+  /**
+   * Note this is too early to open the MIDI devices, since the
+   * radio has not yet fully been configured. Therefore, only
+   * set the "active" flag, and the devices will be opened in
+   * radio.c when it is appropriate
+   */
   for (i = 0; i < MAX_MIDI_DEVICES; i++) {
     snprintf(str, sizeof(str), "NO_MIDI_DEVICE_FOUND");
     GetPropS1("mididevice[%d].name", i,  str);
@@ -399,10 +401,10 @@ void midi_restore_state(void) {
       if (event == EVENT_NONE || action < 0 || action >= ACTIONS) {
         continue;
       }
-      //
-      // execute fixed mapping MIDI_KEY-->AT_BTN and MIDI_PITCH-->AT_KNB,
-      // but a MIDI_CTRL can be an encoder, a knob, or a button
-      //
+      /**
+       * execute fixed mapping MIDI_KEY-->AT_BTN and MIDI_PITCH-->AT_KNB,
+       * but a MIDI_CTRL can be an encoder, a knob, or a button
+       */
       switch (event) {
       case EVENT_NONE:
       default:
@@ -415,9 +417,9 @@ void midi_restore_state(void) {
         type = AT_KNB;
         break;
       case MIDI_CTRL:
-        //
-        // Priority: AT_ENC, then AT_KNB, then AT_BTN
-        //
+        /**
+         * Priority: AT_ENC, then AT_KNB, then AT_BTN
+         */
         if ((ActionTable[action].type & AT_ENC)) {
           type = AT_ENC;
         } else if ((ActionTable[action].type & AT_KNB)) {
@@ -432,10 +434,10 @@ void midi_restore_state(void) {
         if (String2ActionType(str) == AT_BTN) { type = AT_BTN; }
         break;
       }
-      //
-      // Look for encoder parameters. For those not found,
-      // use default values
-      //
+      /**
+       * Look for encoder parameters. For those not found,
+       * use default values
+       */
       vfl1 = -1;
       vfl2 = -1;
       fl1 = -1;
@@ -462,9 +464,9 @@ void midi_restore_state(void) {
         GetPropI3("midi[%d].entry[%d].channel[%d].vfr1", i, entry, channel,  vfr1);
         GetPropI3("midi[%d].entry[%d].channel[%d].vfr2", i, entry, channel,  vfr2);
       }
-      //
-      // Construct descriptor and add to the list of MIDI commands
-      //
+      /**
+       * Construct descriptor and add to the list of MIDI commands
+       */
       struct desc *desc = g_new(struct desc, 1);
       if (desc == NULL) {
         t_print ("%s: failed to allocate MIDI command descriptor\n", __func__);

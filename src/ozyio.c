@@ -88,6 +88,12 @@ unsigned int penny_fp = 0, penny_rp = 0, penny_alc = 0;
 unsigned int mercury_overload[2] = {0, 0};
 unsigned char ozy_firmware_version[9];
 
+/**
+ * @brief Open the Ozy USB device.
+ * @details Initialize libusb if needed and acquire the first matching Ozy
+ *          device handle.
+ * @return Zero on success, or a libusb error code on failure.
+ */
 static int ozy_open(void) {
   int rc;
   if (init == 0) {
@@ -96,6 +102,16 @@ static int ozy_open(void) {
       t_print("libusb_init failed: %d\n", rc);
       return rc;
     }
+
+    /**
+     * @brief Discover whether an Ozy USB device is present.
+     * @return 1 if Ozy is discovered, otherwise 0.
+     */
+
+    /**
+     * @brief Read a power or overload value through Ozy I2C.
+     * @param addr I2C register address.
+     */
     init = 1;
   }
   ozy_handle = libusb_open_device_with_vid_pid(NULL, OZY_VID, OZY_PID);
@@ -115,6 +131,10 @@ static int ozy_open(void) {
   return 0;
 }
 
+/**
+ * @brief Close and release the Ozy USB device.
+ * @return Zero on success.
+ */
 static int ozy_close(void) {
   int rc;
   rc = libusb_attach_kernel_driver(ozy_handle, 0);
@@ -125,6 +145,12 @@ static int ozy_close(void) {
   return 0;
 }
 
+/**
+ * @brief Retrieve the Ozy firmware version string.
+ * @param buffer Destination firmware-string buffer.
+ * @param buffer_size Size of buffer.
+ * @return Number of bytes read or USB error code.
+ */
 static int ozy_get_firmware_string(unsigned char* buffer, int buffer_size) {
   int rc;
   rc = libusb_control_transfer(ozy_handle, VRT_VENDOR_IN, VRQ_SDR1K_CTL, SDR1KCTRL_READ_VERSION, 0, buffer, buffer_size,
@@ -137,6 +163,13 @@ static int ozy_get_firmware_string(unsigned char* buffer, int buffer_size) {
   return 0;
 }
 
+/**
+ * @brief Write a buffer to an Ozy USB endpoint.
+ * @param ep Endpoint number.
+ * @param buffer Buffer to write.
+ * @param buffer_size Number of bytes to write.
+ * @return Number of bytes written or USB error code.
+ */
 int ozy_write(int ep, unsigned char* buffer, int buffer_size) {
   int rc;
   int bytes;
@@ -150,6 +183,13 @@ int ozy_write(int ep, unsigned char* buffer, int buffer_size) {
   return buffer_size;
 }
 
+/**
+ * @brief Read a buffer from an Ozy USB endpoint.
+ * @param ep Endpoint number.
+ * @param buffer Destination receive buffer.
+ * @param buffer_size Maximum number of bytes to read.
+ * @return Number of bytes read or USB error code.
+ */
 int ozy_read(int ep, unsigned char* buffer, int buffer_size) {
   int rc;
   int bytes;
@@ -160,6 +200,13 @@ int ozy_read(int ep, unsigned char* buffer, int buffer_size) {
   return rc;
 }
 
+/**
+ * @brief Write bytes to Ozy FX2 RAM.
+ * @param fx2_start_addr FX2 RAM start address.
+ * @param bufp Source buffer.
+ * @param count Number of bytes to write.
+ * @return 0 on success or a libusb error code.
+ */
 static int ozy_write_ram(int fx2_start_addr, unsigned char *bufp, int count) {
   int pkt_size = MAX_EPO_PACKET_SIZE;
   int len = count;
@@ -178,6 +225,11 @@ static int ozy_write_ram(int fx2_start_addr, unsigned char *bufp, int count) {
   return bytes_written;
 }
 
+/**
+ * @brief Reset or release the Ozy FX2 CPU.
+ * @param reset 1 to hold in reset, 0 to release.
+ * @return 0 on success or a libusb error code.
+ */
 static int ozy_reset_cpu(int reset) {
   unsigned char write_buf;
   if ( reset ) { write_buf = 1; }
@@ -186,6 +238,7 @@ static int ozy_reset_cpu(int reset) {
   else { return 1; }
 }
 
+/** @brief Convert a hexadecimal character to an unsigned integer. */
 static unsigned int hexitToUInt(char c) {
   c = tolower(c);
   if ( c >= '0' && c <= '9' ) {
@@ -196,6 +249,7 @@ static unsigned int hexitToUInt(char c) {
   return 0;
 }
 
+/** @brief Check whether a byte is a hexadecimal character. */
 static int ishexit(unsigned char c) {
   c = tolower(c);
   if ( c >= '0' && c <= '9' ) { return 1; }
@@ -203,6 +257,12 @@ static int ishexit(unsigned char c) {
   return 0;
 }
 
+/**
+ * @brief Convert a hexadecimal string prefix to an unsigned integer.
+ * @param p String to convert.
+ * @param count Number of hexadecimal characters.
+ * @return Converted unsigned integer.
+ */
 static int hexitsToUInt(const char *p, int count) {
   unsigned int result = 0;
   for (int  i = 0; i < count; i++ ) {
@@ -218,6 +278,11 @@ static int hexitsToUInt(const char *p, int count) {
   return result;
 }
 
+/**
+ * @brief Load Ozy firmware into FX2 RAM.
+ * @param fnamep Path to the firmware file.
+ * @return 0 on success or a negative error code.
+ */
 static int ozy_load_firmware(const char *fnamep) {
   FILE *ifile;
   int linecount = 0;
@@ -291,6 +356,12 @@ static int ozy_load_firmware(const char *fnamep) {
   return linecount;
 }
 
+/**
+ * @brief Set or clear an Ozy LED.
+ * @param which LED index.
+ * @param on 1 to enable, 0 to disable.
+ * @return 0 on success or a libusb error code.
+ */
 static int ozy_set_led(int which, int on) {
   int rc;
   int val;
@@ -307,6 +378,11 @@ static int ozy_set_led(int which, int on) {
   return 1;
 }
 
+/**
+ * @brief Load an FPGA bitstream into Ozy.
+ * @param rbf_fnamep Path to the RBF FPGA file.
+ * @return 0 on success or a negative error code.
+ */
 static int ozy_load_fpga(const char *rbf_fnamep) {
   FILE *rbffile;
   unsigned char buf[MAX_EPO_PACKET_SIZE];
@@ -355,6 +431,13 @@ static int ozy_load_fpga(const char *rbf_fnamep) {
   return 1;
 }
 
+/**
+ * @brief Write data to an Ozy I2C device.
+ * @param buffer Data buffer.
+ * @param buffer_size Number of bytes to write.
+ * @param cmd I2C command or target address.
+ * @return Number of bytes written or USB error code.
+ */
 static int ozy_i2c_write(unsigned char* buffer, int buffer_size, unsigned char cmd) {
   int rc;
   rc = libusb_control_transfer(ozy_handle, VRT_VENDOR_OUT, VRQ_I2C_WRITE, cmd, 0, buffer, buffer_size, OZY_IO_TIMEOUT);
@@ -365,6 +448,13 @@ static int ozy_i2c_write(unsigned char* buffer, int buffer_size, unsigned char c
   return rc;
 }
 
+/**
+ * @brief Read data from an Ozy I2C device.
+ * @param buffer Destination buffer.
+ * @param buffer_size Maximum number of bytes to read.
+ * @param cmd I2C command or target address.
+ * @return Number of bytes read or USB error code.
+ */
 static int ozy_i2c_read(unsigned char* buffer, int buffer_size, unsigned char cmd) {
   int rc;
   rc = libusb_control_transfer(ozy_handle, VRT_VENDOR_IN, VRQ_I2C_READ, cmd, 0, buffer, buffer_size, OZY_IO_TIMEOUT);
@@ -425,6 +515,11 @@ void ozy_i2c_readpwr(int addr) {
   }
 }
 
+/**
+ * @brief Configure Penelope microphone or line-input mode.
+ * @param reset 1 to reset Penelope, 0 for normal configuration.
+ * @param mode Microphone or line-input configuration value.
+ */
 void writepenny(int reset, int mode) {
   /*
    * Bits used in Mode:
@@ -483,6 +578,9 @@ void writepenny(int reset, int mode) {
   }
 }
 
+/**
+ * @brief Read Ozy firmware and board configuration variables.
+ */
 void ozy_i2c_readvars(void) {
   int rc = 0;
   unsigned char buffer[8];
@@ -496,6 +594,13 @@ void ozy_i2c_readvars(void) {
     //
     return;
   }
+
+  /**
+   * @brief Initialize the Ozy USB interface and load firmware resources.
+   * @details Open the device, load configured firmware and FPGA files, and read
+   *          board configuration values.
+   * @return 0 on success or a negative error code.
+   */
   mercury_fw[0] = buffer[1];
   t_print("mercury firmware 1=%d\n", (int)buffer[1]);
   rc = ozy_i2c_read(buffer, 2, I2C_MERC2_FW);

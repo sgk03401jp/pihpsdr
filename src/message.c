@@ -44,19 +44,19 @@ void t_print(const gchar *format, ...) {
   struct timeval tv;
   char line[1024];
   gettimeofday(&tv, NULL);
-  //
-  // convert to hh:mm:ss.mmm. Wrap around at midnight
-  //
+  /**
+   * convert to hh:mm:ss.mmm. Wrap around at midnight
+   */
   int sec = (int) (tv.tv_sec % 86400);
   int hrs = sec / 3600;
   sec -= 3600 * hrs;
   int min = sec / 60;
   sec -= 60 * min;
   int ms = (int) (tv.tv_usec / 1000);
-  //
-  // We have to use vsnprintf to handle the varargs stuff
-  // g_print() seems to be thread-safe but call it only ONCE.
-  //
+  /**
+   * We have to use vsnprintf to handle the varargs stuff
+   * g_print() seems to be thread-safe but call it only ONCE.
+   */
   vsnprintf(line, sizeof(line), format, args);
   g_print("%02d:%02d:%02d.%03d %s", hrs, min, sec, ms, line);
 }

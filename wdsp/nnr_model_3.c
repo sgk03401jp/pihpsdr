@@ -24,6 +24,13 @@ warren@pratt.one
 
 */
 
+/**
+ * @file nnr_model_3.c
+ * @brief Built-in neural noise-reduction model 3 binary data.
+ * @details Generated model 3 exported as a C byte array for the WDSP neural
+ *          noise-reduction implementation.
+ */
+
 /*  The built-in neural noise reduction model.
 
 	GENERATED FILE - do not edit.  Produced by:

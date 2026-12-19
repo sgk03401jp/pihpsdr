@@ -1,4 +1,6 @@
-/** @brief Create an Overlap-Save Bandpass (BPS) instance
+/** 
+ * @brief Create an Overlap-Save Bandpass (BPS) instance
+ * @file bandpass.c
  */
 /*  bandpass.c
 

@@ -1,6 +1,6 @@
 /**
- * @brief Implementation of the Spectrum Analyzer
  * @file analyzer.c
+ * @brief Implementation of the Spectrum Analyzer
  */
 /*  analyzer.c
 

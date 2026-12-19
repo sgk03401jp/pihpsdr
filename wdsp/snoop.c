@@ -1,3 +1,9 @@
+/**
+ * @file snoop.c
+ * @brief Debug signal and buffer anomaly detector for WDSP.
+ * @details Monitors transmitter I/Q buffers for repeated data, invalid floating-point
+ *          values, overrange samples, and I/Q discontinuities.
+ */
 
 #include "comm.h"
 
@@ -22,6 +28,14 @@ typedef struct _snoop
 	double old_Q;
 } snoop, *SNOOP;
 
+/**
+ * @brief Create a WDSP snoop detector.
+ * @param inbuff Input complex-sample buffer.
+ * @param size Block size.
+ * @param rate Sample rate.
+ * @param ringtime Ring-buffer duration in seconds.
+ * @return Pointer to the allocated snoop detector.
+ */
 SNOOP create_snoop(double* inbuff, int size, int rate, int ringtime)
 {
 	SNOOP a = (SNOOP)malloc0(sizeof(snoop));
@@ -49,6 +63,10 @@ SNOOP create_snoop(double* inbuff, int size, int rate, int ringtime)
 /* [Through 2.11 the parameter was declared as 'xsnoop(channel)', an old-style
  * definition with an implicit int.  MSVC accepts that; C99 and later do not,
  * and Clang and GCC 14 reject it.]
+ */
+/**
+ * @brief Inspect a transmitter I/Q block for diagnostic anomalies.
+ * @param channel TX channel index.
  */
 void xsnoop(int channel)
 {

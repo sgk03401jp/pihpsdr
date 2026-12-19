@@ -24,10 +24,17 @@ warren@pratt.one
 
 */
 
+/**
+ * @file reshb.c
+ * @brief Half-band resampler implementation for WDSP.
+ * @details Provides Dolph-Chebyshev or Blackman-Harris half-band FIR stages
+ *          for multi-stage sample-rate conversion.
+ */
 
 #define _CRT_SECURE_NO_WARNINGS
 #include "comm.h"
 
+/** @brief Compute a Dolph-Chebyshev window for a half-band filter. */
 static double* dcheb_compute(int N, double atten_db)
 {
     double* s_dcheb_buf = (double*)malloc0(N * sizeof(double));
@@ -62,6 +69,7 @@ static double* dcheb_compute(int N, double atten_db)
     return s_dcheb_buf;
 }
 
+/** @brief Build a Dolph-Chebyshev half-band impulse response. */
 static void impulse_halfband_dcheb(double* h, int N, double atten_db)
 {
     assert(N % 2 == 1);
@@ -90,6 +98,7 @@ static void impulse_halfband_dcheb(double* h, int N, double atten_db)
 
 
 
+/** @brief Evaluate a seven-term Blackman-Harris window value. */
 static double bh7 (int n, int N)
 {
     // For ODD 'N'
@@ -111,6 +120,7 @@ static double bh7 (int n, int N)
     return w;
 }
 
+/** @brief Build a Blackman-Harris half-band impulse response. */
 static void impulse_halfband (double* h, int N)
 {
     assert (N % 2 == 1);
@@ -131,6 +141,7 @@ static void impulse_halfband (double* h, int N)
     }
 }
 
+/** @brief Process one half-band resampling stage. */
 static int xhbres(HBRES r)
 {
     int n_out = 0;
@@ -163,6 +174,7 @@ static int xhbres(HBRES r)
     return n_out;
 }
 
+/** @brief Process all stages of a half-band resampler. */
 void xHBResampler(HBResampler tData)
 {
     if (tData->run)
@@ -176,6 +188,7 @@ void xHBResampler(HBResampler tData)
         memcpy(tData->out, tData->in, tData->insize * sizeof(complex_t));
 }
 
+/** @brief Configure half-band resampler stages for the selected rates. */
 static void calc_HBResampler(HBResampler tData)
 {
     uint64_t rates = ((uint64_t)tData->inrate << 32 | (uint64_t)tData->outrate);
@@ -383,6 +396,15 @@ static void calc_HBResampler(HBResampler tData)
     }
 }
 
+/**
+ * @brief Create a half-band resampler instance.
+ * @param inrate Input sample rate.
+ * @param outrate Output sample rate.
+ * @param insize Input block size.
+ * @param in Input complex-sample buffer.
+ * @param out Output complex-sample buffer.
+ * @return Pointer to the allocated resampler.
+ */
 HBResampler create_HBResampler(uint32_t inrate, uint32_t outrate,
     uint32_t insize, complex_t* in, complex_t* out)
 {
@@ -398,6 +420,7 @@ HBResampler create_HBResampler(uint32_t inrate, uint32_t outrate,
     return tData;
 }
 
+/** @brief Free allocations associated with a half-band resampler. */
 static void decalc_HBResampler(HBResampler tData)
 {
     for (uint32_t i = 0; i < tData->nStages; i++)
@@ -411,12 +434,14 @@ static void decalc_HBResampler(HBResampler tData)
     }
 }
 
+/** @brief Destroy a half-band resampler instance. */
 void destroy_HBResampler(HBResampler tData)
 {
     decalc_HBResampler(tData);
     _aligned_free(tData);
 }
 
+/** @brief Flush half-band resampler rings and intermediate buffers. */
 void flush_HBResampler(HBResampler tData)
 {
     for (uint32_t i = 0; i < tData->nStages; i++)
@@ -430,6 +455,7 @@ void flush_HBResampler(HBResampler tData)
     }
 }
 
+/** @brief Replace resampler input and output buffers. */
 void setBuffers_HBResampler(HBResampler tData, complex_t* in, complex_t* out)
 {
     decalc_HBResampler(tData);
@@ -438,6 +464,7 @@ void setBuffers_HBResampler(HBResampler tData, complex_t* in, complex_t* out)
     calc_HBResampler(tData);
 }
 
+/** @brief Change the resampler input block size. */
 void setSize_HBResampler(HBResampler tData, uint32_t insize)
 {
     decalc_HBResampler(tData);
@@ -445,6 +472,7 @@ void setSize_HBResampler(HBResampler tData, uint32_t insize)
     calc_HBResampler(tData);
 }
 
+/** @brief Change the resampler input sample rate. */
 void setInRate_HBResampler(HBResampler tData, int inrate)
 {
     decalc_HBResampler(tData);
@@ -452,6 +480,7 @@ void setInRate_HBResampler(HBResampler tData, int inrate)
     calc_HBResampler(tData);
 }
 
+/** @brief Change the resampler output sample rate. */
 void setOutRate_HBResampler(HBResampler tData, int outrate)
 {
     decalc_HBResampler(tData);

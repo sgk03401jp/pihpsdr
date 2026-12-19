@@ -97,6 +97,16 @@ static gpointer client_tcp_thread(gpointer arg);
  * take from monoxid.net
  */
 
+/**
+ * @brief Establish a socket connection with a timeout.
+ * @details Temporarily set the socket to non-blocking mode, wait for
+ *          writability, and restore the original socket flags afterward.
+ * @param sockno Socket descriptor to connect.
+ * @param addr Address of the remote server.
+ * @param addrlen Size of the address structure.
+ * @param timeout Maximum time to wait for the connection.
+ * @return Zero on success, -1 on an error, or -2 on timeout.
+ */
 static int connect_wait (int sockno, struct sockaddr *addr, size_t addrlen, struct timeval *timeout) {
   int res, opt;
   // get socket flags
@@ -154,6 +164,17 @@ static int connect_wait (int sockno, struct sockaddr *addr, size_t addrlen, stru
  * -3  host name could not be resolved
  * -4  wrong version number
  * -5  wrong password
+ */
+/**
+ * @brief Connect the local application to a remote radio server.
+ * @details Resolve the server address, authenticate, negotiate audio
+ *          compression and UDP transport, and start the remote client thread.
+ * @param host Remote server host name or address.
+ * @param port Remote server TCP port.
+ * @param pwd Password used to authenticate with the server.
+ * @return Zero on success, -1 for a general error, -2 on timeout,
+ *         -3 if the host cannot be resolved, -4 for a version mismatch,
+ *         or -5 if the password is rejected.
  */
 int radio_connect_remote(char *host, int port, const char *pwd) {
   struct timeval timeout;
@@ -365,6 +386,13 @@ int radio_connect_remote(char *host, int port, const char *pwd) {
  * a buffer. When this is full (after possible compression), it
  * is sent to the server.
  */
+/**
+ * @brief Send microphone audio from the remote client to the server.
+ * @details Collect local or TCI microphone samples, apply VOX logic, encode
+ *          with Opus when enabled, and transmit 2-millisecond audio frames.
+ * @param data Pointer to the transmitter structure.
+ * @return NULL when the thread terminates or cannot run.
+ */
 static gpointer remote_txaudio_thread(gpointer data) {
   TRANSMITTER *tx = (TRANSMITTER *) data;
   struct timespec ts;
@@ -513,6 +541,12 @@ static gpointer remote_txaudio_thread(gpointer data) {
  * We use this periodic job to send a heart beat every 15 sec.
  */
 
+/**
+ * @brief Accumulate a VFO frequency movement for later transmission.
+ * @param v VFO index.
+ * @param hz Frequency change in hertz.
+ * @param round Indicates whether the resulting frequency should be rounded.
+ */
 void update_vfo_move(int v, long long hz, int round) {
   g_mutex_lock(&accumulated_mutex);
   accumulated_hz[v] += hz;
@@ -520,12 +554,24 @@ void update_vfo_move(int v, long long hz, int round) {
   g_mutex_unlock(&accumulated_mutex);
 }
 
+/**
+ * @brief Accumulate VFO step movements for later transmission.
+ * @param v VFO index.
+ * @param steps Number of tuning steps.
+ */
 void update_vfo_step(int v, int steps) {
   g_mutex_lock(&accumulated_mutex);
   accumulated_steps[v] += steps;
   g_mutex_unlock(&accumulated_mutex);
 }
 
+/**
+ * @brief Send an accumulated VFO frequency movement to the server.
+ * @param s TCP socket descriptor.
+ * @param id VFO index.
+ * @param hz Frequency change in hertz.
+ * @param round Indicates whether the resulting frequency should be rounded.
+ */
 static void send_vfo_move(int s, int id, long long hz, int round) {
   U64_COMMAND command;
   SYNC(command.header.sync);
@@ -536,6 +582,13 @@ static void send_vfo_move(int s, int id, long long hz, int round) {
   send_tcp(s, (char *)&command, sizeof(U64_COMMAND));
 }
 
+/**
+ * @brief Periodically send accumulated VFO updates and a connection ping.
+ * @details Flush accumulated VFO steps and frequency movements every 100 ms,
+ *          and send a ping once per second.
+ * @param arg Unused GTK timeout callback argument.
+ * @return Always returns TRUE so the timeout remains active.
+ */
 static int check_vfo(gpointer arg) {
   static int count = 0;
   if (count++ >= 10) {
@@ -565,6 +618,11 @@ static int check_vfo(gpointer arg) {
 /*
  * Called from remote_start_radio() when it is done
  */
+/**
+ * @brief Start the periodic VFO update timer.
+ * @details Initialize the accumulated-update mutex and schedule check_vfo
+ *          to run every 100 milliseconds.
+ */
 void start_vfo_timer(void) {
   g_mutex_init(&accumulated_mutex);
   check_vfo_timer_id = gdk_threads_add_timeout_full(G_PRIORITY_HIGH_IDLE, 100, check_vfo, NULL, NULL);
@@ -577,6 +635,13 @@ void start_vfo_timer(void) {
 **
 ****************************************************************************/
 
+/**
+ * @brief Apply incoming display status data in the GTK idle queue.
+ * @details Update overload, SWR, FIFO, inhibit, capture, and transmitter state,
+ *          then free the received data structure.
+ * @param ptr Pointer to the DISPLAY_DATA structure.
+ * @return G_SOURCE_REMOVE after processing.
+ */
 static int client_info_display(gpointer ptr) {
   const DISPLAY_DATA *data  = (DISPLAY_DATA *)ptr;
   adc[0].overload = data->adc0_overload;
@@ -612,6 +677,13 @@ static int client_info_display(gpointer ptr) {
   return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Apply incoming spectrum data in the GTK idle queue.
+ * @details Update VFO frequencies and process RX or TX spectrum samples,
+ *          including zlib-decompressed samples, and refresh display meters.
+ * @param ptr Pointer to the SPECTRUM_DATA structure.
+ * @return G_SOURCE_REMOVE after processing.
+ */
 static int client_spectrum(gpointer ptr) {
   SPECTRUM_DATA *data = (SPECTRUM_DATA *)ptr;
   int type = from_16(data->header.data_type);
@@ -740,6 +812,14 @@ static int client_spectrum(gpointer ptr) {
 ** make sense to receive after a short "hang"
 ****************************************************************************/
 
+/**
+ * @brief Receive periodically generated UDP data from the remote radio server.
+ * @details Process RX audio, RX/TX spectrum, display status, predistortion
+ *          status, and Opus-compressed RX audio; schedule GTK data processing
+ *          where required.
+ * @param arg Unused thread argument.
+ * @return NULL when the thread terminates.
+ */
 gpointer client_udp_thread(gpointer arg) {
   char *buffer;
   t_print("%s: Starting\n", __func__);
@@ -843,6 +923,14 @@ gpointer client_udp_thread(gpointer arg) {
   return NULL;
 }
 
+/**
+ * @brief Receive reliable TCP data from the remote radio server.
+ * @details Initialize the remote radio state, synchronize protocol packets,
+ *          process configuration and command data, and route deferred updates
+ *          to the GTK idle queue.
+ * @param arg Pointer to the server host and port description string.
+ * @return NULL after a read error or when the thread terminates.
+ */
 static gpointer client_tcp_thread(gpointer arg) {
   HEADER header;
   char *server = (char *)arg;
@@ -1362,8 +1450,7 @@ static gpointer client_tcp_thread(gpointer arg) {
     case INFO_VFO: {
       /* sent by the server upon initialisation and as a response to many things (CMD_FREQ, CMD_STEP,
        * CMD_MOVE, CMD_MOVETO, CMD_RCL, CMD_BANDSTACK, CMD_BAND_SEL, CMD_MODE, CMD_CTUN,
-       * CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
-       */
+       */ CMD_VFO_A_TO_B, CMD_VFO_B_TO_A, CMD_VFO_SWAP, CMD_RIT, CMD_XIT, CMD_RIT_STEP
       VFO_DATA vfo_data;
       if (recv_tcp(cl_sock_tcp, (char *)&vfo_data + sizeof(HEADER), sizeof(VFO_DATA) - sizeof(HEADER)) < 0) { goto ReadErr; }
       int v = vfo_data.vfo;

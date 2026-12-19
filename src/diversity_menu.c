@@ -82,6 +82,9 @@ static void hold_cb(GtkWidget *widget, gpointer data);
 extern int div_auto_normalise;
 static GtkWidget *level_b = NULL;
 
+/**
+ * @brief Update sensitivity of the normalisation development control.
+ */
 static void div_level_sensitive(void) {
   if (level_b == NULL) { return; }
 
@@ -92,6 +95,11 @@ static void div_level_sensitive(void) {
   if (gtk_widget_get_sensitive(level_b) != active) { gtk_widget_set_sensitive(level_b, active); }
 }
 
+/**
+ * @brief Handle changes to the diversity normaliser.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void normalise_cb(GtkWidget *widget, gpointer data) {
   (void)data;
   div_auto_normalise = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
@@ -121,10 +129,20 @@ static void normalise_cb(GtkWidget *widget, gpointer data) {
 #define DIV_TAU_MAX     6.0
 #define DIV_TAU_STEPS  1000.0
 
+/**
+ * @brief Convert a geometric averaging-slider position to seconds.
+ * @param pos Slider position.
+ * @return Averaging time in seconds.
+ */
 static double div_tau_from_pos(double pos) {
   return DIV_TAU_MIN * pow(DIV_TAU_MAX / DIV_TAU_MIN, pos / DIV_TAU_STEPS);
 }
 
+/**
+ * @brief Convert an averaging time to a geometric slider position.
+ * @param tau Averaging time in seconds.
+ * @return Slider position.
+ */
 static double div_tau_to_pos(double tau) {
   if (tau < DIV_TAU_MIN) { tau = DIV_TAU_MIN; }
 
@@ -155,6 +173,10 @@ static guint status_timer = 0;
  * comparing against what it has - so the client never has to reason about
  * restarts, resets or which objectives are 180 degrees apart. The action
  * byte carries the one control that changes no setting.
+ */
+/**
+ * @brief Send the current diversity settings to a radio or remote client.
+ * @param action Follow-up action associated with the settings change.
  */
 static void div_send_settings(int action) {
   DIV_SETTINGS set;
@@ -198,6 +220,11 @@ static GtkWidget *divcap_b = NULL;
  */
 extern int diversity_auto_capture_start(void);
 
+/**
+ * @brief Handle the diversity capture development control.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void divcap_cb(GtkWidget *widget, gpointer data) {
   (void)data;
 
@@ -228,6 +255,11 @@ static void divcap_cb(GtkWidget *widget, gpointer data) {
 }
 #endif
 
+/**
+ * @brief Clean up the diversity menu.
+ * @details Stop the status timer, destroy the dialog, and clear menu widgets
+ *          and active-menu state.
+ */
 static void cleanup(void) {
   if (status_timer != 0) {
     g_source_remove(status_timer);
@@ -266,11 +298,21 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the diversity menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Constrain manual diversity gain and phase values.
+ * @details Clip gain and normalize phase, then split them into coarse and fine
+ *          control values.
+ */
 static void sanitize_man_values() {
   /*
    * set coarse/fine values from "sanitized" actual values
@@ -287,6 +329,11 @@ static void sanitize_man_values() {
   phase_fine = man_div_phase - phase_coarse;
 }
 
+/**
+ * @brief Enable or disable diversity processing.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void enable_cb(GtkWidget *widget, gpointer data) {
   int state = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   /*
@@ -295,6 +342,11 @@ static void enable_cb(GtkWidget *widget, gpointer data) {
   radio_set_diversity(state);
 }
 
+/**
+ * @brief Handle a receiver attenuation change.
+ * @param widget GTK range widget that changed value.
+ * @param data ADC or attenuator identifier.
+ */
 static void att_cb(GtkWidget *widget, gpointer data) {
   suppress_popup_sliders++;
   radio_set_adc_attenuation(GPOINTER_TO_INT(data),
@@ -302,6 +354,11 @@ static void att_cb(GtkWidget *widget, gpointer data) {
   suppress_popup_sliders--;
 }
 
+/**
+ * @brief Handle changes to coarse manual diversity gain.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void gain_coarse_changed_cb(GtkWidget *widget, gpointer data) {
   gain_coarse = gtk_range_get_value(GTK_RANGE(widget));
   man_div_gain = gain_coarse + gain_fine;
@@ -312,6 +369,11 @@ static void gain_coarse_changed_cb(GtkWidget *widget, gpointer data) {
   radio_calc_div_params();
 }
 
+/**
+ * @brief Handle changes to fine manual diversity gain.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void gain_fine_changed_cb(GtkWidget *widget, gpointer data) {
   gain_fine = gtk_range_get_value(GTK_RANGE(widget));
   man_div_gain = gain_coarse + gain_fine;
@@ -322,6 +384,11 @@ static void gain_fine_changed_cb(GtkWidget *widget, gpointer data) {
   radio_calc_div_params();
 }
 
+/**
+ * @brief Handle changes to coarse manual diversity phase.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void phase_coarse_changed_cb(GtkWidget *widget, gpointer data) {
   phase_coarse = gtk_range_get_value(GTK_RANGE(widget));
   man_div_phase = phase_coarse + phase_fine;
@@ -332,6 +399,11 @@ static void phase_coarse_changed_cb(GtkWidget *widget, gpointer data) {
   radio_calc_div_params();
 }
 
+/**
+ * @brief Handle changes to fine manual diversity phase.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void phase_fine_changed_cb(GtkWidget *widget, gpointer data) {
   phase_fine = gtk_range_get_value(GTK_RANGE(widget));
   man_div_phase = phase_coarse + phase_fine;
@@ -351,6 +423,10 @@ static void phase_fine_changed_cb(GtkWidget *widget, gpointer data) {
  *
  * Internally this is "the modem is below/above the carrier"; LSB and USB
  * is what an operator reads.
+ */
+/**
+ * @brief Return the operator-facing RADE sideband label.
+ * @return "LSB" or "USB".
  */
 static const char *div_rade_side_text(void) {
   return (div_rade_side_get() < 0) ? "LSB" : "USB";
@@ -390,6 +466,11 @@ static const int status_w[DIV_COLS] = {
  * A status label: the dialog's usual one, left-justified, with a minimum
  * width in pixels (-1 for none).
  */
+/**
+ * @brief Create a diversity status label.
+ * @param width_px Minimum label width in pixels, or -1 for no fixed width.
+ * @return Newly created GTK label widget.
+ */
 static GtkWidget *div_status_label(int width_px) {
   GtkWidget *l = gtk_label_new("");
   gtk_widget_set_name(l, "boldlabel");
@@ -398,6 +479,15 @@ static GtkWidget *div_status_label(int width_px) {
   return l;
 }
 
+/**
+ * @brief Update the main diversity status line.
+ * @param tag Analysis window or reference tag.
+ * @param state Current analysis state.
+ * @param coh Coherence status text.
+ * @param detail Mode-specific detail text.
+ * @param g Applied gain in dB.
+ * @param p Applied phase in degrees.
+ */
 static void div_status_set(const char *tag, const char *state, const char *coh,
                            const char *detail, double g, double p) {
   char wt[48];
@@ -425,6 +515,9 @@ static void div_status_set(const char *tag, const char *state, const char *coh,
  * in docs/diversity-measurements.md.
  *
  * From the same left edge as the line above it.
+ */
+/**
+ * @brief Update the antenna-measurement status line.
  */
 static void div_arm_status_set(void) {
   char text[96];
@@ -475,6 +568,9 @@ static void div_arm_status_set(void) {
  */
 static void coh_cb(GtkWidget *widget, gpointer data);
 
+/**
+ * @brief Synchronize the minimum-coherence control with the current noise floor.
+ */
 static void div_coh_range_update(void) {
   if (coh_scale == NULL) { return; }
 
@@ -505,11 +601,23 @@ static void div_coh_range_update(void) {
  * One decimal, and none at all past 10 kHz: the field is ten characters
  * and "+400000 Hz" is exactly that.
  */
+/**
+ * @brief Format the tracked carrier or CW tone offset.
+ * @param detail Destination text buffer.
+ * @param len Size of the destination text buffer.
+ */
 static void div_tone_detail(char *detail, size_t len) {
   const double f = div_auto_carrier - div_window_zero(vfo[0].mode, cw_keyer_sidetone_frequency);
   snprintf(detail, len, (fabs(f) < 10000.0) ? "%+.1f Hz" : "%+.0f Hz", f);
 }
 
+/**
+ * @brief Periodically refresh the diversity menu status and controls.
+ * @details Update coherence limits, restart the analysis engine when needed,
+ *          and synchronize sensitivity and displayed values.
+ * @param data Unused timer callback data.
+ * @return G_SOURCE_REMOVE when the dialog was destroyed, otherwise TRUE.
+ */
 static int status_update_cb(gpointer data) {
   if (dialog == NULL) {
     status_timer = 0;
@@ -727,6 +835,11 @@ static const char *const div_ref_labels[] = {
 
 #define DIV_REF_NROWS ((int)(sizeof(div_ref_labels) / sizeof(div_ref_labels[0])))
 
+/**
+ * @brief Handle changes to the diversity analysis objective.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void mode_changed_cb(GtkWidget *widget, gpointer data) {
   int previous = div_auto_mode;
   div_auto_mode = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
@@ -807,6 +920,11 @@ static void mode_changed_cb(GtkWidget *widget, gpointer data) {
  * out there; this is the belt to that pair of braces.
  */
 // cppcheck-suppress constParameterCallback
+/**
+ * @brief Swap between Sum and Null diversity objectives.
+ * @param widget GTK button that was activated.
+ * @param data Unused callback data.
+ */
 static void invert_cb(GtkWidget *widget, gpointer data) {
   if (div_auto_mode != DIV_AUTO_SUM && div_auto_mode != DIV_AUTO_NULL) { return; }
 
@@ -818,6 +936,11 @@ static void invert_cb(GtkWidget *widget, gpointer data) {
 }
 
 // cppcheck-suppress constParameterCallback
+/**
+ * @brief Enable or disable diversity weight holding.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void hold_cb(GtkWidget *widget, gpointer data) {
   diversity_auto_set_hold(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget)));
   div_send_settings(DIV_ACTION_NONE);
@@ -827,6 +950,10 @@ static void hold_cb(GtkWidget *widget, gpointer data) {
  * Some parameters of the engine are stored individually "by the reference"
  * So when changing the reference, one has to store the old parameters in
  * their individual slot, and restore them from the new slot.
+ */
+/**
+ * @brief Store current window values for a reference type.
+ * @param ref Reference type identifier.
  */
 static void store_ref_values(int ref) {
   switch (ref) {
@@ -870,6 +997,9 @@ static void coh_cb(GtkWidget *widget, gpointer data);
  * so that this is not taken for the operator moving the controls and
  * filed straight back.
  */
+/**
+ * @brief Update window and coherence controls to the active reference values.
+ */
 static void div_ref_widgets_show(void) {
   if (win_centre_btn) {
     g_signal_handlers_block_by_func(win_centre_btn, centre_cb, NULL);
@@ -890,6 +1020,10 @@ static void div_ref_widgets_show(void) {
   }
 }
 
+/**
+ * @brief Restore stored window values for a reference type.
+ * @param ref Reference type identifier.
+ */
 static void restore_ref_values(int ref) {
   /*
    * In addition to just restoring the values,
@@ -930,6 +1064,11 @@ static void restore_ref_values(int ref) {
   div_ref_widgets_show();
 }
 
+/**
+ * @brief Handle changes to the diversity measurement reference.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void ref_changed_cb(GtkWidget *widget, gpointer data) {
   /*
    * Store the "current values" to the "old ref values",
@@ -972,6 +1111,11 @@ static void ref_changed_cb(GtkWidget *widget, gpointer data) {
   div_send_settings(DIV_ACTION_NONE);
 }
 
+/**
+ * @brief Handle changes to automatic window-follow behavior.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void follow_cb(GtkWidget *widget, gpointer data) {
   div_auto_follow_filter = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
 
@@ -997,6 +1141,11 @@ static void follow_cb(GtkWidget *widget, gpointer data) {
   div_send_settings(DIV_ACTION_NONE);
 }
 
+/**
+ * @brief Handle changes to the diversity analysis-window center.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void centre_cb(GtkWidget *widget, gpointer data) {
   div_auto_centre = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
   store_ref_values(div_auto_ref);
@@ -1004,6 +1153,11 @@ static void centre_cb(GtkWidget *widget, gpointer data) {
   div_send_settings(DIV_ACTION_NONE);
 }
 
+/**
+ * @brief Handle changes to the diversity analysis-window width.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void width_cb(GtkWidget *widget, gpointer data) {
   div_auto_width = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
   store_ref_values(div_auto_ref);
@@ -1017,6 +1171,13 @@ static void width_cb(GtkWidget *widget, gpointer data) {
  * operator is choosing between 0.20 and 0.25; one above it, where they
  * are not.
  */
+/**
+ * @brief Format an averaging-time scale value.
+ * @param scale GTK scale widget.
+ * @param value Geometric slider position.
+ * @param data Unused callback data.
+ * @return Newly allocated formatted text.
+ */
 static gchar *tau_format_cb(GtkScale *scale, gdouble value, gpointer data) {
   (void)scale;
   (void)data;
@@ -1024,6 +1185,11 @@ static gchar *tau_format_cb(GtkScale *scale, gdouble value, gpointer data) {
   return g_strdup_printf(tau < 1.0 ? "%.2f" : "%.1f", tau);
 }
 
+/**
+ * @brief Handle changes to the diversity averaging time.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void tau_cb(GtkWidget *widget, gpointer data) {
   div_auto_tau = div_tau_from_pos(gtk_range_get_value(GTK_RANGE(widget)));
   /*
@@ -1034,6 +1200,11 @@ static void tau_cb(GtkWidget *widget, gpointer data) {
   div_send_settings(DIV_ACTION_NONE);
 }
 
+/**
+ * @brief Handle changes to the minimum coherence threshold.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void coh_cb(GtkWidget *widget, gpointer data) {
   (void)data;
 
@@ -1053,6 +1224,12 @@ static void coh_cb(GtkWidget *widget, gpointer data) {
   div_send_settings(DIV_ACTION_NONE);
 }
 
+/**
+ * @brief Display the diversity settings menu.
+ * @details Create controls for diversity enablement, manual or automatic
+ *          parameters, measurement reference, windowing, and status display.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void diversity_menu(GtkWidget *parent) {
   GtkWidget *btn, *lbl;
   dialog = gtk_dialog_new();

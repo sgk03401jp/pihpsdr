@@ -38,6 +38,13 @@ static int local_vox_state;
  * If VOX threshold is met, make the status button red
  * If VOX threshold was not met for some time, make it green again
  */
+/**
+ * @brief Update the VOX microphone-level indicator.
+ * @details Refresh the progress bar and change the status button color when
+ *          the measured peak crosses or falls below the VOX threshold.
+ * @param arg Unused timeout callback argument.
+ * @return G_SOURCE_CONTINUE to keep the timeout active.
+ */
 static int level_update(gpointer arg) {
   static int count_red = 0;
   double peak = vox_get_peak();
@@ -54,6 +61,11 @@ static int level_update(gpointer arg) {
   return G_SOURCE_CONTINUE;
 }
 
+/**
+ * @brief Clean up the VOX settings menu.
+ * @details Remove the level-update timer, destroy the dialog, restore VOX
+ *          state, and save radio state.
+ */
 static void cleanup(void) {
   if (level_timer_id != 0) {
     g_source_remove(level_timer_id);
@@ -71,26 +83,54 @@ static void cleanup(void) {
   radio_save_state();
 }
 
+/**
+ * @brief Handle closing the VOX settings menu.
+ * @details Clean up timers, dialog resources, and restore VOX state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Handle changes to VOX enablement.
+ * @param widget GTK toggle button that changed state.
+ * @param event Unused button event.
+ * @param data Unused callback data.
+ * @return Always returns TRUE.
+ */
 static gboolean enable_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   local_vox_state = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   return TRUE;
 }
 
+/**
+ * @brief Handle changes to the VOX threshold.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void vox_value_changed_cb(GtkWidget *widget, gpointer data) {
   vox_threshold = 0.001 * gtk_range_get_value(GTK_RANGE(widget));
   tx_set_vox(transmitter);
 }
 
+/**
+ * @brief Handle changes to VOX hang time.
+ * @param widget GTK range widget that changed value.
+ * @param data Unused callback data.
+ */
 static void vox_hang_value_changed_cb(GtkWidget *widget, gpointer data) {
   vox_hang = gtk_range_get_value(GTK_RANGE(widget));
   tx_set_vox(transmitter);
 }
 
+/**
+ * @brief Display the VOX settings menu.
+ * @details Temporarily disable VOX, create controls for enablement, threshold,
+ *          hang time, and microphone level, then restore VOX on close.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void vox_menu(GtkWidget *parent) {
   if (transmitter == NULL) { return; }
   /*

@@ -44,6 +44,11 @@ static RECEIVER *myrx;
 static int myadc;
 static int myid;
 
+/**
+ * @brief Clean up the receiver settings menu.
+ * @details Destroy the dialog, clear active sub-menu state, and save radio
+ *          state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -55,31 +60,46 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the receiver settings menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/** @brief Enable or disable receiver dithering. */
 static void dither_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   radio_set_dither(myid, val);
 }
 
+/** @brief Enable or disable receiver randomization. */
 static void random_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   radio_set_random(myid, val);
 }
 
+/** @brief Enable or disable the receiver preamplifier. */
 static void preamp_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   radio_set_preamp(myid, val);
 }
 
+/** @brief Handle changes to Alex attenuator selection. */
 static void alex_att_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   radio_set_alex_attenuation(val);
 }
 
+/**
+ * @brief Handle changes to the receiver sample rate.
+ * @details Parse the selected rate and send it to the local or remote receiver.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void sample_rate_cb(GtkToggleButton *widget, gpointer data) {
   const char *p = gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(widget));
   int samplerate;
@@ -109,6 +129,11 @@ static void sample_rate_cb(GtkToggleButton *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Handle changes to the receiver ADC selection.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void adc_cb(GtkToggleButton *widget, gpointer data) {
   myadc = myrx->adc = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   if (radio_is_remote) {
@@ -118,27 +143,32 @@ static void adc_cb(GtkToggleButton *widget, gpointer data) {
   rx_change_adc(myrx);
 }
 
+/** @brief Handle changes to SAM sideband mode. */
 static void sam_sb_cb(GtkWidget *widget, gpointer data) {
   myrx->sam_sb_mode = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   rx_set_sam_mode(myrx);
 }
 
+/** @brief Enable or disable the FM limiter. */
 static void fm_limiter_cb(GtkWidget *widget, gpointer data) {
   myrx->fm_limiter = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   rx_set_fm_limiter(myrx);
 }
 
+/** @brief Adjust FM limiter gain. */
 static void fm_lim_gain_cb(GtkWidget *widget, gpointer data) {
   myrx->fm_limiter_gain = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
   rx_set_fm_limiter(myrx);
 }
 
 #ifdef TCI
+/** @brief Adjust TCI receiver volume. */
 static void tci_volume_cb(GtkWidget *widget, gpointer data) {
   myrx->tci_volume = gtk_spin_button_get_value(GTK_SPIN_BUTTON(widget));
 }
 #endif
 
+/** @brief Adjust the receiver squelch threshold. */
 static void squelch_value_cb(GtkWidget *widget, gpointer data) {
   double value = gtk_range_get_value(GTK_RANGE(widget));
   suppress_popup_sliders++;
@@ -146,11 +176,13 @@ static void squelch_value_cb(GtkWidget *widget, gpointer data) {
   suppress_popup_sliders--;
 }
 
+/** @brief Enable or disable receiver squelch. */
 static void squelch_enable_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget));
   radio_set_squelch_enable(myid, val);
 }
 
+/** @brief Enable or disable automatic AGC gain. */
 static void agc_automatic_cb(GtkWidget *widget, gpointer data) {
   myrx->agc_automatic_gain = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget));
   if (radio_is_remote) {
@@ -158,14 +190,21 @@ static void agc_automatic_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
+/** @brief Enable or disable muting while another receiver is active. */
 static void mute_audio_cb(GtkWidget *widget, gpointer data) {
   myrx->mute_when_not_active = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget));
 }
 
+/** @brief Enable or disable muting of the radio audio output. */
 static void mute_radio_cb(GtkWidget *widget, gpointer data) {
   myrx->mute_radio = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget));
 }
 
+/**
+ * @brief Enable or disable bypassing of an ADC filter.
+ * @param widget GTK toggle button that changed state.
+ * @param data ADC index.
+ */
 static void adc_filter_bypass_cb(GtkWidget *widget, gpointer data) {
   int id = GPOINTER_TO_INT(data);
   adc[id].filter_bypass = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
@@ -180,6 +219,13 @@ static void adc_filter_bypass_cb(GtkWidget *widget, gpointer data) {
 // possible the device has been changed:
 // call audio_close_output with old device, audio_open_output with new one
 //
+/**
+ * @brief Change the receiver's local audio output device.
+ * @details Close the previous output, open the selected device, and update
+ *          mode-profile audio settings.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void local_output_changed_cb(GtkWidget *widget, gpointer data) {
   int i = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   if (i < 0) {
@@ -214,6 +260,11 @@ static void local_output_changed_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Handle changes to receiver audio-channel selection.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void audio_channel_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
   switch (val) {
@@ -234,6 +285,12 @@ static void audio_channel_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Display the receiver settings menu.
+ * @details Create controls for ADC, sample rate, demodulation, squelch,
+ *          muting, audio output, and related receiver settings.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void rx_menu(GtkWidget *parent) {
   GtkWidget *btn;
   GtkWidget *lbl;

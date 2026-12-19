@@ -590,6 +590,7 @@ double div_auto_resolution     = DIV_RES_AUTO;
 ** A reference's built-in window width, for the places that need to know
 ** whether a window is still at it.
  */
+/** @brief Return the default diversity window width for a reference receiver. */
 static double div_width_default(int ref) {
   switch (ref) {
   case DIV_REF_DIGITAL_IQ: return DIV_DIGITAL_WIDTH_DEFAULT;
@@ -960,6 +961,7 @@ int           div_auto_normalise = 1;
 ** Under Hold this acts on the operator's own manual weight, which is the
 ** only thing being applied then, and is exactly what is wanted.
  */
+/** @brief Invert the automatic diversity phase correction. */
 void diversity_auto_invert(void) {
   if (radio_is_remote) { return; }
 
@@ -977,6 +979,9 @@ void diversity_auto_invert(void) {
   div_jump = 1;
 }
 
+/** @brief Enable or disable the diversity hold state.
+ *  @param on TRUE to hold the current diversity result, FALSE to resume updating.
+ */
 void diversity_auto_set_hold(int on) {
   on = on ? 1 : 0;
 
@@ -999,10 +1004,12 @@ void diversity_auto_set_hold(int on) {
    */
 }
 
+/** @brief Get the selected RADE side. */
 int div_rade_side_get(void) {
   return div_rade_side;
 }
 
+/** @brief Reset automatic-diversity statistics. */
 static void div_reset_stats(void) {
   acc_xy_re = acc_xy_im = acc_xx = acc_yy = 0.0;
 
@@ -1067,6 +1074,10 @@ static void div_reset_stats(void) {
 ** the loop off, keeps the operator's own manual weight valid, which is
 ** the thing tying the two attenuators together used to protect.
  */
+/** @brief Update diversity attenuation state after an attenuator change.
+ *  @param a Attenuator or ADC index.
+ *  @param delta_db Attenuation change in dB.
+ */
 void diversity_auto_att_changed(int a, int delta_db) {
   if (radio_is_remote) { return; }
 
@@ -1112,6 +1123,7 @@ void diversity_auto_att_changed(int a, int delta_db) {
   if (div_track_gain < -27.0) { div_track_gain = -27.0; }
 }
 
+/** @brief Reset the automatic-diversity algorithm to its initial state. */
 void diversity_auto_reset(void) {
   if (radio_is_remote) { return; }
 
@@ -1152,6 +1164,10 @@ void diversity_auto_reset(void) {
 ** because the buffers are allocated at the cap whatever rate is running.
 ** The achieved bin width is published in div_auto_binhz so the UI can
 ** show what was actually obtained.
+ */
+/** @brief Choose an FFT size appropriate for the sample rate and target width.
+ *  @param sample_rate Receiver sample rate.
+ *  @param target_hz Target analysis width in Hz.
  */
 static int div_choose_nfft(int sample_rate, double target_hz) {
   int n = DIV_MIN_NFFT;
@@ -1195,6 +1211,10 @@ static int div_choose_nfft(int sample_rate, double target_hz) {
 ** seven Window captures taken since agree with it, Carrier has six and no
 ** held-out ones (docs/test-findings.md, T-021).
  */
+/** @brief Apply diversity binning policy for a reference receiver.
+ *  @param ref Reference receiver index.
+ *  @param tau Target time constant.
+ */
 double diversity_auto_bin_policy(int ref, double tau) {
   if (tau <= 1.0 && (ref == DIV_REF_BAND || ref == DIV_REF_CARRIER)) {
     return 24.0;
@@ -1206,12 +1226,14 @@ double diversity_auto_bin_policy(int ref, double tau) {
 /*
 ** The bin width the engine runs at: the operator's, or Auto's.
  */
+/** @brief Return the current target analysis bandwidth in Hz. */
 static double div_target_hz(void) {
   return (div_auto_resolution > 0.0)
          ? div_auto_resolution
          : diversity_auto_bin_policy(div_auto_ref, div_auto_tau);
 }
 
+/** @brief Retarget the automatic-diversity processing window. */
 void diversity_auto_retarget(void) {
   if (!div_auto_running || radio_is_remote || receiver[0] == NULL) { return; }
 
@@ -1237,6 +1259,7 @@ void diversity_auto_retarget(void) {
 ** look at one narrow slice of spectrum and ignore everything else, so the
 ** -92 dB sidelobes are worth having over the -31 dB of a Hann.
  */
+/** @brief Construct the diversity analysis window. */
 static void div_make_window(void) {
   const double a0 = 0.35875, a1 = 0.48829, a2 = 0.14128, a3 = 0.01168;
 
@@ -1250,6 +1273,7 @@ static void div_make_window(void) {
 ** Offset of WDSP's shifted frame from our raw one: raw = shifted +
 ** div_frame_off(). See the frequency bookkeeping note at the top.
  */
+/** @brief Calculate the frame offset from a diversity context. */
 static double div_frame_off(const struct div_context *ctx) {
   double off = (double)ctx->offset;
 
@@ -1265,6 +1289,10 @@ static double div_frame_off(const struct div_context *ctx) {
 /*
 ** Shifted frame -> the frequency our FFT bins are indexed by. Both the
 ** displacement and the inversion; see the note at the top.
+ */
+/** @brief Convert a frequency shift to a frequency-bin position.
+ *  @param ctx Diversity processing context.
+ *  @param s Frequency shift in Hz.
  */
 static double div_shift_to_bin(const struct div_context *ctx, double s) {
   return -(s + div_frame_off(ctx));
@@ -1286,6 +1314,10 @@ static double div_shift_to_bin(const struct div_context *ctx, double s) {
 ** so that centre 0 is the zero-beat note in every mode and the two agree
 ** when the width matches the filter.
  */
+/** @brief Calculate the zero point of the diversity analysis window.
+ *  @param mode Operating mode.
+ *  @param sidetone CW sidetone value.
+ */
 double div_window_zero(int mode, int sidetone) {
   if (mode == modeCWU) { return  (double)sidetone; }
 
@@ -1301,6 +1333,12 @@ double div_window_zero(int mode, int sidetone) {
 ** a sideband peak win. A passband narrower than that is used whole.
 ** Edges in the shifted frame.
  */
+/** @brief Follow the carrier and update the analysis window boundaries.
+ *  @param filter_low Lower filter edge.
+ *  @param filter_high Upper filter edge.
+ *  @param lo Destination for the lower analysis boundary.
+ *  @param hi Destination for the upper analysis boundary.
+ */
 void div_carrier_follow_window(double filter_low, double filter_high, double *lo, double *hi) {
   const double mid = 0.5 * (filter_low + filter_high);
   double w = DIV_CARRIER_WIDTH_DEFAULT;
@@ -1313,6 +1351,11 @@ void div_carrier_follow_window(double filter_low, double filter_high, double *lo
 
 /*
 ** The edges of a hand-placed window, in the shifted frame.
+ */
+/** @brief Calculate manual analysis-window boundaries.
+ *  @param ctx Diversity processing context.
+ *  @param lo Destination for the lower boundary.
+ *  @param hi Destination for the upper boundary.
  */
 static void div_manual_window(const struct div_context *ctx, double *lo, double *hi) {
   const double z = div_window_zero(ctx->mode, ctx->sidetone);
@@ -1331,6 +1374,7 @@ static void div_manual_window(const struct div_context *ctx, double *lo, double 
 ** an LSB-side passband is negative in this frame whatever the mode is
 ** called.
  */
+/** @brief Determine the expected RADE side from a diversity context. */
 static int div_rade_side_expected(const struct div_context *ctx) {
   const double mid = 0.5 * ((double)ctx->filter_low + (double)ctx->filter_high);
 
@@ -1343,6 +1387,9 @@ static int div_rade_side_expected(const struct div_context *ctx) {
 
 /*
 ** Snapshot everything the bin mask depends on.
+ */
+/** @brief Capture the current diversity processing context.
+ *  @param ctx Destination for the captured context.
  */
 static void div_get_context(struct div_context *ctx) {
   const RECEIVER *rx = receiver[0];
@@ -1377,6 +1424,7 @@ static void div_get_context(struct div_context *ctx) {
 ** all: its centre and width still hold whatever the operator last set,
 ** and sliding a disabled notch about must not throw the estimate away.
  */
+/** @brief Check whether two contexts have different notch settings. */
 static int div_notches_differ(const struct div_context *a, const struct div_context *b) {
   for (int i = 0; i < 3; i++) {
     if (a->notch_on[i] != b->notch_on[i]) { return 1; }
@@ -1398,6 +1446,7 @@ static int div_notches_differ(const struct div_context *a, const struct div_cont
 ** three frequency comparisons below are against where the estimate was
 ** actually made. See DIV_RETUNE_HZ.
  */
+/** @brief Check whether two diversity contexts differ. */
 static int div_context_changed(const struct div_context *a, const struct div_context *b) {
   return llabs(a->frequency      - b->frequency)      > DIV_RETUNE_HZ ||
          llabs(a->ctun_frequency - b->ctun_frequency) > DIV_RETUNE_HZ ||
@@ -1452,6 +1501,7 @@ static int div_context_changed(const struct div_context *a, const struct div_con
 ** notch is narrower than one bin, where excluding on overlap would throw
 ** away the whole region the operator was trying to keep.
  */
+/** @brief Determine whether a frequency bin is affected by a notch. */
 static int div_bin_notched(const struct div_context *ctx, int k) {
   const double lo = ((double)k - 0.5) * binhz;
   const double hi = ((double)k + 0.5) * binhz;
@@ -1474,6 +1524,11 @@ static int div_bin_notched(const struct div_context *ctx, int k) {
 ** Work out which bins to accumulate over, as an inclusive range of
 ** unwrapped indices (they may be negative; the caller wraps them).
 ** Returns 0 if there is nothing usable to measure.
+ */
+/** @brief Calculate the active frequency-bin range for a context.
+ *  @param ctx Diversity processing context.
+ *  @param klo Destination for the lower bin index.
+ *  @param khi Destination for the upper bin index.
  */
 static int div_bin_range(const struct div_context *ctx, int *klo, int *khi) {
   double flo, fhi;
@@ -1681,6 +1736,12 @@ void div_mvdr2(double r00, double r11, double r01re, double r01im,
  * in that range is larger and nothing after it smaller. Linear on
  * average, against qsort's n log n with a call per comparison.
  */
+/** @brief Select a noise-floor value from an analysis range.
+ *  @param a Input analysis values.
+ *  @param lo Lower bin index.
+ *  @param hi Upper bin index.
+ *  @param k Selected bin index.
+ */
 static void div_nf_select(double *a, int lo, int hi, int k) {
   while (lo < hi) {
     /*
@@ -1724,6 +1785,12 @@ static void div_nf_select(double *a, int lo, int hi, int k) {
  * and adding them smallest first gives the same sum, bit for bit, as
  * adding them from a fully sorted array.
  */
+/** @brief Calculate the mean noise-floor value in a frequency range.
+ *  @param a Analysis values.
+ *  @param n Number of values.
+ *  @param ilo Lower value index.
+ *  @param ihi Upper value index.
+ */
 static double div_nf_band_mean(double *a, int n, int ilo, int ihi) {
   div_nf_select(a, 0, n - 1, ilo);
 
@@ -1761,6 +1828,11 @@ static double div_nf_band_mean(double *a, int n, int ilo, int ihi) {
  * noise, which Finding 4 recommends - the union is excluded instead.
  *
  * Returns 1 once div_nf0/div_nf1 hold something.
+ */
+/** @brief Update noise-floor estimates for the active bin range.
+ *  @param ctx Diversity processing context.
+ *  @param klo Lower bin index.
+ *  @param khi Upper bin index.
  */
 static int div_noise_floor_update(const struct div_context *ctx, int klo, int khi) {
   if (fftout0 == NULL || nf_scratch0 == NULL || nfft <= 0 || binhz <= 0.0) { return 0; }
@@ -1866,6 +1938,10 @@ static int div_noise_floor_update(const struct div_context *ctx, int klo, int kh
  * machine could in principle see a double half written; nothing that
  * steers the combiner reads it this way.
  */
+/** @brief Retrieve the current diversity noise-floor estimates.
+ *  @param n0 Destination for the first receiver noise floor.
+ *  @param n1 Destination for the second receiver noise floor.
+ */
 int diversity_auto_noise_floor(double *n0, double *n1) {
   if (!div_nf_valid) { return 0; }
 
@@ -1899,6 +1975,10 @@ int diversity_auto_noise_floor(double *n0, double *n1) {
  * and the two want opposite weights - which is exactly the case the 60 m
  * captures turned up. See Finding 13 in docs/diversity-measurements.md.
  */
+/** @brief Publish an ARM measurement or mark it invalid.
+ *  @param valid TRUE if the measurement is valid.
+ *  @param db Measurement in dB.
+ */
 static void div_arm_publish(int valid, double db) {
   div_auto_arm_valid = valid;
 
@@ -1916,6 +1996,7 @@ static void div_arm_publish(int valid, double db) {
 ** bins outside it are the rejected sideband, and Finding 1 is the record
 ** of what happens when that is used as a noise reference.
  */
+/** @brief Update ARM receiver-level estimates. */
 static void div_arm_floor_update(double p0, double p1) {
   if (!(p0 > 0.0) || !(p1 > 0.0)) { return; }
 
@@ -1984,6 +2065,12 @@ static void div_arm_floor_update(double p0, double p1) {
 ** there at its mean, so the floor is converted to the mean noise per bin
 ** at this one point of use - see DIV_NF_MEAN_FRAC.
 **/
+/** @brief Derive an ARM diversity measurement from receiver floor levels.
+ *  @param p0 First receiver power.
+ *  @param p1 Second receiver power.
+ *  @param nbins Number of frequency bins.
+ *  @param db Destination for the measured dB value.
+ */
 static int div_arm_from_floor(double p0, double p1, int nbins, double *db) {
   double n0, n1;
 
@@ -2053,6 +2140,7 @@ static int div_arm_from_floor(double p0, double p1, int nbins, double *db) {
 ** two independent minima drifting apart on a fading path would give a
 ** ratio of two different instants rather than of two front ends.
 **/
+/** @brief Update ARM noise-ratio estimation. */
 static void div_arm_nratio_update(double x0, double x1, double p0, double p1) {
   if (!(x0 > 0.0) || !(x1 > 0.0)) { return; }
 
@@ -2163,6 +2251,7 @@ static void div_arm_nratio_update(double x0, double x1, double p0, double p1) {
 ** one that cancels some of the common noise. Two covariance solves meant
 ** to cancel such noise were tried and dropped.
 **/
+/** @brief Return the scale factor for wideband signal sums. */
 static double div_wideband_sum_scale(void) {
   if (div_nf_valid && div_nf0 > 0.0 && div_nf1 > 0.0) {
     return div_nf0 / div_nf1;
@@ -2208,6 +2297,7 @@ static double div_wideband_sum_scale(void) {
 ** transformed since a start or a reset. Full list: LC-055 in
 ** docs/changes/lc-engine.md.
 **/
+/** @brief Refresh normalization factors for diversity processing. */
 static void div_norm_refresh(void) {
 #ifdef DIVERSITY_CAPTURE
   if (!div_auto_normalise) {
@@ -2240,6 +2330,9 @@ static void div_norm_refresh(void) {
 /*
 ** The passband powers behind it, from this block's transform.
 **/
+/** @brief Update normalization factors for the active context.
+ *  @param ctx Diversity processing context.
+ */
 static void div_norm_update(const struct div_context *ctx) {
   const double a = div_shift_to_bin(ctx, (double)ctx->filter_low);
   const double b = div_shift_to_bin(ctx, (double)ctx->filter_high);
@@ -2304,6 +2397,10 @@ static void div_apply_weight(double wr, double wi);
 ** cophase_re/im only has to point the right way; its magnitude is thrown
 ** away. Every reference already computes it, as the Sum weight.
 **/
+/** @brief Apply the best available diversity phase correction.
+ *  @param cophase_re Real component of the phase correction.
+ *  @param cophase_im Imaginary component of the phase correction.
+ */
 static void div_apply_best(double cophase_re, double cophase_im) {
   if (!div_auto_arm_valid) {
     /*
@@ -2354,6 +2451,10 @@ static void div_apply_best(double cophase_re, double cophase_im) {
 /*
 ** Write a new weight, rate limited. Called from the analysis thread.
 **/
+/** @brief Apply a diversity weight to the correction result.
+ *  @param wr Real component of the weight.
+ *  @param wi Imaginary component of the weight.
+ */
 static void div_apply_weight(double wr, double wi) {
   double mag = sqrt(wr * wr + wi * wi);
 
@@ -2429,6 +2530,7 @@ static void div_apply_weight(double wr, double wi) {
   div_norm_refresh();
 }
 
+/** @brief Compare two occurrence values for sorting. */
 static int div_occ_cmp(const void *a, const void *b) {
   const double x = *(const double *)a;
   const double y = *(const double *)b;
@@ -2484,6 +2586,10 @@ static int div_occ_cmp(const void *a, const void *b) {
 #define DIV_COH_FLOOR_PFA 0.001
 #define DIV_COH_FLOOR_MAX 0.5
 
+/** @brief Calculate coherence-floor normalization.
+ *  @param nbins Number of frequency bins.
+ *  @param nblocks Number of accumulated blocks.
+ */
 static double div_coh_floor_n(double nbins, double nblocks) {
   /*
   ** Correlation of a white-noise spectrum between bins k apart under the
@@ -2522,6 +2628,7 @@ static double div_coh_floor_n(double nbins, double nblocks) {
 **/
 static double acc_w1 = 0.0, acc_w2 = 0.0;
 
+/** @brief Return the number of accumulated diversity blocks. */
 static double div_acc_blocks(void) {
   return (acc_w2 > 0.0) ? acc_w1 * acc_w1 / acc_w2 : 1.0;
 }
@@ -2530,6 +2637,9 @@ static double div_acc_blocks(void) {
 ** What the gate actually compares against, given how many bins went into
 ** this block's estimate.
 **/
+/** @brief Calculate the coherence gate threshold.
+ *  @param nbins Number of frequency bins.
+ */
 static double div_gate_threshold(int nbins) {
   const double f = div_coh_floor_n((double)nbins, div_acc_blocks());
   return (div_auto_coherence_min > f) ? div_auto_coherence_min : f;
@@ -2552,6 +2662,9 @@ static double div_gate_threshold(int nbins) {
 ** is narrower the gate is stricter than the slider shows. See
 ** div_gate_threshold().
 **/
+/** @brief Retrieve the coherence floor for a reference receiver.
+ *  @param ref Reference receiver index.
+ */
 double diversity_auto_coh_floor(int ref) {
   if (ref == DIV_REF_RADE_V1) { return 0.0; }
 
@@ -2609,6 +2722,11 @@ double diversity_auto_coh_floor(int ref) {
 ** RADE V1 pilot is for. Here the operator separates them by placing the
 ** region, and nulls with the Null objective, exactly as in Window mode.
 **/
+/** @brief Solve phase and weight corrections for digital modes.
+ *  @param ctx Diversity processing context.
+ *  @param klo Lower bin index.
+ *  @param khi Upper bin index.
+ */
 static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
   const int n = khi - klo + 1;
 
@@ -2984,6 +3102,11 @@ static void div_digital_solve(const struct div_context *ctx, int klo, int khi) {
 ** apart in noise and leaving the term out costs about 1 dB. Null is not
 ** scaled: minimum output power is what Null means.
 **/
+/** @brief Age CW diversity measurements.
+ *  @param klo Lower bin index.
+ *  @param khi Upper bin index.
+ *  @param d Aging factor.
+ */
 static void div_cw_age(int klo, int khi, double d) {
   for (int k = klo; k <= khi; k++) {
     int idx = k % nfft;
@@ -3047,6 +3170,11 @@ static double div_cw_floor(const struct div_context *ctx, int klo, int khi,
   return sum / (double)(ns / 2);
 }
 
+/** @brief Solve phase and weight corrections for CW.
+ *  @param ctx Diversity processing context.
+ *  @param klo Lower bin index.
+ *  @param khi Upper bin index.
+ */
 static void div_cw_solve(const struct div_context *ctx, int klo, int khi) {
   double alpha = 1.0 - exp(-blocktime / div_auto_tau);
 
@@ -3337,6 +3465,7 @@ static int divcap_ctx_differs(const struct div_context *a,
 }
 #endif
 
+/** @brief Process one accumulated sample block for diversity correction. */
 static void div_process_block(void) {
   struct div_context ctx;
   int klo, khi;
@@ -3926,6 +4055,10 @@ static void div_process_block(void) {
   div_apply_weight(sign * acc_xy_re / den, sign * acc_xy_im / den);
 }
 
+/** @brief Run the automatic-diversity worker thread.
+ *  @param data Unused thread argument.
+ *  @return NULL when the worker thread terminates.
+ */
 static gpointer div_worker_thread(gpointer data) {
   (void) data;
   int reset_seen = g_atomic_int_get(&reset_gen);
@@ -3987,6 +4120,12 @@ static gpointer div_worker_thread(gpointer data) {
   return NULL;
 }
 
+/** @brief Submit one pair of I/Q samples to the diversity algorithm.
+ *  @param i0 In-phase sample from receiver 0.
+ *  @param q0 Quadrature sample from receiver 0.
+ *  @param i1 In-phase sample from receiver 1.
+ *  @param q1 Quadrature sample from receiver 1.
+ */
 void diversity_auto_sample(double i0, double q0, double i1, double q1) {
   /*
   ** Called once per sample pair from rx_add_div_iq_samples(), on the
@@ -4072,6 +4211,7 @@ void diversity_auto_sample(double i0, double q0, double i1, double q1) {
 ** stopping; the TX->RX signal discards that remnant before post-TX
 ** samples are added to it.
 **/
+/** @brief Notify the diversity algorithm of a discontinuity in the sample stream. */
 void diversity_auto_gap(void) {
   /*
   ** div_auto_running is now also set on a remote client, from the status
@@ -4084,6 +4224,7 @@ void diversity_auto_gap(void) {
   g_atomic_int_inc(&gap_gen);
 }
 
+/** @brief Start the automatic-diversity worker thread. */
 void diversity_auto_start(void) {
   if (div_auto_running) { return; }
 
@@ -4185,6 +4326,9 @@ void diversity_auto_start(void) {
 ** The menu arms the capture through here because the block geometry it
 ** has to be sized for - nfft - is private to this file.
 **/
+/** @brief Start automatic-diversity data capture.
+ *  @return One on success, or zero if capture cannot start.
+ */
 int diversity_auto_capture_start(void) {
   if (!div_auto_running || receivers < 1 || receiver[0] == NULL) { return 0; }
 
@@ -4198,6 +4342,7 @@ int diversity_auto_capture_start(void) {
 
 #endif
 
+/** @brief Stop automatic-diversity processing. */
 void diversity_auto_stop(void) {
   /*
   ** div_auto_running is kept current on a client too, from the radio's
@@ -4253,6 +4398,7 @@ void diversity_auto_stop(void) {
   div_auto_holding = 1;
 }
 
+/** @brief Restart automatic-diversity processing after a configuration change. */
 void diversity_auto_restart(void) {
   diversity_auto_stop();
 
@@ -4278,6 +4424,11 @@ void diversity_auto_restart(void) {
 ** div_window_zero() + centre +/- width/2, so this reproduces it exactly,
 ** CW included.
 **/
+/** @brief Seed the analysis-window center and width.
+ *  @param centre Destination for the current window center.
+ *  @param width Destination for the current window width.
+ *  @return One on success, or zero if no seed is available.
+ */
 int diversity_auto_seed_window(double *centre, double *width) {
   if (div_auto_ref == DIV_REF_RADE_V1) { return 0; }
 
@@ -4301,6 +4452,9 @@ int diversity_auto_seed_window(double *centre, double *width) {
   return 1;
 }
 
+/** @brief Retrieve the current automatic-diversity settings.
+ *  @param s Destination settings structure.
+ */
 void diversity_auto_get_settings(DIV_SETTINGS *s) {
   s->mode           = div_auto_mode;
   s->ref            = div_auto_ref;
@@ -4330,6 +4484,9 @@ void diversity_auto_get_settings(DIV_SETTINGS *s) {
 ** momentary operator control rather than a setting, and the two callers
 ** below want opposite things done with it.
 **/
+/** @brief Load automatic-diversity settings into the algorithm.
+ *  @param s Settings structure to apply.
+ */
 static void div_settings_load(const DIV_SETTINGS *s) {
   div_auto_mode          = s->mode;
   div_auto_ref           = s->ref;
@@ -4388,6 +4545,10 @@ static void div_settings_load(const DIV_SETTINGS *s) {
 ** than being sent, so a client need only ship its control state and never
 ** has to reason about restarts.
 **/
+/** @brief Apply automatic-diversity settings.
+ *  @param s Settings structure to apply.
+ *  @param action Follow-up action to perform after loading settings.
+ */
 void diversity_auto_apply_settings(const DIV_SETTINGS *s, int action) {
   const int    old_mode   = div_auto_mode;
   const int    old_ref    = div_auto_ref;
@@ -4447,6 +4608,9 @@ void diversity_auto_apply_settings(const DIV_SETTINGS *s, int action) {
   diversity_auto_set_hold(s->hold);
 }
 
+/** @brief Retrieve the current automatic-diversity status.
+ *  @param st Destination status structure.
+ */
 void diversity_auto_get_status(DIV_STATUS *st) {
   st->enabled         = diversity_enabled;
   st->att0            = adc[0].attenuation;
@@ -4483,6 +4647,9 @@ void diversity_auto_get_status(DIV_STATUS *st) {
 ** a client they are what the sliders show, and while the loop owns them
 ** the radio is the only thing that knows what they are.
 **/
+/** @brief Apply a previously captured automatic-diversity status.
+ *  @param st Status structure to apply.
+ */
 void diversity_auto_apply_status(const DIV_STATUS *st) {
   diversity_enabled      = st->enabled;
   /*
@@ -4547,6 +4714,10 @@ void diversity_settings_slot(DIV_SETTINGS *s, int ref,
 
 static void div_settings_validate(DIV_SETTINGS *s);
 
+/** @brief Apply diversity settings from the GTK client queue.
+ *  @param data Pointer to settings data.
+ *  @return G_SOURCE_REMOVE after processing.
+ */
 gboolean diversity_client_set_settings(gpointer data) {
   const DIV_SETTINGS_COMMAND *c = (const DIV_SETTINGS_COMMAND *)data;
   /*
@@ -4588,6 +4759,10 @@ gboolean diversity_client_set_settings(gpointer data) {
 ** globals the status line, the antenna line and the panadapter overlay
 ** already read, so none of them needs to know where it came from.
 **/
+/** @brief Apply diversity status from the GTK client queue.
+ *  @param data Pointer to status data.
+ *  @return G_SOURCE_REMOVE after processing.
+ */
 gboolean diversity_client_set_status(gpointer data) {
   const DIV_STATUS_DATA *d = (const DIV_STATUS_DATA *)data;
   DIV_STATUS st;
@@ -4660,6 +4835,9 @@ enum {
   DIV_GROUPS
 };
 
+/** @brief Map an operating mode to its diversity settings group.
+ *  @param mode Operating mode.
+ */
 static int div_group_of_mode(int mode) {
   switch (mode) {
   case modeLSB:
@@ -4705,6 +4883,9 @@ static int div_group_current = -1;
 ** route a mode can change by - the menu, CAT, a bandstack recall, a VFO
 ** swap, and a client asking for one.
 **/
+/** @brief Restore settings appropriate for a newly selected operating mode.
+ *  @param mode Newly selected operating mode.
+ */
 void diversity_auto_mode_changed(int mode) {
   /*
   ** The blocks live with the analysis, on the radio. A client is told the
@@ -4759,6 +4940,9 @@ void diversity_auto_mode_changed(int mode) {
 ** loop in permanent HOLD with nothing on screen to say why. Every block
 ** goes through here, not just the live one.
 **/
+/** @brief Validate and constrain automatic-diversity settings.
+ *  @param s Settings structure to validate.
+ */
 static void div_settings_validate(DIV_SETTINGS *s) {
   if (s->mode < DIV_MANUAL || s->mode > DIV_AUTO_BEST) {
     s->mode = DIV_MANUAL;
@@ -4846,6 +5030,10 @@ static void div_settings_validate(DIV_SETTINGS *s) {
   }
 }
 
+/** @brief Save diversity settings for a settings group.
+ *  @param g Settings group index.
+ *  @param s Settings structure to save.
+ */
 static void div_group_save(int g, const DIV_SETTINGS *s) {
   SetPropI1("diversity_group[%d].mode",           g, s->mode);
   SetPropI1("diversity_group[%d].ref",            g, s->ref);
@@ -4897,6 +5085,10 @@ static void div_group_save(int g, const DIV_SETTINGS *s) {
 ** group, so the window only takes effect once an operator unticks it. These two are chosen by what the modes carry, not by a
 ** sweep (LC-061).
 **/
+/** @brief Seed a settings group from current state.
+ *  @param g Settings group index.
+ *  @param s Destination settings structure.
+ */
 static void div_group_seed(int g, DIV_SETTINGS *s) {
   switch (g) {
   case DIV_GROUP_CW:
@@ -4926,6 +5118,10 @@ static void div_group_seed(int g, DIV_SETTINGS *s) {
   }
 }
 
+/** @brief Restore diversity settings for a settings group.
+ *  @param g Settings group index.
+ *  @param s Destination settings structure.
+ */
 static void div_group_restore(int g, DIV_SETTINGS *s) {
   GetPropI1("diversity_group[%d].mode",           g, s->mode);
   GetPropI1("diversity_group[%d].ref",            g, s->ref);
@@ -4948,6 +5144,7 @@ static void div_group_restore(int g, DIV_SETTINGS *s) {
   GetPropF1("diversity_group[%d].cw_width",       g, s->cw_width);
 }
 
+/** @brief Save automatic-diversity state for later restoration. */
 void diversity_auto_save_state(void) {
   /*
   ** The radio owns these. A client adopts what it finds on connect, so
@@ -4991,6 +5188,7 @@ void diversity_auto_save_state(void) {
   }
 }
 
+/** @brief Restore previously saved automatic-diversity state. */
 void diversity_auto_restore_state(void) {
   /*
   ** Whether the file holds any diversity settings at all. GetProp leaves

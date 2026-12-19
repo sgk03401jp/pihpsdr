@@ -78,6 +78,11 @@ static pthread_mutex_t AttenMutex     = PTHREAD_MUTEX_INITIALIZER;    // GRXADCC
 //
 // Note: "protection codec" is in the caller
 //
+/**
+ * @brief Write an 8-bit codec register through the Saturn SPI writer.
+ * @param Address 7-bit codec register address.
+ * @param Data 9-bit register data.
+ */
 static void CodecRegisterWrite(unsigned int Address, unsigned int Data) {
   uint32_t WriteData;
   WriteData = (Address << 9) | (Data & 0x01FF);
@@ -255,6 +260,9 @@ static uint32_t DDCRegisters[VNUMDDC] = {
 //  255        0      255     100
 ////////////////////////////////////////////////////////////////////////////////////
 
+/**
+ * @brief Initialize DAC current and step-attenuator lookup ROMs.
+ */
 void InitialiseDACAttenROMs(void) {
   //
   // do the max atten values separately; then calculate point by point
@@ -282,6 +290,10 @@ void InitialiseDACAttenROMs(void) {
 // SetByteSwapping(bool)
 // set whether byte swapping is enabled. True if yes, to get data in network byte order.
 //
+/**
+ * @brief Enable or disable Saturn byte swapping.
+ * @param IsSwapped TRUE to enable network-order byte swapping.
+ */
 void SetByteSwapping(bool IsSwapped) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -302,6 +314,10 @@ void SetByteSwapping(bool IsSwapped) {
 // internal function to set the keyer on or off
 // needed because keyer setting can change by message, of by TX operation
 //
+/**
+ * @brief Activate or deactivate the Saturn CW keyer hardware.
+ * @param Keyer TRUE to activate the keyer.
+ */
 static void ActivateCWKeyer(bool Keyer) {
   pthread_mutex_lock(&KeyerMutex);
   uint32_t Register = GCWKeyerSetup;
@@ -323,6 +339,10 @@ static void ActivateCWKeyer(bool Keyer) {
 // set or clear the relevant bit in GPIO
 // and enable keyer if CW
 //
+/**
+ * @brief Set the Saturn transmitter MOX state.
+ * @param Mox TRUE to enable transmission.
+ */
 void SetMOX(bool Mox) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -352,6 +372,10 @@ void SetMOX(bool Mox) {
 // sets or clears TX enable bit
 // set or clear the relevant bit in GPIO
 //
+/**
+ * @brief Enable or disable the Saturn transmitter hardware.
+ * @param Enabled TRUE to enable transmission.
+ */
 void SetTXEnable(bool Enabled) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -368,6 +392,7 @@ void SetTXEnable(bool Enabled) {
   pthread_mutex_unlock(&GPIOMutex);
 }
 
+/** @brief Configure the sample rate and enable state of a Saturn DDC. */
 void SetP2SampleRate(unsigned int DDC, bool Enabled, unsigned int SampleRate, bool InterleaveWithNext) {
   uint32_t RegisterValue;
   uint32_t Mask;
@@ -416,6 +441,7 @@ void SetP2SampleRate(unsigned int DDC, bool Enabled, unsigned int SampleRate, bo
 // this is done so the number of changes to the DDC rates are minimised
 // and the information all comes form one P2 message anyway.
 //
+/** @brief Write the accumulated DDC rate register to the FPGA. */
 void WriteP2DDCRateRegister(void) {
   static uint32_t OldValue = 0;
   pthread_mutex_lock(&DDCRateMutex);
@@ -431,6 +457,7 @@ void WriteP2DDCRateRegister(void) {
 // sets the 7 open collector output bits
 // data must be provided in bits 6:0
 //
+/** @brief Set the seven Saturn open-collector output bits. */
 void SetOpenCollectorOutputs(unsigned int bits) {
   uint32_t Register;                              // FPGA register content
   uint32_t BitMask;                               // bitmask for 7 OC bits
@@ -450,6 +477,7 @@ void SetOpenCollectorOutputs(unsigned int bits) {
 // SetADCOptions(bool PGA1, bool Dither1, bool Random1, bool PGA2, bool Dither2, bool Random2);
 // sets the ADC contol bits for both ADCs
 //
+/** @brief Configure PGA, dithering, and randomization for both Saturn ADCs. */
 void SetADCOptions(bool PGA1, bool Dither1, bool Random1, bool PGA2, bool Dither2, bool Random2) {
   uint32_t Register;                              // FPGA register content
   pthread_mutex_lock(&GPIOMutex);
@@ -482,6 +510,7 @@ void SetADCOptions(bool PGA1, bool Dither1, bool Random1, bool PGA2, bool Dither
 // calculate delta phase if required. Delta=2^32 * (F/Fs)
 // store delta phase; write to FPGA register.
 //
+/** @brief Set the frequency or delta phase of a Saturn DDC. */
 void SetDDCFrequency(uint32_t DDC, uint32_t Value, bool IsDeltaPhase) {
   uint32_t DeltaPhase;                    // calculated deltaphase value
   if (DDC >= VNUMDDC) {                   // limit the DDC count to actual regs!
@@ -515,6 +544,7 @@ void SetDDCFrequency(uint32_t DDC, uint32_t Value, bool IsDeltaPhase) {
 // Value: 32 bit phase word or frequency word (1Hz resolution)
 // IsDeltaPhase: true if a delta phase value, false if a frequency value (P1)
 //
+/** @brief Set the Saturn DUC frequency or delta phase. */
 void SetDUCFrequency(unsigned int Value, bool IsDeltaPhase) { // only accepts DUC=0
   uint32_t DeltaPhase;                    // calculated deltaphase value
   if (!IsDeltaPhase) {
@@ -622,6 +652,7 @@ void SetDUCFrequency(unsigned int Value, bool IsDeltaPhase) { // only accepts DU
 // must be formatted according to the Alex specification
 // RX=0 or 1: RX1; RX=2: RX2
 //
+/** @brief Configure Saturn Alex manual RX filter selections. */
 void AlexManualRXFilters(unsigned int Bits, int RX) {
   pthread_mutex_lock(&AlexRXMutex);
   uint32_t Register = GAlexRXRegister;                             // copy original register
@@ -646,6 +677,7 @@ void AlexManualRXFilters(unsigned int Bits, int RX) {
 // FPGA V12 onwards: uses an additional register with TX ant settings
 // HasTXAntExplicitly true if data is for the new TXfilter, TX ant register
 //
+/** @brief Configure Saturn Alex manual TX filter selections. */
 void AlexManualTXFilters(unsigned int Bits, bool HasTXAntExplicitly) {
   uint32_t Register = Bits;                         // new setting
   pthread_mutex_lock(&AlexTXMutex);
@@ -666,6 +698,7 @@ void AlexManualTXFilters(unsigned int Bits, bool HasTXAntExplicitly) {
 // sets both step attenuator drive and PWM DAC drive for high speed DAC current,
 // using ROMs calculated at initialise.
 //
+/** @brief Set the Saturn TX DAC drive level. */
 void SetTXDriveLevel(unsigned int Level) {
   uint32_t RegisterValue = 0;
   uint32_t DACDrive, AttenDrive;
@@ -693,6 +726,7 @@ void SetTXDriveLevel(unsigned int Level) {
 // MicBoost has no effect if EnableLine is true
 // LineInGain has no effect if MicLine is true
 //
+/** @brief Configure Saturn codec line-input, boost, and gain settings. */
 void SetCodecInputParams(bool EnableLine, bool EnableBoost, int LineInGain) {
   unsigned int Path, Gain;
   pthread_mutex_lock(&CodecMutex);
@@ -757,6 +791,7 @@ void SetCodecInputParams(bool EnableLine, bool EnableBoost, int LineInGain) {
 // write the bits to GPIO. Note the register bits aren't directly the protocol input bits.
 // note also that EnablePTT is actually a DISABLE signal (enabled = 0)
 //
+/** @brief Configure Orion microphone ring, bias, and PTT options. */
 void SetOrionMicOptions(bool MicRing, bool EnableBias, bool EnablePTT) {
   uint32_t Register;                              // FPGA register content
   pthread_mutex_lock(&GPIOMutex);
@@ -789,6 +824,7 @@ void SetOrionMicOptions(bool MicRing, bool EnableBias, bool EnablePTT) {
 // selects the balanced microphone input, not supported by current protocol code.
 // just set the bit into GPIO
 //
+/** @brief Enable or disable the Saturn balanced microphone input. */
 void SetBalancedMicInput(bool Balanced) {
   uint32_t Register;                              // FPGA register content
   pthread_mutex_lock(&GPIOMutex);
@@ -884,6 +920,7 @@ void SetCWIambicKeyer(uint8_t Speed, uint8_t Weight, bool ReverseKeys, bool Mode
 // sets the ADC to be used for each DDC
 // DDC = 0 to 9
 //
+/** @brief Assign an ADC to a Saturn DDC. */
 void SetDDCADC(int DDC, EADCSelect ADC) {
   uint32_t Register;
   uint32_t ADCSetting;
@@ -905,6 +942,7 @@ void SetDDCADC(int DDC, EADCSelect ADC) {
 // void SetRXDDCEnabled(bool IsEnabled);
 // sets enable bit so DDC operates normally. Resets input FIFO when starting.
 //
+/** @brief Enable or disable the Saturn RX DDC data path. */
 void SetRXDDCEnabled(bool IsEnabled) {
   uint32_t Address;                 // register address
   uint32_t Data;                    // register content
@@ -939,6 +977,7 @@ void SetRXDDCEnabled(bool IsEnabled) {
 // NOTE: only in-lined into SetKeyerParams() where it is protected
 //       by the KeyerMutex
 //
+/** @brief Initialize the Saturn CW keyer ramp length. */
 static inline void InitialiseCWKeyerRamp(uint8_t Length) {
   if (FPGA_MinorVersion >= 14) {
     if (Length > VMAXCWRAMPDURATIONV14PLUS) { Length = VMAXCWRAMPDURATIONV14PLUS; }
@@ -1004,6 +1043,7 @@ static inline void InitialiseCWKeyerRamp(uint8_t Length) {
 // selects the modulation source for the TX chain.
 // this will need to be called operationally to change over between CW & I/Q
 //
+/** @brief Set the Saturn TX modulation source. */
 static inline void SetTXModulationSource(ETXModulationSource Source) {
   uint32_t Register;
   pthread_mutex_lock(&TXConfigMutex);
@@ -1038,6 +1078,7 @@ void EnableCW (bool Enabled, bool Breakin) {
   ActivateCWKeyer(GBreakinEnabled && GCWEnabled);
 }
 
+/** @brief Configure the Saturn CW sidetone. */
 void SetCWSideTone(bool Enabled, uint8_t Volume, uint16_t Frequency) {
   uint32_t Register;
   // This is for 48000 kHz
@@ -1054,6 +1095,7 @@ void SetCWSideTone(bool Enabled, uint8_t Volume, uint16_t Frequency) {
 }
 
 
+/** @brief Configure Saturn CW keyer delay, hang time, and ramp. */
 void SetKeyerParams(uint8_t Delay, uint16_t HangTime, uint8_t Ramp) {
   uint32_t Register;
   pthread_mutex_lock(&KeyerMutex);
@@ -1081,6 +1123,7 @@ void SetKeyerParams(uint8_t Delay, uint16_t HangTime, uint8_t Ramp) {
 // SetXvtrEnable(bool Enabled)
 // enables or disables transverter. If enabled, the PA is not keyed.
 //
+/** @brief Enable or disable Saturn transverter operation. */
 void SetXvtrEnable(bool Enabled) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -1101,6 +1144,7 @@ void SetXvtrEnable(bool Enabled) {
 // SetPAEnabled(bool Enabled)
 // true if PA is enabled.
 //
+/** @brief Enable or disable the Saturn PA. */
 void SetPAEnabled(bool Enabled) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -1121,6 +1165,7 @@ void SetPAEnabled(bool Enabled) {
 // SetSpkrMute(bool IsMuted)
 // enables or disables the Codec speaker output
 //
+/** @brief Enable or disable muting of the Saturn speaker. */
 void SetSpkrMute(bool IsMuted) {
   uint32_t Register;
   pthread_mutex_lock(&GPIOMutex);
@@ -1143,6 +1188,7 @@ void SetSpkrMute(bool IsMuted) {
 // probably call every time an outgoig packet is put together initially
 // but possibly do this one a timed basis.
 //
+/** @brief Read and cache the Saturn FPGA status register. */
 void ReadStatusRegister(void) {
   uint32_t StatusRegisterValue = 0;
   StatusRegisterValue = RegisterRead(VADDRSTATUSREG);
@@ -1158,6 +1204,7 @@ void ReadStatusRegister(void) {
 // bit 4 - true if 10MHz to 122MHz PLL is locked
 // note that PTT declared if PTT pressed, or CW key is pressed.
 //
+/** @brief Read PTT and CW key inputs from the Saturn FPGA. */
 unsigned int GetP2PTTKeyInputs(void) {
   unsigned int Result = 0;
   // ReadStatusRegister();
@@ -1194,6 +1241,7 @@ unsigned int GetP2PTTKeyInputs(void) {
 // Note the "#if 0": since piHPDR currently does not use the value,
 // save the two register reads.
 //
+/** @brief Read Saturn ADC overflow status and peak values. */
 unsigned int GetADCOverflow(uint16_t *ADC1Max, uint16_t *ADC2Max) {
   unsigned int Result = 0;
   Result = RegisterRead(VADDRADCOVERFLOWBASE);
@@ -1214,6 +1262,7 @@ unsigned int GetADCOverflow(uint16_t *ADC1Max, uint16_t *ADC2Max) {
 // return the user input bits
 // returns IO4 in LSB, IO5 in bit 1, ATU bit in bit 2 & IO8 in bit 3
 //
+/** @brief Read Saturn user I/O bits. */
 unsigned int GetUserIOBits(void) {
   unsigned int Result = 0;
   Result = ((GStatusRegister >> VUSERIO4) & 0b1011);                       // get user input 4/5/-/8
@@ -1227,6 +1276,7 @@ unsigned int GetUserIOBits(void) {
 // return one of 6 ADC values from the RF board analogue values
 // the paramter selects which input is read.
 // AnalogueSelect=0: AIN1 .... AnalogueSepect=5: AIN6
+/** @brief Read a selected Saturn analogue input. */
 unsigned int GetAnalogueIn(unsigned int AnalogueSelect) {
   unsigned int Result = 0;
   AnalogueSelect &= 7;                                        // limit to 3 bits
@@ -1255,6 +1305,7 @@ unsigned int GetAnalogueIn(unsigned int AnalogueSelect) {
 // Audio is routed to both headphone and
 // line outputs.
 //
+/** @brief Initialize the Saturn TLV320AIC3204 audio codec. */
 static void InitialiseTLV320AIC3204(void) {
   pthread_mutex_lock(&CodecMutex);
   GCodecGain = 46;      // Mic Preamp set to 23 dB
@@ -1416,6 +1467,7 @@ static void InitialiseTLV320AIC3204(void) {
   pthread_mutex_unlock(&CodecMutex);
 }
 
+/** @brief Initialize the Saturn TLV320AIC23B audio codec. */
 static void InitialiseTLV320AIC23B(void) {
   pthread_mutex_lock(&CodecMutex);
   GCodecGain = 0;                                   // Codec left line in gain register
@@ -1444,6 +1496,7 @@ static void InitialiseTLV320AIC23B(void) {
 // initialise the CODEC, with the register values that don't normally change
 // these are the values used by existing HPSDR FPGA firmware
 //
+/** @brief Initialize the selected Saturn audio codec. */
 void CodecInitialise() {
   if (Saturn_PCB_Version >= 3) {
     t_print("Initialising TLV320AIC3204 codec\n");
@@ -1508,6 +1561,7 @@ void SetTXProtocol2 () {
 // resets to 64 to 48 bit multiplexer to initial state, expecting 1st 64 bit word
 // also causes any input data to be discarded, so don't set it for long!
 //
+/** @brief Reset the Saturn DUC multiplexer. */
 void ResetDUCMux(void) {
   uint32_t Register;
   uint32_t BitMask;
@@ -1530,6 +1584,7 @@ void ResetDUCMux(void) {
 // shgould be called by the TX I/Q data handler only to be sure
 // of meeting that constraint
 //
+/** @brief Configure Saturn TX I/Q de-interleaving. */
 void SetTXIQDeinterleaved(bool Interleaved) {
   uint32_t Register;
   uint32_t BitMask;
@@ -1553,6 +1608,7 @@ void SetTXIQDeinterleaved(bool Interleaved) {
 // enabled the multiplexer to take samples from FIFO and hand on to DUC
 // // needs to be stoppable if there is an error condition
 //
+/** @brief Enable or disable the Saturn DUC multiplexer. */
 void EnableDUCMux(bool Enabled) {
   uint32_t Register;
   uint32_t BitMask;

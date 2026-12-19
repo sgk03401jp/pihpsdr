@@ -27,6 +27,11 @@
 
 static GtkWidget *dialog = NULL;
 
+/**
+ * @brief Clean up the meter menu.
+ * @details Destroy the dialog, clear the active sub-menu state, and save the
+ *          current radio state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -38,21 +43,42 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the meter menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Enable or disable extended metering.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void extended_meter_cb(GtkWidget *widget, gpointer data) {
   extended_meter = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   radio_reconfigure_screen();
 }
 
+/**
+ * @brief Handle changes to the TX power-meter reading mode.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void txmeter_cb (GtkToggleButton *widget, gpointer data) {
   transmitter->metermode = !gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON(widget));
   send_meter(cl_sock_tcp, active_receiver->smetermode, transmitter->metermode, transmitter->alcmode);
 }
 
+/**
+ * @brief Handle changes to the S-meter reading mode.
+ * @details Apply peak or average mode locally and send it to a remote radio.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void smeter_cb (GtkToggleButton *widget, gpointer data) {
   int val = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON(widget));
   if (val) {
@@ -71,10 +97,21 @@ static void smeter_cb (GtkToggleButton *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Handle changes to the meter display type.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void meter_type_cb (GtkToggleButton *widget, gpointer        data) {
   meter_type = gtk_combo_box_get_active(GTK_COMBO_BOX(widget));
 }
 
+/**
+ * @brief Handle changes to the TX ALC-meter reading mode.
+ * @details Apply peak or average mode and send it to a remote radio.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void alc_cb(GtkToggleButton *widget, gpointer data) {
   int val = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON(widget));
   if (val) {
@@ -87,6 +124,12 @@ static void alc_cb(GtkToggleButton *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Display the meter settings menu.
+ * @details Create controls for meter type and S-meter, TX power, and ALC
+ *          peak/average readings.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void meter_menu (GtkWidget *parent) {
   GtkWidget *lbl;
   GtkWidget *btn, *mbtn;
@@ -117,9 +160,9 @@ void meter_menu (GtkWidget *parent) {
   gtk_widget_set_name(lbl, "boldlabel");
   gtk_widget_set_halign(lbl, GTK_ALIGN_END);
   gtk_grid_attach(GTK_GRID(grid), lbl, 0, 2, 1, 1);
-  //
-  // Combo-box with choices
-  //
+  /*
+   * Combo-box with choices
+   */
   btn = gtk_combo_box_text_new();
   gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(btn), NULL, "Digital");
   gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(btn), NULL, "Analog");

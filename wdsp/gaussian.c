@@ -1,3 +1,9 @@
+/**
+ * @file gaussian.c
+ * @brief Gaussian FIR filter implementation for WDSP.
+ * @details Builds Gaussian impulse responses and provides partitioned overlap-save
+ *          Gaussian filter lifecycle and configuration functions.
+ */
 /*  gaussian.c
 
 This file is part of a program that implements a Software-Defined Radio.
@@ -27,6 +33,13 @@ warren@pratt.one
 
 #include "comm.h"
 
+/**
+ * @brief Calculate the Gaussian impulse-response coefficient count.
+ * @param fwhm Filter full width at half maximum.
+ * @param nsigma Number of standard deviations in the impulse response.
+ * @param rate Sample rate.
+ * @return Power-of-two coefficient count, with a minimum of 1024.
+ */
 static int calc_nc (double fwhm, double nsigma, double rate)
 {
 	int nc;
@@ -44,6 +57,16 @@ static int calc_nc (double fwhm, double nsigma, double rate)
 	return nc;
 }
 
+/**
+ * @brief Build a complex Gaussian filter impulse response.
+ * @param nc Number of coefficients.
+ * @param rate Sample rate.
+ * @param f Center frequency.
+ * @param fwhm Filter full width at half maximum.
+ * @param scale Impulse-response scale factor.
+ * @param nsigma Number of standard deviations in the response.
+ * @return Newly allocated complex impulse response.
+ */
 double* build_gaussian(int nc, double rate, double f, double fwhm, double scale, double nsigma)
 {
 	// nc - number of impulse response values, IS EVEN FOR THE FOLLOWING CODE
@@ -99,6 +122,22 @@ double* build_gaussian(int nc, double rate, double f, double fwhm, double scale,
 *																										*
 ********************************************************************************************************/
 
+/**
+ * @brief Create a partitioned overlap-save Gaussian filter.
+ * @param run Initial run state.
+ * @param position Processing position.
+ * @param size Block size.
+ * @param nc Coefficient count, or zero for automatic calculation.
+ * @param in Input sample buffer.
+ * @param out Output sample buffer.
+ * @param f_center Center frequency.
+ * @param bandwidth Filter bandwidth.
+ * @param samplerate Sample rate.
+ * @param gain Filter gain.
+ * @param nsigma Gaussian response extent in standard deviations.
+ * @param mode Filter mode.
+ * @return Pointer to the allocated Gaussian filter.
+ */
 GAUSSIAN create_gaussian (int run, int position, int size, int nc, double* in, double* out,
 	double f_center, double bandwidth, int samplerate, double gain, double nsigma, int mode)
 {
@@ -126,17 +165,24 @@ GAUSSIAN create_gaussian (int run, int position, int size, int nc, double* in, d
 	return a;
 }
 
+/** @brief Destroy a Gaussian filter instance. */
 void destroy_gaussian (GAUSSIAN a)
 {
 	destroy_fircore (a->p);
 	_aligned_free (a);
 }
 
+/** @brief Flush a Gaussian filter instance. */
 void flush_gaussian (GAUSSIAN a)
 {
 	flush_fircore (a->p);
 }
 
+/**
+ * @brief Process one block through a Gaussian filter.
+ * @param a Gaussian filter instance.
+ * @param pos Processing position.
+ */
 void xgaussian (GAUSSIAN a, int pos)
 {
 	if (a->run && a->position == pos)
@@ -158,6 +204,7 @@ void xgaussian (GAUSSIAN a, int pos)
 		memcpy (a->out, a->in, a->size * sizeof(complex));
 }
 
+/** @brief Replace the input and output buffers of a Gaussian filter. */
 void setBuffers_gaussian (GAUSSIAN a, double* in, double* out)
 {
 	a->in = in;
@@ -165,6 +212,7 @@ void setBuffers_gaussian (GAUSSIAN a, double* in, double* out)
 	setBuffers_fircore (a->p, a->in, a->out);
 }
 
+/** @brief Change the sample rate of a Gaussian filter. */
 void setSamplerate_gaussian (GAUSSIAN a, int rate)
 {
 	a->samplerate = rate;
@@ -178,6 +226,7 @@ void setSamplerate_gaussian (GAUSSIAN a, int rate)
 	_aligned_free (impulse);
 }
 
+/** @brief Change the block size of a Gaussian filter. */
 void setSize_gaussian (GAUSSIAN a, int size)
 {
 	a->size = size;
@@ -193,6 +242,7 @@ void setSize_gaussian (GAUSSIAN a, int size)
 	_aligned_free (impulse);
 }
 
+/** @brief Change the gain of a Gaussian filter. */
 void setGain_gaussian (GAUSSIAN a, double gain)
 {
 	a->gain = gain;
@@ -202,6 +252,13 @@ void setGain_gaussian (GAUSSIAN a, double gain)
 	_aligned_free (impulse);
 }
 
+/**
+ * @brief Recalculate a Gaussian filter impulse response when parameters change.
+ * @param a Gaussian filter instance.
+ * @param f_center Center frequency.
+ * @param bandwidth Filter bandwidth.
+ * @param gain Filter gain.
+ */
 void CalcGaussianFilter (GAUSSIAN a, double f_center, double bandwidth, double gain)
 {
 	double* impulse;
@@ -228,6 +285,7 @@ void CalcGaussianFilter (GAUSSIAN a, double f_center, double bandwidth, double g
 *																										*
 ********************************************************************************************************/
 
+/** @brief Enable or disable the RX Gaussian filter for a channel. */
 PORT
 void SetRXAGaussianRun (int channel, int run)
 {
@@ -237,6 +295,7 @@ void SetRXAGaussianRun (int channel, int run)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set RX Gaussian filter center frequency and bandwidth. */
 PORT
 void SetRXAGaussianFreqs (int channel, double f_center, double bandwidth)
 {
@@ -246,6 +305,7 @@ void SetRXAGaussianFreqs (int channel, double f_center, double bandwidth)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set RX Gaussian filter gain. */
 PORT
 void SetRXAGaussianGain (int channel, double gain)
 {
@@ -255,6 +315,7 @@ void SetRXAGaussianGain (int channel, double gain)
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
 
+/** @brief Set the RX Gaussian filter coefficient count. */
 PORT
 void SetRXAGaussianNC (int channel, int nc)
 {

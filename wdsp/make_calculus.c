@@ -19,6 +19,13 @@
  * -3  read error
  */
 
+/**
+ * @file make_calculus.c
+ * @brief Generate WDSP calculus array source data.
+ * @details Reads binary calculus data and prints GG and GGS double arrays for
+ *          use in generated WDSP source code.
+ */
+
 #include <stdio.h>
 #include <unistd.h>
 #include <fcntl.h>

@@ -36,6 +36,11 @@ static GtkWidget *dialog = NULL;
 
 static GtkWidget *store_button[NUM_MEMORIES];
 
+/**
+ * @brief Clean up the memory menu.
+ * @details Destroy the dialog, clear active sub-menu state, and save radio
+ *          state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -47,11 +52,24 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the memory menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Store the current radio state in a memory slot.
+ * @details Save the selected memory and refresh its recall button label.
+ * @param widget GTK button that emitted the signal.
+ * @param event Button event details.
+ * @param data Memory-slot index.
+ * @return Always returns FALSE.
+ */
 static gboolean store_select_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   int ind = GPOINTER_TO_INT(data);
   char label_str[50];
@@ -84,12 +102,24 @@ static gboolean store_select_cb (GtkWidget *widget, GdkEventButton *event, gpoin
 }
 
 // cppcheck-suppress constParameterCallback
+/**
+ * @brief Recall a radio state from a memory slot.
+ * @param widget GTK button that emitted the signal.
+ * @param event Button event details.
+ * @param data Memory-slot index.
+ * @return Always returns FALSE.
+ */
 static gboolean recall_select_cb (GtkWidget *widget, GdkEventButton *event, gpointer data) {
   int ind = GPOINTER_TO_INT(data);
   recall_memory_slot(ind);
   return FALSE;
 }
 
+/**
+ * @brief Display the memory-store and recall menu.
+ * @details Create Store and Recall controls for every available memory slot.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void store_menu(GtkWidget *parent) {
   GtkWidget *b;
   dialog = gtk_dialog_new();

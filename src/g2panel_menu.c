@@ -39,6 +39,11 @@ static GtkWidget *last_label = NULL;
 static GtkWidget *newAction = NULL;
 static GtkWidget *restore = NULL;
 
+/**
+ * @brief Clean up the G2 panel assignment menu.
+ * @details Close the menu, clear active sub-menu state, save radio state, and
+ *          mark the menu as closed.
+ */
 static void cleanup(void) {
   g2panel_menu_is_open = 0;
   if (dialog != NULL) {
@@ -52,11 +57,24 @@ static void cleanup(void) {
   last_label = NULL;
 }
 
+/**
+ * @brief Handle closing the G2 panel assignment menu.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Open the action-selection dialog for a G2 panel control.
+ * @details Update the selected button or encoder assignment and refresh the
+ *          command label.
+ * @param widget GTK widget that emitted the signal.
+ * @param data Unused callback data.
+ * @return Always returns TRUE.
+ */
 static gboolean action_cb(GtkWidget *widget, gpointer data) {
   switch (last_type) {
   case AT_BTN:
@@ -72,6 +90,14 @@ static gboolean action_cb(GtkWidget *widget, gpointer data) {
   return TRUE;
 }
 
+/**
+ * @brief Restore default G2 panel button and encoder assignments.
+ * @details Load factory assignments for the current Andromeda panel type and
+ *          refresh the command label.
+ * @param widget GTK widget that emitted the signal.
+ * @param data Unused callback data.
+ * @return Always returns TRUE.
+ */
 static gboolean restore_cb(GtkWidget *widget, gpointer data) {
   int *vec;
   vec = g2panel_default_buttons(last_andromeda_type);
@@ -95,6 +121,12 @@ static gboolean restore_cb(GtkWidget *widget, gpointer data) {
   return TRUE;
 }
 
+/**
+ * @brief Display the G2 panel assignment menu.
+ * @details Create controls for the most recently touched panel element and for
+ *          assigning or restoring piHPSDR commands.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void g2panel_menu(GtkWidget *parent) {
   GtkWidget *w;
   GtkWidget *grid;
@@ -150,6 +182,16 @@ void g2panel_menu(GtkWidget *parent) {
   gtk_widget_hide(restore);
 }
 
+/**
+ * @brief Select a G2 panel button or encoder for command assignment.
+ * @details Store the panel vectors and touched element, then update the menu
+ *          label and command button.
+ * @param andromeda_type Andromeda panel type.
+ * @param type Control type, either AT_BTN or AT_ENC.
+ * @param buttonvec Button action assignment vector.
+ * @param encodervec Encoder action assignment vector.
+ * @param pos Index of the touched button or encoder.
+ */
 void g2panel_change_command(int andromeda_type, int type, int *buttonvec, int *encodervec, int pos) {
   char str[128];
   last_buttonvec = buttonvec;

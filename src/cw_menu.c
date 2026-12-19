@@ -33,6 +33,11 @@ static GtkWidget *dialog = NULL;
 static GtkWidget *options_container;
 static GtkWidget *cwtxt_container;
 
+/**
+ * @brief Apply changes made to CW settings.
+ * @details Update the local keyer, schedule transmit-specific processing for
+ *          local operation, and refresh VFO-bar information.
+ */
 static void cw_changed(void) {
   /* inform the local keyer about CW parameter changes
    * NewProtocol: rely on periodically sent HighPrio packets
@@ -45,6 +50,11 @@ static void cw_changed(void) {
   g_idle_add(ext_vfo_update, NULL);
 }
 
+/**
+ * @brief Clean up the CW settings dialog.
+ * @details Destroy the dialog, clear the active sub-menu state, and save the
+ *          current radio state.
+ */
 static void cleanup(void) {
   if (dialog != NULL) {
     GtkWidget *tmp = dialog;
@@ -56,11 +66,21 @@ static void cleanup(void) {
   }
 }
 
+/**
+ * @brief Handle closing the CW settings dialog.
+ * @details Clean up dialog resources and menu state.
+ * @return Always returns TRUE.
+ */
 static gboolean close_cb(void) {
   cleanup();
   return TRUE;
 }
 
+/**
+ * @brief Switch between the CW options and CW text containers.
+ * @param widget GTK toggle button that changed state.
+ * @param data Container to show or hide.
+ */
 static void sel_cb(GtkWidget *widget, gpointer data) {
   GtkWidget *cnt = (GtkWidget *) data;
   if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget))) {
@@ -71,6 +91,13 @@ static void sel_cb(GtkWidget *widget, gpointer data) {
   }
 }
 
+/**
+ * @brief Normalize entered CW text.
+ * @details Copy the entry text to the predefined CW text buffer and convert it
+ *          to uppercase.
+ * @param widget GTK entry widget that changed.
+ * @param data Pointer to the destination text buffer.
+ */
 static void text_cb(GtkWidget *widget, gpointer data) {
   char *cwtxt = (char *) data;
   const char *text = gtk_entry_get_text(GTK_ENTRY(widget));
@@ -83,52 +110,103 @@ static void text_cb(GtkWidget *widget, gpointer data) {
   gtk_entry_set_text(GTK_ENTRY(widget), cwtxt);
 }
 
+/**
+ * @brief Handle changes to internal CW keyer operation.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_internal_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_internal = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW letter spacing.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_spacing_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_spacing = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW keyer speed.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_speed_value_changed_cb(GtkWidget *widget, gpointer data) {
   int val = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   radio_set_cw_speed(val);
 }
 
+/**
+ * @brief Handle changes to CW break-in operation.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void cw_breakin_cb(GtkWidget *widget, gpointer data) {
   cw_breakin = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW keyer hang time.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_hang_time_value_changed_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_hang_time = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW keyer weight.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_weight_value_changed_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_weight = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to paddle-key reversal.
+ * @param widget GTK toggle button that changed state.
+ * @param data Unused callback data.
+ */
 static void cw_keys_reversed_cb(GtkWidget *widget, gpointer data) {
   cw_keys_reversed = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW paddle mode.
+ * @param widget GTK combo box that changed selection.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_mode_cb(GtkToggleButton *widget, gpointer data) {
   int val = gtk_combo_box_get_active (GTK_COMBO_BOX(widget));
   cw_keyer_mode = val;
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW sidetone level.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_sidetone_level_value_changed_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_sidetone_volume = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   cw_changed();
 }
 
+/**
+ * @brief Handle changes to CW sidetone frequency.
+ * @details Apply the new frequency locally or send it to a remote radio.
+ * @param widget GTK spin button that changed value.
+ * @param data Unused callback data.
+ */
 static void cw_keyer_sidetone_frequency_value_changed_cb(GtkWidget *widget, gpointer data) {
   cw_keyer_sidetone_frequency = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget));
   cw_changed();
@@ -141,6 +219,11 @@ static void cw_keyer_sidetone_frequency_value_changed_cb(GtkWidget *widget, gpoi
   }
 }
 
+/**
+ * @brief Display the CW settings menu.
+ * @details Create controls for CW keyer operation and predefined CW text.
+ * @param parent Parent GTK widget for the dialog.
+ */
 void cw_menu(GtkWidget *parent) {
   dialog = gtk_dialog_new();
   int row;
