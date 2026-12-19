@@ -582,7 +582,7 @@ static void choose_vfo_layout(void) {
   if (ADD_METER_WIDTH > VFO_HEIGHT) { ADD_METER_WIDTH = VFO_HEIGHT; }
   METER_WIDTH += ADD_METER_WIDTH;
   VFO_WIDTH = display_width[display_size] - MENU_WIDTH - METER_WIDTH;
-  //t_print("%s: VFO width = %d(%d) pixels meter=%d\n", __func__, current_vfo_layout->width, VFO_WIDTH, METER_WIDTH);
+  t_print("%s: VFO width = %d(%d) pixels meter=%d\n", __func__, current_vfo_layout->width, VFO_WIDTH, METER_WIDTH);
 }
 
 static guint full_screen_timeout = 0;

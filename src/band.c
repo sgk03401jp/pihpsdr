@@ -220,6 +220,10 @@ static BANDSTACK_ENTRY bandstack_entriesWWV[] = {
   {25000000LL,  0, 0LL, modeSAM, filterF3, 2500, 0, 0}
 };
 
+static BANDSTACK_ENTRY bandstack_entriesMW[] = {
+  {810000LL,    0, 0LL, modeAM, filterF3, 5000, 0, 0}
+};
+
 static BANDSTACK bandstack160  = {3, 1, bandstack_entries160};
 static BANDSTACK bandstack80   = {3, 1, bandstack_entries80};
 static BANDSTACK bandstack60   = {5, 1, bandstack_entries60_OTHER};
@@ -244,6 +248,7 @@ static BANDSTACK bandstackGEN  = {3, 1, bandstack_entriesGEN};
 static BANDSTACK bandstackWWV  = {6, 1, bandstack_entriesWWV};
 static BANDSTACK bandstack136  = {2, 0, bandstack_entries136};
 static BANDSTACK bandstack472  = {2, 0, bandstack_entries472};
+static BANDSTACK bandstackMW   = {1, 0, bandstack_entriesMW};
 
 /* --------------------------------------------------------------------------*/
 /**
@@ -348,6 +353,7 @@ static BAND bands[BANDS + XVTRS] = {
   {"AIR",    &bandstackAIR,     0, 0, 0, 0, 0, 53.0,  108000000LL,  137000000LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"WWV",    &bandstackWWV,     0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"GEN",    &bandstackGEN,     0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
+  {"MW",     &bandstackMW,      0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 0, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   /* XVTRS */
   {"",       &bandstack_xvtr_0, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
   {"",       &bandstack_xvtr_1, 0, 0, 0, 0, 0, 53.0,          0LL,          0LL, 0LL, 0LL, 1, 0.0, 80.0, 0, 0, 0, 0, -140, -40, 20},
@@ -640,7 +646,7 @@ int TransmitAllowed(void) {
   if (tx_out_of_band_allowed) { return 1; }
   txvfo = vfo_get_tx_vfo();
   txb = vfo[txvfo].band;
-  if (txb == bandGen || txb  == bandWWV || txb  == bandAIR) { return 0; }
+  if (txb == bandGen || txb  == bandWWV || txb  == bandAIR || txb == bandMW) { return 0; }
   /*
    * Determine the edges of our band
    * and the edges of our TX signal

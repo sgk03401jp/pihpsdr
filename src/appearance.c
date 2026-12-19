@@ -638,8 +638,75 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
 
   /*
    * This is "squeezed" layout scaled with 1.2
+   * 7' LCD
    */
+#if 0 // new
   {
+    .description = "For screens 736 ... 800 pix",
+    .min_meter = 025, // -200:
+    .width = 222 , // 444->222
+    .height = 100,
+    .size1 = 16,
+    .size2 = 22,
+    .size3 = 28,
+    .vfo_a_l = 5,
+    .vfo_a_r = 222,
+    .vfo_a_y = 49,
+    .vfo_b_l = 5, // 240->5
+    .vfo_b_r = 444, // 444 -> 222
+    .vfo_b_y = 49,
+    .mode_x = 205, // 200
+    .mode_y = 18,
+    .zoom_x = 278, // 200
+    .zoom_y = 65,
+    .ps_x = 205, // 200
+    .ps_y = 82,
+    .rit_x = 204,
+    .rit_y = 18,
+    .xit_x = 312,
+    .xit_y = 18,
+    .nb_x = 242, // 200
+    .nb_y = 98,
+    .nr_x = 205, // 200
+    .nr_y = 98,
+    .anf_x = 278, // 200
+    .anf_y = 98,
+    .snb_x = 114,
+    .snb_y = 98,
+    .agc_x = 368, // 200
+    .agc_y = 98,
+    .cmpr_x = 278, // 200
+    .cmpr_y = 82,
+    .eq_x = 368, // 200
+    .eq_y = 82,
+    .div_x = 242, // 200
+    .div_y = 82,
+    .step_x = 258,
+    .step_y = 98,
+    .ctun_x = 458, // 200
+    .ctun_y = 82,
+    .cat_x = 312,
+    .cat_y = 65,
+    .vox_x = 312,
+    .vox_y = 82,
+    .lock_x = 205, // 200
+    .lock_y = 65,
+    .split_x = 204,
+    .split_y = 65,
+    .sat_x = 368, // 200
+    .sat_y = 265, // 200
+    .dup_x = 258,
+    .dup_y = 65,
+    .filter_x = 0,
+    .multifn_x = 360,
+    .multifn_y = 98,
+    .dexp_x = 0,
+    .dexp_y = 0,
+    .lat_x = 5,
+    .lat_y = 32
+  },
+#else  // original
+ {
     .description = "For screens 736 ... 800 pix",
     .min_meter = 225,
     .width = 444,
@@ -703,6 +770,7 @@ const VFO_BAR_LAYOUT vfo_layout_list[] = {
     .lat_x = 5,
     .lat_y = 32
   },
+#endif
 
   /*
    * This is the "squeezed" layout for the smallest screens

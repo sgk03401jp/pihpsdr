@@ -92,6 +92,7 @@ ACTION_TABLE ActionTable[] = {
   {BAND_MINUS,          "Band -",               "BND-",         AT_BTN},
   {BAND_PLUS,           "Band +",               "BND+",         AT_BTN},
   {BAND_WWV,            "Band WWV",             "WWV",          AT_BTN},
+  {BAND_MW,             "BAND MW",              "MW",           AT_BTN},
   {BANDSTACK_MINUS,     "BndStack -",           "BSTK-",        AT_BTN},
   {BANDSTACK_PLUS,      "BndStack +",           "BSTK+",        AT_BTN},
   {MENU_BAND,           "Band\nMenu",           "BAND",         AT_BTN},
@@ -661,6 +662,11 @@ int process_action(gpointer data) {
   case BAND_WWV:
     if (a->mode == PRESSED) {
       vfo_id_band_changed(active_receiver->id, bandWWV);
+    }
+    break;
+  case BAND_MW:
+    if (a->mode == PRESSED) {
+      vfo_id_band_changed(active_receiver->id, bandMW);
     }
     break;
   case BANDSTACK_MINUS:

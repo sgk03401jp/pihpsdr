@@ -48,6 +48,7 @@ enum _band_enum {
   bandAIR,
   bandWWV,
   bandGen,
+  bandMW,
   BANDS
 };
 

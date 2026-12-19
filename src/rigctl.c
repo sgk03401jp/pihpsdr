@@ -1468,6 +1468,9 @@ static gboolean parse_extended_cmd (const char *command, CLIENT *client) {
         case bandWWV:
           b = 999;
           break;
+        case bandMW:
+          b = 810;
+          break;
         default:
           b = 20;
           break;
@@ -1522,6 +1525,9 @@ static gboolean parse_extended_cmd (const char *command, CLIENT *client) {
           break;
         case 999:
           band = bandWWV;
+          break;
+        case 810:
+          band = bandMW;
           break;
         }
         vfo_id_band_changed(v, band);
